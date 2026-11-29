@@ -61,6 +61,23 @@ void main() {
     expect(find.byType(FeedbackDialog), findsOneWidget);
   });
 
+  testWidgets('1b. Counter dimulai dari 0/5000 dan mengikuti input', (
+    tester,
+  ) async {
+    final service = FakeFeedbackService((_) async {});
+    await openDialog(tester, service);
+
+    expect(find.text('0/5000'), findsOneWidget);
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.maxLength, 5000);
+
+    await tester.enterText(find.byType(TextField), 'Saran');
+    await tester.pump();
+
+    expect(find.text('5/5000'), findsOneWidget);
+  });
+
   testWidgets('2. Loading mencegah pengiriman ganda', (tester) async {
     final completer = Completer<void>();
     final service = FakeFeedbackService((_) => completer.future);

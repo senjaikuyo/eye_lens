@@ -127,44 +127,98 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
     return AlertDialog(
       backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(
-        strings.feedbackTitle,
-        style: TextStyle(
-          color: isDark ? Colors.white : AppColors.black,
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-        ),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.sms_outlined,
+            size: 40,
+            color: isDark ? Colors.white : AppColors.black,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            strings.feedbackTitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isDark ? Colors.white : AppColors.black,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            strings.feedbackDescription,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: isDark ? const Color(0xFFAAAAAA) : const Color(0xFF666666),
+              fontSize: 14,
+            ),
+          ),
+        ],
       ),
+      contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
-            controller: _textController,
-            maxLines: 4,
-            enabled: !_isSubmitting,
-            cursorColor: isDark ? Colors.white : Colors.black,
-            style: TextStyle(
-              color: isDark ? Colors.white : AppColors.black,
-              fontSize: 18,
-            ),
-            decoration: InputDecoration(
-              hintText: strings.feedbackHint,
-              hintStyle: TextStyle(
-                color: isDark
-                    ? const Color(0xFF777777)
-                    : const Color(0xFFAAAAAA),
-                fontSize: 18,
+          Stack(
+            children: [
+              TextField(
+                controller: _textController,
+                maxLines: 4,
+                maxLength: 5000,
+                enabled: !_isSubmitting,
+                cursorColor: isDark ? Colors.white : Colors.black,
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppColors.black,
+                  fontSize: 16,
+                ),
+                decoration: InputDecoration(
+                  hintText: strings.feedbackHint,
+                  hintStyle: TextStyle(
+                    color: isDark
+                        ? const Color(0xFF777777)
+                        : const Color(0xFFAAAAAA),
+                    fontSize: 16,
+                  ),
+                  counterText: '',
+                  contentPadding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDark
+                          ? const Color(0xFF555555)
+                          : const Color(0xFFCCCCCC),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDark
+                          ? const Color(0xFF555555)
+                          : const Color(0xFFCCCCCC),
+                    ),
+                  ),
+                ),
               ),
-              filled: true,
-              fillColor: isDark
-                  ? const Color(0xFF2A2A2A)
-                  : const Color(0xFFF2F4F7),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
+              Positioned(
+                right: 14,
+                bottom: 12,
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _textController,
+                  builder: (context, value, _) => Text(
+                    '${value.text.length}/5000',
+                    style: TextStyle(
+                      color: isDark
+                          ? const Color(0xFF777777)
+                          : const Color(0xFF999999),
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
           if (_errorMessage != null) ...[
             const SizedBox(height: 10),
@@ -179,28 +233,16 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
           ],
         ],
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+      actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-          child: Text(
-            strings.cancel,
-            style: TextStyle(
-              color: isDark ? const Color(0xFFAAAAAA) : const Color(0xFF777777),
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: isDark ? Colors.white : AppColors.black,
             foregroundColor: isDark ? Colors.black : Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            minimumSize: const Size(80, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: const StadiumBorder(),
+            minimumSize: const Size(100, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
           ),
           onPressed: _isSubmitting ? null : _submit,
           child: _isSubmitting
@@ -215,10 +257,28 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               : Text(
                   strings.send,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+        ),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: isDark
+                ? const Color(0xFFAAAAAA)
+                : const Color(0xFF444444),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF555555) : const Color(0xFFCCCCCC),
+            ),
+            shape: const StadiumBorder(),
+            minimumSize: const Size(100, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+          ),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: Text(
+            strings.cancel,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     );

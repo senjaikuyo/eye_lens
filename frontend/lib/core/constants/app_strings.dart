@@ -145,9 +145,11 @@ class AppStrings {
   String get close => isIndonesian ? 'Tutup' : 'Close';
   String get feedback => isIndonesian ? 'Masukan' : 'Feedback';
   String get feedbackTitle => isIndonesian ? 'Kirim Masukan' : 'Send Feedback';
-  String get feedbackHint => isIndonesian
-      ? 'Tulis saran atau kendala Anda di sini...'
-      : 'Write your suggestions or issues here...';
+  String get feedbackDescription => isIndonesian
+      ? 'Bagikan saran atau kendala anda untuk membantu kami.'
+      : 'Share your suggestions or issues to help us.';
+  String get feedbackHint =>
+      isIndonesian ? 'Tuliskan masukan anda...' : 'Write your feedback...';
   String get send => isIndonesian ? 'Kirim' : 'Send';
   String get feedbackSent => isIndonesian
       ? 'Terima kasih atas masukan Anda!'

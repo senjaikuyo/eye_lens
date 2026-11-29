@@ -18,3 +18,7 @@
 # Camera & AndroidX
 -keep class androidx.camera.** { *; }
 -keep class androidx.concurrent.futures.** { *; }
+
+# Flutter deferred components (Play Core opsional, tidak dipakai app ini)
+-dontwarn com.google.android.play.core.**
+-dontwarn io.flutter.embedding.engine.deferredcomponents.**

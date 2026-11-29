@@ -82,7 +82,7 @@
 
                 </div>
 
-                <h2>120</h2>
+                <h2>{{ $totalFeedback ?? 0 }}</h2>
 
             </div>
 
@@ -104,7 +104,7 @@
 
                 </div>
 
-                <h2>18</h2>
+                <h2>{{ $todayFeedback ?? 0 }}</h2>
 
             </div>
 
@@ -126,7 +126,7 @@
 
                 </div>
 
-                <h2>46</h2>
+                <h2>{{ $weekFeedback ?? 0 }}</h2>
 
             </div>
 
@@ -160,7 +160,7 @@
 
             {{-- TOOLBAR --}}
 
-            <div class="feedback-toolbar">
+            <form method="GET" action="{{ route('admin.feedback') }}" class="feedback-toolbar" id="feedbackFilterForm">
 
 
                 {{-- SEARCH --}}
@@ -169,7 +169,7 @@
 
                     <i data-lucide="search"></i>
 
-                    <input type="text" id="feedbackSearch" placeholder="Search feedback...">
+                    <input type="text" name="search" id="feedbackSearch" value="{{ $search ?? '' }}" placeholder="Search feedback...">
 
                 </div>
 
@@ -181,17 +181,17 @@
 
                     <i data-lucide="list-filter"></i>
 
-                    <select>
+                    <select name="period" id="feedbackPeriod" onchange="this.form.submit()">
 
-                        <option>
+                        <option value="all" {{ ($period ?? 'all') === 'all' ? 'selected' : '' }}>
                             All Feedback
                         </option>
 
-                        <option>
+                        <option value="today" {{ ($period ?? '') === 'today' ? 'selected' : '' }}>
                             Today
                         </option>
 
-                        <option>
+                        <option value="week" {{ ($period ?? '') === 'week' ? 'selected' : '' }}>
                             This Week
                         </option>
 
@@ -200,7 +200,7 @@
                 </div>
 
 
-            </div>
+            </form>
 
 
 
@@ -208,165 +208,48 @@
 
             <div class="feedback-list" id="feedbackList">
 
+                @forelse ($masukans as $item)
+                    <article class="feedback-item">
 
-                {{-- FEEDBACK 1 --}}
+                        <div class="feedback-avatar">
 
-                <article class="feedback-item">
-
-                    <div class="feedback-avatar">
-
-                        <i data-lucide="user"></i>
-
-                    </div>
-
-
-                    <div class="feedback-content">
-
-                        <div class="feedback-user">
-
-                            <h4>Pengguna A</h4>
-
-                            <span>Hari ini, 10:42</span>
+                            <i data-lucide="user"></i>
 
                         </div>
 
 
-                        <p>
-                            Akurasi pembacaan teksnya tepat dan
-                            hasil suara cukup jelas.
-                        </p>
+                        <div class="feedback-content">
 
-                    </div>
+                            <div class="feedback-user">
 
+                                <h4>{{ $item->user->name ?? 'Pengguna' }}</h4>
 
-                    <button type="button" class="feedback-action">
+                                <span>{{ $item->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span>
 
-                        <i data-lucide="ellipsis"></i>
-
-                    </button>
-
-                </article>
+                            </div>
 
 
-
-                {{-- FEEDBACK 2 --}}
-
-                <article class="feedback-item">
-
-                    <div class="feedback-avatar">
-
-                        <i data-lucide="user"></i>
-
-                    </div>
-
-
-                    <div class="feedback-content">
-
-                        <div class="feedback-user">
-
-                            <h4>Pengguna B</h4>
-
-                            <span>Kemarin, 16:20</span>
+                            <p>
+                                {{ $item->pesan }}
+                            </p>
 
                         </div>
 
 
-                        <p>
-                            Teks hasil pembacaan cukup jelas.
-                            Fitur pembesaran juga sangat membantu.
-                        </p>
+                        <button type="button" class="feedback-action" title="{{ $item->user->email ?? '' }}">
 
-                    </div>
+                            <i data-lucide="ellipsis"></i>
 
+                        </button>
 
-                    <button type="button" class="feedback-action">
-
-                        <i data-lucide="ellipsis"></i>
-
-                    </button>
-
-                </article>
-
-
-
-                {{-- FEEDBACK 3 --}}
-
-                <article class="feedback-item">
-
-                    <div class="feedback-avatar">
-
-                        <i data-lucide="user"></i>
-
-                    </div>
-
-
-                    <div class="feedback-content">
-
-                        <div class="feedback-user">
-
-                            <h4>Pengguna C</h4>
-
-                            <span>3 hari yang lalu</span>
-
+                    </article>
+                @empty
+                    <article class="feedback-item">
+                        <div class="feedback-content">
+                            <p>Belum ada feedback yang sesuai dengan filter saat ini.</p>
                         </div>
-
-
-                        <p>
-                            Mungkin bisa ditambahkan fitur untuk
-                            membaca teks langsung dari dokumen.
-                        </p>
-
-                    </div>
-
-
-                    <button type="button" class="feedback-action">
-
-                        <i data-lucide="ellipsis"></i>
-
-                    </button>
-
-                </article>
-
-
-
-                {{-- FEEDBACK 4 --}}
-
-                <article class="feedback-item">
-
-                    <div class="feedback-avatar">
-
-                        <i data-lucide="user"></i>
-
-                    </div>
-
-
-                    <div class="feedback-content">
-
-                        <div class="feedback-user">
-
-                            <h4>Pengguna D</h4>
-
-                            <span>5 hari yang lalu</span>
-
-                        </div>
-
-
-                        <p>
-                            Aplikasinya mudah digunakan dan
-                            tampilan kameranya cukup sederhana.
-                        </p>
-
-                    </div>
-
-
-                    <button type="button" class="feedback-action">
-
-                        <i data-lucide="ellipsis"></i>
-
-                    </button>
-
-                </article>
-
+                    </article>
+                @endforelse
 
             </div>
 
@@ -378,44 +261,50 @@
 
                 <p>
                     Showing
-                    <strong>1 - 4</strong>
+                    <strong>{{ $masukans->firstItem() ?? 0 }} - {{ $masukans->lastItem() ?? 0 }}</strong>
                     of
-                    <strong>120</strong>
+                    <strong>{{ $masukans->total() }}</strong>
                     feedback
                 </p>
 
 
-                <div class="pagination">
+                @if ($masukans->hasPages())
+                    <div class="pagination">
 
-                    <button type="button">
+                        @if ($masukans->onFirstPage())
+                            <button type="button" disabled>
+                                <i data-lucide="chevron-left"></i>
+                            </button>
+                        @else
+                            <a href="{{ $masukans->previousPageUrl() }}" class="page-link">
+                                <button type="button">
+                                    <i data-lucide="chevron-left"></i>
+                                </button>
+                            </a>
+                        @endif
 
-                        <i data-lucide="chevron-left"></i>
+                        @for ($page = 1; $page <= $masukans->lastPage(); $page++)
+                            <a href="{{ $masukans->url($page) }}">
+                                <button type="button" class="{{ $page === $masukans->currentPage() ? 'active' : '' }}">
+                                    {{ $page }}
+                                </button>
+                            </a>
+                        @endfor
 
-                    </button>
+                        @if ($masukans->hasMorePages())
+                            <a href="{{ $masukans->nextPageUrl() }}" class="page-link">
+                                <button type="button">
+                                    <i data-lucide="chevron-right"></i>
+                                </button>
+                            </a>
+                        @else
+                            <button type="button" disabled>
+                                <i data-lucide="chevron-right"></i>
+                            </button>
+                        @endif
 
-
-                    <button type="button" class="active">
-                        1
-                    </button>
-
-
-                    <button type="button">
-                        2
-                    </button>
-
-
-                    <button type="button">
-                        3
-                    </button>
-
-
-                    <button type="button">
-
-                        <i data-lucide="chevron-right"></i>
-
-                    </button>
-
-                </div>
+                    </div>
+                @endif
 
             </div>
 
@@ -446,58 +335,62 @@
             document.getElementById('mainContent');
 
 
-        sidebarToggle.addEventListener(
-            'click',
-            function () {
+        if (sidebarToggle && sidebar && mainContent) {
+            sidebarToggle.addEventListener(
+                'click',
+                function () {
 
-                sidebar.classList.toggle('collapsed');
+                    sidebar.classList.toggle('collapsed');
 
-                mainContent.classList.toggle('expanded');
+                    mainContent.classList.toggle('expanded');
 
-            }
-        );
+                }
+            );
+        }
 
 
 
         // ======================================
-        // SEARCH FEEDBACK
+        // SEARCH FEEDBACK (INSTANT FILTER)
         // ======================================
 
         const searchInput =
             document.getElementById('feedbackSearch');
 
         const feedbackItems =
-            document.querySelectorAll('.feedback-item');
+            document.querySelectorAll('#feedbackList .feedback-item');
 
 
-        searchInput.addEventListener(
-            'input',
-            function () {
+        if (searchInput) {
+            searchInput.addEventListener(
+                'input',
+                function () {
 
-                const keyword =
-                    searchInput.value.toLowerCase();
-
-
-                feedbackItems.forEach(function (item) {
-
-                    const content =
-                        item.innerText.toLowerCase();
+                    const keyword =
+                        searchInput.value.toLowerCase();
 
 
-                    if (content.includes(keyword)) {
+                    feedbackItems.forEach(function (item) {
 
-                        item.style.display = 'flex';
+                        const content =
+                            item.innerText.toLowerCase();
 
-                    } else {
 
-                        item.style.display = 'none';
+                        if (content.includes(keyword)) {
 
-                    }
+                            item.style.display = 'flex';
 
-                });
+                        } else {
 
-            }
-        );
+                            item.style.display = 'none';
+
+                        }
+
+                    });
+
+                }
+            );
+        }
 
     </script>
 

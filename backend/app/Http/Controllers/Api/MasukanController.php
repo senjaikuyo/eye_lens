@@ -14,7 +14,84 @@ use Throwable;
 class MasukanController extends Controller
 {
     /**
-     * Menyimpan masukan/feedback pengguna yang terautentikasi.
+     * Mengambil daftar masukan pengguna beserta statistik untuk admin (SKPL-F018).
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'period' => ['nullable', 'in:all,today,week'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $search = isset($validated['search']) ? trim($validated['search']) : '';
+        $period = $validated['period'] ?? 'all';
+        $perPage = $validated['per_page'] ?? 10;
+
+        $now = now();
+        $stats = [
+            'total' => Masukan::query()->count(),
+            'today' => Masukan::query()->whereDate('created_at', $now->toDateString())->count(),
+            'this_week' => Masukan::query()
+                ->whereBetween('created_at', [
+                    $now->copy()->startOfWeek(),
+                    $now->copy()->endOfWeek(),
+                ])
+                ->count(),
+        ];
+
+        $query = Masukan::query()
+            ->with(['user:id,name,email'])
+            ->latest();
+
+        if ($period === 'today') {
+            $query->whereDate('created_at', $now->toDateString());
+        } elseif ($period === 'week') {
+            $query->whereBetween('created_at', [
+                $now->copy()->startOfWeek(),
+                $now->copy()->endOfWeek(),
+            ]);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('pesan', 'like', '%' . $search . '%')
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        $masukans = $query->paginate($perPage)->appends($request->query());
+
+        return response()->json([
+            'status' => 'success',
+            'stats' => $stats,
+            'data' => $masukans->getCollection()->map(function (Masukan $item) {
+                return [
+                    'id' => $item->id,
+                    'pesan' => $item->pesan,
+                    'created_at' => $item->created_at?->toIso8601String(),
+                    'created_at_human' => $item->created_at?->diffForHumans(),
+                    'user' => $item->user ? [
+                        'id' => $item->user->id,
+                        'name' => $item->user->name,
+                        'email' => $item->user->email,
+                    ] : null,
+                ];
+            })->values(),
+            'meta' => [
+                'current_page' => $masukans->currentPage(),
+                'per_page' => $masukans->perPage(),
+                'total' => $masukans->total(),
+                'last_page' => $masukans->lastPage(),
+            ],
+        ], 200);
+    }
+
+    /**
+     * Menyimpan masukan/feedback pengguna yang terautentikasi (SKPL-F010).
      */
     public function store(Request $request): JsonResponse
     {

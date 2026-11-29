@@ -1,6 +1,9 @@
+
 <?php
 
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\LogActivityController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
@@ -11,15 +14,15 @@ Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admi
 
 // Rute Panel Admin Terproteksi
 Route::middleware(EnsureUserIsAdmin::class)->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('Admin.dashboardAdmin');
-    })->name('dashboard');
 
-    Route::get('/logActivity', function () {
-        return view('Admin.logActivity');
-    })->name('logActivity');
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+        ->name('dashboard');
+
+    Route::get('/logActivity', [LogActivityController::class, 'index'])
+        ->name('logActivity');
 
     Route::get('/feedback', function () {
         return view('Admin.feedbackUser');
     })->name('feedback');
+
 });

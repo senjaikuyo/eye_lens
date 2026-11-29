@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Masukan;
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class AdminFeedbackPageTest extends TestCase
+{
+    /**
+     * Skema dibuat manual di SQLite in-memory agar tidak bergantung pada
+     * migration lama `v_public_users` yang memakai CREATE OR REPLACE VIEW.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::dropIfExists('masukan');
+        Schema::dropIfExists('users');
+
+        Schema::create('users', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->timestamp('email_verified_at')->nullable();
+            $table->rememberToken();
+            $table->string('role')->default('user');
+            $table->timestamps();
+        });
+
+        Schema::create('masukan', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->text('pesan');
+            $table->timestamps();
+        });
+
+        $this->withoutVite();
+    }
+
+    public function test_admin_can_view_feedback_with_statistics(): void
+    {
+        $author = User::factory()->create(['name' => 'Sari']);
+        $this->createFeedback($author, 'Saran mode gelap');
+        $this->createFeedback($author, 'Kendala suara');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/feedback')
+            ->assertOk()
+            ->assertViewIs('Admin.feedbackUser')
+            ->assertViewHas('totalFeedback', 2)
+            ->assertViewHas('todayFeedback', 2)
+            ->assertViewHas('search', '')
+            ->assertViewHas('period', 'all')
+            ->assertSee('Saran mode gelap')
+            ->assertSee('Sari');
+    }
+
+    public function test_feedback_page_filters_by_search(): void
+    {
+        $author = User::factory()->create();
+        $this->createFeedback($author, 'Saran mode gelap');
+        $this->createFeedback($author, 'Kendala suara');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/feedback?search=gelap')
+            ->assertOk()
+            ->assertViewHas('search', 'gelap')
+            ->assertSee('Saran mode gelap')
+            ->assertDontSee('Kendala suara');
+    }
+
+    public function test_feedback_page_paginates_results(): void
+    {
+        $author = User::factory()->create();
+
+        foreach (range(1, 12) as $number) {
+            $this->createFeedback($author, "Masukan ke-$number");
+        }
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/feedback?page=2')
+            ->assertOk()
+            ->assertSee('11 - 12')
+            ->assertSee('Masukan ke-2');
+    }
+
+    public function test_feedback_page_redirects_non_admin(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/admin/feedback')
+            ->assertRedirect(route('login'));
+    }
+
+    private function createFeedback(User $author, string $pesan): Masukan
+    {
+        return Masukan::query()->create([
+            'user_id' => $author->id,
+            'pesan' => $pesan,
+        ]);
+    }
+}

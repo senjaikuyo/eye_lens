@@ -5,7 +5,6 @@ use App\Http\Controllers\Api\PengaturanController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\UsersController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Rute Publik (Autentikasi & Reset Password)
@@ -35,19 +34,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/masukan', [MasukanController::class, 'store']);
 
     // Rute Admin Masukan (SKPL-F018)
-    Route::get('/admin/masukan', function (Request $request) {
-        $user = $request->user();
-        $isAdmin = method_exists($user, 'isAdmin')
-            ? $user->isAdmin()
-            : (($user->role ?? null) === 'admin');
-
-        if (! $isAdmin) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Akses ditolak. Khusus administrator.',
-            ], 403);
-        }
-
-        return app(MasukanController::class)->index($request);
-    });
+    Route::get('/admin/masukan', [MasukanController::class, 'index']);
 });

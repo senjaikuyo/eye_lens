@@ -351,42 +351,33 @@
 
 
         // ======================================
-        // SEARCH FEEDBACK (INSTANT FILTER)
+        // SEARCH FEEDBACK (SERVER SIDE)
         // ======================================
 
         const searchInput =
             document.getElementById('feedbackSearch');
 
-        const feedbackItems =
-            document.querySelectorAll('#feedbackList .feedback-item');
+        const filterForm =
+            document.getElementById('feedbackFilterForm');
+
+        let searchTimer;
 
 
-        if (searchInput) {
+        if (searchInput && filterForm) {
             searchInput.addEventListener(
                 'input',
                 function () {
 
-                    const keyword =
-                        searchInput.value.toLowerCase();
+                    clearTimeout(searchTimer);
 
+                    searchTimer = setTimeout(
+                        function () {
 
-                    feedbackItems.forEach(function (item) {
+                            filterForm.submit();
 
-                        const content =
-                            item.innerText.toLowerCase();
-
-
-                        if (content.includes(keyword)) {
-
-                            item.style.display = 'flex';
-
-                        } else {
-
-                            item.style.display = 'none';
-
-                        }
-
-                    });
+                        },
+                        300
+                    );
 
                 }
             );

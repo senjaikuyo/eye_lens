@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Masukan;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -128,5 +129,81 @@ class MasukanControllerTest extends TestCase
             ->assertJsonValidationErrors('pesan');
 
         $this->assertDatabaseCount('masukan', 0);
+    }
+
+    public function test_feedback_list_requires_authentication(): void
+    {
+        $this->getJson('/api/admin/masukan')->assertStatus(401);
+    }
+
+    public function test_feedback_list_is_forbidden_for_non_admin(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/admin/masukan')->assertStatus(403);
+    }
+
+    public function test_admin_can_list_feedback_with_statistics_and_meta(): void
+    {
+        $author = User::factory()->create(['name' => 'Budi']);
+
+        Masukan::query()->create([
+            'user_id' => $author->id,
+            'pesan' => 'Mode gelap sangat membantu',
+        ]);
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->getJson('/api/admin/masukan')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('stats.total', 1)
+            ->assertJsonPath('stats.today', 1)
+            ->assertJsonPath('data.0.pesan', 'Mode gelap sangat membantu')
+            ->assertJsonPath('data.0.user.name', 'Budi')
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_feedback_list_filters_by_search_and_period(): void
+    {
+        $author = User::factory()->create();
+
+        Masukan::query()->create([
+            'user_id' => $author->id,
+            'pesan' => 'Saran mode gelap',
+        ]);
+
+        $oldFeedback = new Masukan([
+            'user_id' => $author->id,
+            'pesan' => 'Kendala lama',
+        ]);
+        $oldFeedback->created_at = now()->subDays(3);
+        $oldFeedback->save();
+
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->getJson('/api/admin/masukan?search=gelap')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.pesan', 'Saran mode gelap');
+
+        $this->getJson('/api/admin/masukan?period=today')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.pesan', 'Saran mode gelap');
+    }
+
+    public function test_feedback_list_rejects_invalid_filters(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->getJson('/api/admin/masukan?period=bulan')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('period');
+
+        $this->getJson('/api/admin/masukan?per_page=101')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('per_page');
     }
 }

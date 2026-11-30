@@ -5,6 +5,9 @@ import 'package:eye_lens/core/constants/app_strings.dart';
 import 'package:eye_lens/core/widgets/custom_auth_field.dart';
 import 'package:eye_lens/core/widgets/eyelash_icon.dart';
 
+import 'package:eye_lens/core/utils/password_validator.dart';
+import 'package:eye_lens/features/auth/logic/auth_service.dart';
+
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
 
@@ -22,6 +25,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+
+  final AuthService _authService = AuthService();
+  bool _isLoading = false;
 
   String? _currentPasswordError;
   String? _newPasswordError;
@@ -59,9 +65,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         _newPasswordError = strings.passwordRequired;
       });
       isValid = false;
-    } else if (newPass.length < 6) {
+    } else if (!PasswordValidator.isComplex(newPass)) {
       setState(() {
-        _newPasswordError = strings.passwordTooShort;
+        _newPasswordError = strings.passwordComplexityRequirements;
       });
       isValid = false;
     } else if (newPass == current && current.isNotEmpty) {
@@ -95,14 +101,44 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return isValid;
   }
 
-  void _onUpdatePressed(AppStrings strings, bool isDark) {
+  Future<void> _onUpdatePressed(AppStrings strings, bool isDark) async {
+    if (_isLoading) return;
     if (!_validate(strings)) return;
 
-    // Show refined success dialog
-    showDialog(
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await _authService.changePassword(
+        currentPassword: _currentPasswordController.text,
+        password: _newPasswordController.text,
+        passwordConfirmation: _confirmPasswordController.text,
+      );
+      if (!mounted) return;
+      await _showSuccessDialog(strings, isDark);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _showSuccessDialog(AppStrings strings, bool isDark) {
+    return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         content: Column(
@@ -146,8 +182,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
               ),
               onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-                Navigator.of(context).pop(); // Back to Settings
+                Navigator.of(dialogContext).pop(); // Tutup dialog
+                Navigator.of(context).pop(); // Kembali ke Pengaturan
               },
               child: Text(
                 strings.ok,
@@ -315,14 +351,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: Text(
-                        strings.update,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : AppColors.black,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: isDark ? Colors.white : AppColors.black,
+                              ),
+                            )
+                          : Text(
+                              strings.update,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : AppColors.black,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                 ),

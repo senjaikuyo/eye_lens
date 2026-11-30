@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
 import 'package:eye_lens/core/services/auth_provider.dart';
+import 'package:eye_lens/core/utils/error_message.dart';
 import 'package:eye_lens/core/widgets/custom_auth_field.dart';
 import 'package:eye_lens/core/widgets/eyelash_icon.dart';
 import 'package:eye_lens/features/auth/logic/auth_service.dart';
@@ -95,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(readableError(e)),
           backgroundColor: Colors.red,
         ),
       );

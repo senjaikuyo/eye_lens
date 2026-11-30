@@ -11,7 +11,7 @@ void main() {
   group('AuthService Password Reset API Tests', () {
     test('requestPasswordReset sukses mengirim email', () async {
       final mockClient = MockClient((request) async {
-        expect(request.url.path, '/api/forgot-password');
+        expect(request.url.path, '/api/forgot-password/send-otp');
         final body = jsonDecode(request.body);
         expect(body['email'], 'user@example.com');
         return http.Response(
@@ -75,7 +75,7 @@ void main() {
 
     test('verifyResetCode sukses dan mengembalikan reset token', () async {
       final mockClient = MockClient((request) async {
-        expect(request.url.path, '/api/verify-reset-code');
+        expect(request.url.path, '/api/forgot-password/verify');
         final body = jsonDecode(request.body);
         expect(body['email'], 'user@example.com');
         expect(body['code'], '123456');
@@ -125,7 +125,7 @@ void main() {
 
     test('resetPassword sukses memperbarui password', () async {
       final mockClient = MockClient((request) async {
-        expect(request.url.path, '/api/reset-password');
+        expect(request.url.path, '/api/forgot-password/reset');
         final body = jsonDecode(request.body);
         expect(body['email'], 'user@example.com');
         expect(body['password'], 'NewPassword123!');

@@ -18,11 +18,11 @@ class PasswordResetTest extends TestCase
     {
         Mail::fake();
 
-        User::factory()->create([
+        $user = User::factory()->create([
             'email' => 'user@example.com',
         ]);
 
-        $response = $this->postJson('/api/forgot-password', [
+        $response = $this->postJson('/api/forgot-password/send-otp', [
             'email' => 'user@example.com',
         ]);
 
@@ -47,13 +47,20 @@ class PasswordResetTest extends TestCase
 
         $this->assertNotNull($sentOtp);
         $this->assertTrue(Hash::check($sentOtp, $cacheData['otp_hash']));
+
+        $this->assertDatabaseHas('audit_log', [
+            'user_id' => $user->id,
+            'aksi' => 'REQUEST_OTP',
+            'objek' => 'users',
+            'result' => 'SUCCESS',
+        ]);
     }
 
     public function test_send_reset_code_returns_same_message_for_non_existent_email(): void
     {
         Mail::fake();
 
-        $response = $this->postJson('/api/forgot-password', [
+        $response = $this->postJson('/api/forgot-password/send-otp', [
             'email' => 'unknown@example.com',
         ]);
 
@@ -68,6 +75,7 @@ class PasswordResetTest extends TestCase
         // Entri OTP dummy tetap dibuat agar verifikasi tidak membocorkan
         // apakah email benar-benar terdaftar atau tidak.
         $this->assertIsArray(Cache::get('pwd_reset:unknown@example.com'));
+        $this->assertDatabaseMissing('audit_log', ['aksi' => 'REQUEST_OTP']);
     }
 
     public function test_new_otp_request_invalidates_previous_reset_token(): void
@@ -76,7 +84,7 @@ class PasswordResetTest extends TestCase
         User::factory()->create(['email' => 'invalidate@example.com']);
         $this->seedResetToken('invalidate@example.com', 'old-reset-token');
 
-        $this->postJson('/api/forgot-password', ['email' => 'invalidate@example.com'])
+        $this->postJson('/api/forgot-password/send-otp', ['email' => 'invalidate@example.com'])
             ->assertStatus(200);
 
         $this->assertNull(Cache::get('pwd_reset_token:invalidate@example.com'));
@@ -87,10 +95,10 @@ class PasswordResetTest extends TestCase
         Mail::fake();
         User::factory()->create(['email' => 'resend@example.com']);
 
-        $this->postJson('/api/forgot-password', ['email' => 'resend@example.com'])
+        $this->postJson('/api/forgot-password/send-otp', ['email' => 'resend@example.com'])
             ->assertStatus(200);
 
-        $blocked = $this->postJson('/api/forgot-password', ['email' => 'resend@example.com']);
+        $blocked = $this->postJson('/api/forgot-password/send-otp', ['email' => 'resend@example.com']);
 
         $blocked->assertStatus(429)
             ->assertJsonStructure(['message', 'retry_after']);
@@ -100,7 +108,7 @@ class PasswordResetTest extends TestCase
 
         $this->travel(61)->seconds();
 
-        $this->postJson('/api/forgot-password', ['email' => 'resend@example.com'])
+        $this->postJson('/api/forgot-password/send-otp', ['email' => 'resend@example.com'])
             ->assertStatus(200);
 
         Mail::assertSentTimes(ResetPasswordOtpMail::class, 2);
@@ -111,7 +119,7 @@ class PasswordResetTest extends TestCase
         $this->seedOtp('verify@example.com', '123456');
         $before = Cache::get('pwd_reset:verify@example.com');
 
-        $response = $this->postJson('/api/verify-reset-code', [
+        $response = $this->postJson('/api/forgot-password/verify', [
             'email' => 'verify@example.com',
             'code' => '654321',
         ]);
@@ -129,7 +137,7 @@ class PasswordResetTest extends TestCase
     {
         $this->seedOtp('max@example.com', '123456', attempts: 4);
 
-        $response = $this->postJson('/api/verify-reset-code', [
+        $response = $this->postJson('/api/forgot-password/verify', [
             'email' => 'max@example.com',
             'code' => '000000',
         ]);
@@ -146,7 +154,7 @@ class PasswordResetTest extends TestCase
             'expires_at' => now()->subMinute()->getTimestamp(),
         ], now()->addMinute());
 
-        $response = $this->postJson('/api/verify-reset-code', [
+        $response = $this->postJson('/api/forgot-password/verify', [
             'email' => 'expired@example.com',
             'code' => '123456',
         ]);
@@ -157,9 +165,10 @@ class PasswordResetTest extends TestCase
 
     public function test_verify_reset_code_succeeds_and_can_only_be_used_once(): void
     {
+        $user = User::factory()->create(['email' => 'success@example.com']);
         $this->seedOtp('success@example.com', '654321');
 
-        $response = $this->postJson('/api/verify-reset-code', [
+        $response = $this->postJson('/api/forgot-password/verify', [
             'email' => 'success@example.com',
             'code' => '654321',
         ]);
@@ -176,8 +185,15 @@ class PasswordResetTest extends TestCase
             Cache::get('pwd_reset_token:success@example.com')
         );
 
+        $this->assertDatabaseHas('audit_log', [
+            'user_id' => $user->id,
+            'aksi' => 'VERIFY_OTP',
+            'objek' => 'users',
+            'result' => 'SUCCESS',
+        ]);
+
         // OTP yang sama tidak boleh dipakai untuk kedua kalinya.
-        $this->postJson('/api/verify-reset-code', [
+        $this->postJson('/api/forgot-password/verify', [
             'email' => 'success@example.com',
             'code' => '654321',
         ])->assertStatus(422);
@@ -197,7 +213,7 @@ class PasswordResetTest extends TestCase
         $this->seedResetToken('complete@example.com', $plainResetToken);
 
         $newPassword = 'NewSecretPassword2026@!';
-        $response = $this->postJson('/api/reset-password', [
+        $response = $this->postJson('/api/forgot-password/reset', [
             'email' => 'complete@example.com',
             'reset_token' => $plainResetToken,
             'password' => $newPassword,
@@ -212,8 +228,15 @@ class PasswordResetTest extends TestCase
         $this->assertCount(0, $user->tokens);
         $this->assertNull(Cache::get('pwd_reset_token:complete@example.com'));
 
+        $this->assertDatabaseHas('audit_log', [
+            'user_id' => $user->id,
+            'aksi' => 'RESET_PASSWORD',
+            'objek' => 'users',
+            'result' => 'SUCCESS',
+        ]);
+
         // Reset token juga hanya dapat dipakai sekali.
-        $this->postJson('/api/reset-password', [
+        $this->postJson('/api/forgot-password/reset', [
             'email' => 'complete@example.com',
             'reset_token' => $plainResetToken,
             'password' => 'AnotherPassword2026@!',
@@ -233,7 +256,7 @@ class PasswordResetTest extends TestCase
         $plainResetToken = 'valid-reset-token-sample-string-12345678901234567890123456789012';
         $this->seedResetToken('reset@example.com', $plainResetToken);
 
-        $responseSame = $this->postJson('/api/reset-password', [
+        $responseSame = $this->postJson('/api/forgot-password/reset', [
             'email' => 'reset@example.com',
             'reset_token' => $plainResetToken,
             'password' => $oldPassword,
@@ -245,7 +268,7 @@ class PasswordResetTest extends TestCase
         // Token belum boleh hangus jika password ditolak.
         $this->assertNotNull(Cache::get('pwd_reset_token:reset@example.com'));
 
-        $responseWeak = $this->postJson('/api/reset-password', [
+        $responseWeak = $this->postJson('/api/forgot-password/reset', [
             'email' => 'reset@example.com',
             'reset_token' => $plainResetToken,
             'password' => 'simplepass123',

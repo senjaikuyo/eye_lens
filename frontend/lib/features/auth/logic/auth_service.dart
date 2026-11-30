@@ -155,7 +155,7 @@ class AuthService {
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
-          Uri.parse("$currentBaseUrl/forgot-password"),
+          Uri.parse("$currentBaseUrl/forgot-password/send-otp"),
           headers: {
             "Accept": "application/json",
             "Content-Type": "application/json",
@@ -187,7 +187,7 @@ class AuthService {
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
-          Uri.parse("$currentBaseUrl/verify-reset-code"),
+          Uri.parse("$currentBaseUrl/forgot-password/verify"),
           headers: {
             "Accept": "application/json",
             "Content-Type": "application/json",
@@ -224,7 +224,7 @@ class AuthService {
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
-          Uri.parse("$currentBaseUrl/reset-password"),
+          Uri.parse("$currentBaseUrl/forgot-password/reset"),
           headers: {
             "Accept": "application/json",
             "Content-Type": "application/json",

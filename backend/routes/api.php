@@ -12,11 +12,11 @@ Route::post('/register', [UsersController::class, 'register']);
 Route::post('/login', [UsersController::class, 'login']);
 
 // Password Reset Routes
-Route::post('/forgot-password', [ChangePasswordController::class, 'sendResetCode'])
+Route::post('/forgot-password/send-otp', [ChangePasswordController::class, 'sendResetCode'])
     ->middleware('throttle:10,1');
-Route::post('/verify-reset-code', [ChangePasswordController::class, 'verifyResetCode'])
+Route::post('/forgot-password/verify', [ChangePasswordController::class, 'verifyResetCode'])
     ->middleware('throttle:10,1');
-Route::post('/reset-password', [ChangePasswordController::class, 'resetPassword'])
+Route::post('/forgot-password/reset', [ChangePasswordController::class, 'resetPassword'])
     ->middleware('throttle:10,1');
 
 // Rute Terproteksi Sanctum

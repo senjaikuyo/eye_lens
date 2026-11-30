@@ -2,16 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
+import 'package:eye_lens/core/utils/error_message.dart';
 import 'package:eye_lens/core/utils/password_validator.dart';
 import 'package:eye_lens/core/widgets/custom_auth_field.dart';
 import 'package:eye_lens/core/widgets/eyelash_icon.dart';
 import 'package:eye_lens/features/auth/logic/auth_service.dart';
-
-String _readableError(Object error) {
-  const prefix = 'Exception: ';
-  final message = error.toString();
-  return message.startsWith(prefix) ? message.substring(prefix.length) : message;
-}
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -126,7 +121,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_readableError(e)),
+          content: Text(readableError(e)),
           backgroundColor: Colors.red,
         ),
       );

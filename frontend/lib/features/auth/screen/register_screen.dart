@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
+import 'package:eye_lens/core/utils/error_message.dart';
 import 'package:eye_lens/core/utils/password_validator.dart';
 import 'package:eye_lens/features/auth/logic/auth_service.dart';
 import 'package:eye_lens/core/widgets/custom_auth_field.dart';
@@ -132,7 +133,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(readableError(e)),
           backgroundColor: Colors.red,
         ),
       );

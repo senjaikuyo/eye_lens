@@ -3,21 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ResetPasswordOtpMail;
-use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class ChangePasswordController extends Controller
 {
+    public function __construct(
+        private readonly AuthService $authService,
+        private readonly AuditLogService $auditService,
+    ) {}
+
     /**
      * Ganti kata sandi untuk pengguna yang sedang terautentikasi.
      */
@@ -56,16 +60,7 @@ class ChangePasswordController extends Controller
                 'password' => Hash::make($request->password),
             ]);
 
-            AuditLog::create([
-                'user_id' => $user->id,
-                'aktor' => $user->name,
-                'aksi' => 'CHANGE_PASSWORD',
-                'objek' => 'users',
-                'ip' => $request->ip(),
-                'result' => 'SUCCESS',
-                'user_agent' => $request->userAgent(),
-                'timestamp' => now(),
-            ]);
+            $this->auditService->logActivity($request, $user, 'CHANGE_PASSWORD');
         });
 
         return response()->json([
@@ -85,19 +80,11 @@ class ChangePasswordController extends Controller
             'email' => ['required', 'string', 'email'],
         ]);
 
-        $email = $this->normalizeEmail((string) $request->input('email'));
-        $cooldownSeconds = max(1, (int) config('eyelens.otp.resend_cooldown_seconds', 60));
-        $cooldownKey = $this->cooldownKey($email);
+        $email = $this->authService->normalizeEmail((string) $request->input('email'));
+        $otpRequest = $this->authService->requestOtp($email);
 
-        // Cache::add bersifat atomik: hanya request pertama dalam 60 detik
-        // yang boleh mengirim/mengganti OTP untuk email ini.
-        $cooldownEndsAt = now()->addSeconds($cooldownSeconds)->getTimestamp();
-
-        if (! Cache::add($cooldownKey, $cooldownEndsAt, $cooldownSeconds)) {
-            $retryAfter = max(
-                1,
-                (int) Cache::get($cooldownKey, $cooldownEndsAt) - now()->getTimestamp()
-            );
+        if ($otpRequest['retry_after'] !== null) {
+            $retryAfter = $otpRequest['retry_after'];
 
             return response()
                 ->json([
@@ -107,21 +94,6 @@ class ChangePasswordController extends Controller
                 ->header('Retry-After', (string) $retryAfter);
         }
 
-        // OTP dan reset token lama tidak boleh dipakai lagi.
-        Cache::forget($this->resetTokenKey($email));
-        Cache::forget($this->otpKey($email));
-
-        $otp = (string) random_int(100000, 999999);
-        $expiresAt = now()->addMinutes($this->otpExpiryMinutes());
-
-        // Simpan hash OTP, bukan kode aslinya. Payload juga menyimpan waktu
-        // kedaluwarsa agar sisa TTL tidak ikut bertambah saat percobaan salah.
-        Cache::put($this->otpKey($email), [
-            'otp_hash' => Hash::make($otp),
-            'attempts' => 0,
-            'expires_at' => $expiresAt->getTimestamp(),
-        ], $expiresAt);
-
         // Selalu buat entri OTP (termasuk untuk email yang tidak terdaftar)
         // supaya respons verifikasi tidak membocorkan keberadaan akun.
         $user = $this->findUserByEmail($email);
@@ -129,7 +101,7 @@ class ChangePasswordController extends Controller
         if ($user !== null) {
             try {
                 Mail::to($user->email)->send(
-                    new ResetPasswordOtpMail($otp, $this->otpExpiryMinutes())
+                    new ResetPasswordOtpMail($otpRequest['otp'], $this->authService->otpExpiryMinutes())
                 );
             } catch (\Throwable $e) {
                 // Jangan bocorkan detail SMTP ke pengguna. Catat untuk admin.
@@ -138,11 +110,13 @@ class ChangePasswordController extends Controller
                     'error' => $e->getMessage(),
                 ]);
             }
+
+            $this->auditService->logActivity($request, $user, 'REQUEST_OTP');
         }
 
         return response()->json([
             'message' => 'Jika email terdaftar, kode verifikasi telah dikirim ke email Anda.',
-            'expires_in' => $this->otpExpiryMinutes() * 60,
+            'expires_in' => $this->authService->otpExpiryMinutes() * 60,
         ]);
     }
 
@@ -156,80 +130,20 @@ class ChangePasswordController extends Controller
             'code' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
         ]);
 
-        $email = $this->normalizeEmail((string) $request->input('email'));
+        $email = $this->authService->normalizeEmail((string) $request->input('email'));
         $code = trim((string) $request->input('code'));
-        $cacheKey = $this->otpKey($email);
-        $cacheData = Cache::get($cacheKey);
 
-        if (! is_array($cacheData) || ! isset($cacheData['otp_hash'])) {
-            throw ValidationException::withMessages([
-                'code' => ['Kode verifikasi tidak valid atau telah kedaluwarsa.'],
-            ]);
+        $resetToken = $this->authService->verifyOtp($email, $code);
+        $user = $this->findUserByEmail($email);
+
+        if ($user !== null) {
+            $this->auditService->logActivity($request, $user, 'VERIFY_OTP');
         }
-
-        if ((int) ($cacheData['expires_at'] ?? 0) <= now()->getTimestamp()) {
-            Cache::forget($cacheKey);
-
-            throw ValidationException::withMessages([
-                'code' => ['Kode verifikasi tidak valid atau telah kedaluwarsa.'],
-            ]);
-        }
-
-        $maxAttempts = max(1, (int) config('eyelens.otp.max_attempts', 5));
-        $attempts = (int) ($cacheData['attempts'] ?? 0);
-
-        if ($attempts >= $maxAttempts) {
-            Cache::forget($cacheKey);
-
-            throw ValidationException::withMessages([
-                'code' => ['Batas percobaan telah habis. Silakan minta kode baru.'],
-            ]);
-        }
-
-        if (! Hash::check($code, (string) $cacheData['otp_hash'])) {
-            $attempts++;
-            $remaining = $maxAttempts - $attempts;
-
-            if ($remaining <= 0) {
-                Cache::forget($cacheKey);
-
-                throw ValidationException::withMessages([
-                    'code' => ['Batas percobaan telah habis. Silakan minta kode baru.'],
-                ]);
-            }
-
-            $remainingSeconds = max(
-                1,
-                (int) $cacheData['expires_at'] - now()->getTimestamp()
-            );
-
-            Cache::put($cacheKey, [
-                'otp_hash' => $cacheData['otp_hash'],
-                'attempts' => $attempts,
-                'expires_at' => $cacheData['expires_at'],
-            ], $remainingSeconds);
-
-            throw ValidationException::withMessages([
-                'code' => ["Kode verifikasi salah. Sisa percobaan: {$remaining}."],
-            ]);
-        }
-
-        // OTP valid. Hapus OTP terlebih dahulu agar tidak dapat dipakai dua kali.
-        Cache::forget($cacheKey);
-
-        $plainResetToken = Str::random(64);
-        $resetTokenTtl = max(1, (int) config('eyelens.otp.reset_token_ttl_minutes', 15));
-
-        Cache::put(
-            $this->resetTokenKey($email),
-            hash('sha256', $plainResetToken),
-            now()->addMinutes($resetTokenTtl)
-        );
 
         return response()->json([
             'message' => 'Kode valid.',
-            'reset_token' => $plainResetToken,
-            'expires_in' => $resetTokenTtl * 60,
+            'reset_token' => $resetToken,
+            'expires_in' => $this->authService->resetTokenTtlMinutes() * 60,
         ]);
     }
 
@@ -253,23 +167,17 @@ class ChangePasswordController extends Controller
             ],
         ]);
 
-        $email = $this->normalizeEmail((string) $request->input('email'));
-        $resetTokenHash = hash('sha256', (string) $request->input('reset_token'));
-        $cacheKey = $this->resetTokenKey($email);
-        $cachedTokenHash = Cache::get($cacheKey);
+        $email = $this->authService->normalizeEmail((string) $request->input('email'));
+        $plainResetToken = (string) $request->input('reset_token');
 
-        if (! is_string($cachedTokenHash) || ! hash_equals($cachedTokenHash, $resetTokenHash)) {
-            throw ValidationException::withMessages([
-                'reset_token' => ['Sesi reset password tidak valid atau telah kedaluwarsa. Silakan ulangi proses.'],
-            ]);
-        }
+        $this->authService->assertValidResetToken($email, $plainResetToken);
 
         $user = $this->findUserByEmail($email);
 
         // Jangan bocorkan keberadaan akun. Token tetap dihapus agar tidak
         // dapat dipakai ulang, lalu kembalikan respons sukses yang seragam.
         if ($user === null) {
-            Cache::forget($cacheKey);
+            $this->authService->forgetResetToken($email);
 
             return response()->json([
                 'message' => 'Kata sandi berhasil diperbarui. Silakan masuk kembali.',
@@ -282,14 +190,7 @@ class ChangePasswordController extends Controller
             ]);
         }
 
-        // Konsumsi token secara atomik agar reset token hanya bisa dipakai sekali.
-        $consumedTokenHash = Cache::pull($cacheKey);
-
-        if (! is_string($consumedTokenHash) || ! hash_equals($consumedTokenHash, $resetTokenHash)) {
-            throw ValidationException::withMessages([
-                'reset_token' => ['Sesi reset password tidak valid atau telah kedaluwarsa. Silakan ulangi proses.'],
-            ]);
-        }
+        $this->authService->consumeResetToken($email, $plainResetToken);
 
         DB::transaction(function () use ($user, $request): void {
             $user->forceFill([
@@ -298,6 +199,8 @@ class ChangePasswordController extends Controller
 
             // Revokasi seluruh token Sanctum aktif setelah password berubah.
             $user->tokens()->delete();
+
+            $this->auditService->logActivity($request, $user, 'RESET_PASSWORD');
         });
 
         return response()->json([
@@ -305,34 +208,9 @@ class ChangePasswordController extends Controller
         ]);
     }
 
-    private function normalizeEmail(string $email): string
-    {
-        return strtolower(trim($email));
-    }
-
     private function findUserByEmail(string $email): ?User
     {
         return User::where('email', $email)->first()
             ?? User::whereRaw('LOWER(email) = ?', [$email])->first();
-    }
-
-    private function otpExpiryMinutes(): int
-    {
-        return max(1, (int) config('eyelens.otp.expiry_minutes', 5));
-    }
-
-    private function otpKey(string $email): string
-    {
-        return "pwd_reset:{$email}";
-    }
-
-    private function resetTokenKey(string $email): string
-    {
-        return "pwd_reset_token:{$email}";
-    }
-
-    private function cooldownKey(string $email): string
-    {
-        return "pwd_reset_cooldown:{$email}";
     }
 }

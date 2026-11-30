@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
+import 'package:eye_lens/core/utils/error_message.dart';
 import 'package:eye_lens/core/utils/password_validator.dart';
 import 'package:eye_lens/features/auth/logic/auth_service.dart';
 import 'package:eye_lens/features/auth/screen/login_screen.dart';
@@ -123,7 +124,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(readableError(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -165,7 +166,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(readableError(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -206,7 +207,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      final errorMsg = e.toString().replaceAll('Exception: ', '');
+      final errorMsg = readableError(e);
       setState(() {
         _otpError = errorMsg;
       });
@@ -294,7 +295,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceAll('Exception: ', '')),
+          content: Text(readableError(e)),
           backgroundColor: Colors.red,
         ),
       );

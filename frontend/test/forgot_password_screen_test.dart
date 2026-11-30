@@ -54,7 +54,7 @@ void main() {
       'Langkah 1 ke Langkah 2: Berpindah langkah setelah email dikirim sukses',
       (tester) async {
         final mockClient = MockClient((request) async {
-          if (request.url.path.contains('/api/forgot-password')) {
+          if (request.url.path.contains('/api/forgot-password/send-otp')) {
             return http.Response(
               jsonEncode({'message': 'Kode terkirim'}),
               200,
@@ -95,13 +95,13 @@ void main() {
     ) async {
       final mockClient = MockClient((request) async {
         switch (request.url.path) {
-          case '/api/forgot-password':
+          case '/api/forgot-password/send-otp':
             return http.Response(
               jsonEncode({'message': 'Kode verifikasi terkirim.'}),
               200,
               headers: {'content-type': 'application/json'},
             );
-          case '/api/verify-reset-code':
+          case '/api/forgot-password/verify':
             return http.Response(
               jsonEncode({
                 'message': 'Kode valid.',
@@ -111,7 +111,7 @@ void main() {
               200,
               headers: {'content-type': 'application/json'},
             );
-          case '/api/reset-password':
+          case '/api/forgot-password/reset':
             return http.Response(
               jsonEncode({
                 'message':

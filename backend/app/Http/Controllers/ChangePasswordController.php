@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ResetPasswordOtpMail;
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,9 +51,22 @@ class ChangePasswordController extends Controller
             ]);
         }
 
-        $user->update([
-            'password' => Hash::make($request->password),
-        ]);
+        DB::transaction(function () use ($request, $user): void {
+            $user->update([
+                'password' => Hash::make($request->password),
+            ]);
+
+            AuditLog::create([
+                'user_id' => $user->id,
+                'aktor' => $user->name,
+                'aksi' => 'CHANGE_PASSWORD',
+                'objek' => 'users',
+                'ip' => $request->ip(),
+                'result' => 'SUCCESS',
+                'user_agent' => $request->userAgent(),
+                'timestamp' => now(),
+            ]);
+        });
 
         return response()->json([
             'message' => 'Kata sandi berhasil diperbarui.',

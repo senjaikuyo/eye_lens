@@ -24,7 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [UsersController::class, 'logout']);
     Route::get('/me', [UsersController::class, 'getProfile']);
     Route::get('/profile', [UsersController::class, 'getProfile']);
-    Route::post('/change-password', [ChangePasswordController::class, 'changePassword']);
+    Route::put('/change-password', [ChangePasswordController::class, 'changePassword']);
 
     // Route Sinkronisasi
     Route::post('/sync', [SyncController::class, 'sync']);

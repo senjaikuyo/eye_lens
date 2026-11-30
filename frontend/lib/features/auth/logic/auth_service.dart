@@ -255,7 +255,7 @@ class AuthService {
     );
   }
 
-    /// Ubah kata sandi untuk pengguna yang sedang login (dari Pengaturan)
+  /// Ubah kata sandi untuk pengguna yang sedang login (dari Pengaturan).
   Future<String> changePassword({
     required String currentPassword,
     required String password,
@@ -268,7 +268,7 @@ class AuthService {
 
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
-        .post(
+        .put(
           Uri.parse("$currentBaseUrl/change-password"),
           headers: {
             "Accept": "application/json",

@@ -255,6 +255,54 @@ class AuthService {
     );
   }
 
+    /// Ubah kata sandi untuk pengguna yang sedang login (dari Pengaturan)
+  Future<String> changePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception("Sesi Anda telah berakhir. Silakan masuk kembali.");
+    }
+
+    final currentBaseUrl = await getBaseUrl();
+    final response = await _client
+        .post(
+          Uri.parse("$currentBaseUrl/change-password"),
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": "Bearer $token",
+          },
+          body: jsonEncode({
+            "current_password": currentPassword,
+            "password": password,
+            "password_confirmation": passwordConfirmation,
+          }),
+        )
+        .timeout(requestTimeout);
+
+    final data = _decodeResponse(response);
+
+    if (response.statusCode == 429) {
+      throw Exception(_rateLimitMessage(data));
+    }
+
+    if (response.statusCode == 401) {
+      await clearSession();
+      throw Exception("Sesi Anda telah berakhir. Silakan masuk kembali.");
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return data["message"] ?? "Kata sandi berhasil diperbarui.";
+    }
+
+    throw Exception(
+      _extractErrorMessage(data, "Gagal memperbarui kata sandi."),
+    );
+  }
+
   Future<void> logout() async {
     final token = await getToken();
 

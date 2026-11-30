@@ -11,11 +11,11 @@ class AdminDashboardController extends Controller
         $totalActivity = AuditLog::count();
 
         $todayActivity = AuditLog::whereDate(
-            'timestamp',
+            'event_time',
             today()
         )->count();
 
-        $recentLogs = AuditLog::orderByDesc('timestamp')
+        $recentLogs = AuditLog::orderByDesc('event_time')
             ->take(3)
             ->get();
 

@@ -13,54 +13,63 @@ class LogActivityController extends Controller
         $totalActivity = AuditLog::count();
 
         $totalUser = AuditLog::whereNotNull('user_id')
-            ->distinct('user_id')
+            ->distinct()
             ->count('user_id');
 
         $todayActivity = AuditLog::whereDate(
-            'timestamp',
+            'event_time',
             today()
         )->count();
 
         // Query utama
         $query = AuditLog::with('user');
 
-        // Search
+        // Pencarian
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where(function ($q) use ($search) {
-                $q->where('aktor', 'like', "%{$search}%")
-                    ->orWhere('aksi', 'like', "%{$search}%")
-                    ->orWhere('objek', 'like', "%{$search}%")
-                    ->orWhere('keterangan', 'like', "%{$search}%");
+                $q->where('audit_id', 'like', "%{$search}%")
+                    ->orWhere('who', 'like', "%{$search}%")
+                    ->orWhere('what', 'like', "%{$search}%")
+                    ->orWhere('endpoint', 'like', "%{$search}%")
+                    ->orWhere('object_name', 'like', "%{$search}%")
+                    ->orWhere('result', 'like', "%{$search}%")
+                    ->orWhere('db_user', 'like', "%{$search}%")
+                    ->orWhere('request_id', 'like', "%{$search}%");
             });
         }
 
         // Filter aktivitas
-        if (in_array($request->activity, ['login', 'logout'])) {
-            $query->where('aksi', $request->activity);
+        if ($request->filled('activity')) {
+            $query->where('what', $request->activity);
+        }
+
+        // Filter hasil aktivitas
+        if ($request->filled('result')) {
+            $query->where('result', $request->result);
         }
 
         // Filter rentang tanggal
         if ($request->date_range === 'today') {
-            $query->whereDate('timestamp', today());
+            $query->whereDate('event_time', today());
         } elseif ($request->date_range === '7days') {
             $query->where(
-                'timestamp',
+                'event_time',
                 '>=',
                 now()->subDays(6)->startOfDay()
             );
         } elseif ($request->date_range === '30days') {
             $query->where(
-                'timestamp',
+                'event_time',
                 '>=',
                 now()->subDays(29)->startOfDay()
             );
         }
 
-        // Ambil data terbaru
+        // Data terbaru
         $logs = $query
-            ->orderByDesc('timestamp')
+            ->orderByDesc('event_time')
             ->paginate(10)
             ->withQueryString();
 

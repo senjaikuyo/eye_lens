@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AdminAuthController;
@@ -8,21 +7,29 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 
 // Login & Logout Admin
-Route::get('/', [AdminAuthController::class, 'showLoginForm'])->name('login');
-Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
-Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
+Route::get('/', [AdminAuthController::class, 'showLoginForm'])
+    ->name('login');
 
-// Rute Panel Admin Terproteksi
-Route::middleware(EnsureUserIsAdmin::class)->prefix('admin')->name('admin.')->group(function () {
+Route::post('/admin/login', [AdminAuthController::class, 'login'])
+    ->name('admin.login.submit');
 
-    Route::get('/dashboard', [AdminDashboardController::class, 'index'])
-        ->name('dashboard');
+Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
+    ->name('admin.logout');
 
-    Route::get('/logActivity', [LogActivityController::class, 'index'])
-        ->name('logActivity');
+// Panel Admin
+Route::middleware(EnsureUserIsAdmin::class)
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
 
-    Route::get('/feedback', function () {
-        return view('Admin.feedbackUser');
-    })->name('feedback');
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
 
-});
+        Route::get('/log-activity', [LogActivityController::class, 'index'])
+            ->name('logActivity');
+
+        Route::get('/feedback', function () {
+            return view('Admin.feedbackUser');
+        })->name('feedback');
+
+    });

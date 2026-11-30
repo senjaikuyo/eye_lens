@@ -33,14 +33,13 @@
 
         {{-- Header --}}
         <header class="page-header">
-            <h1>Log Activity</h1>
-            <p>View user activity</p>
+            <h1>Audit Log</h1>
+            <p>Monitor and review system activity records</p>
         </header>
 
         {{-- Statistics --}}
         <section class="statistics">
 
-            {{-- Total Activity --}}
             <div class="stat-card">
                 <div class="stat-title">
                     <div class="stat-icon">
@@ -48,49 +47,46 @@
                     </div>
                     <span>Total Aktivitas</span>
                 </div>
-
                 <h2>{{ number_format($totalActivity) }}</h2>
             </div>
 
-            {{-- Total User --}}
+            <div class="stat-card">
+                <div class="stat-title">
+                    <div class="stat-icon">
+                        <i data-lucide="users"></i>
+                    </div>
+                    <span>Total Pengguna</span>
+                </div>
+                <h2>{{ number_format($totalUser) }}</h2>
+            </div>
+
             <div class="stat-card">
                 <div class="stat-title">
                     <div class="stat-icon">
                         <i data-lucide="calendar-days"></i>
                     </div>
-                    <span>Total Pengguna</span>
-                </div>
-
-                <h2>{{ number_format($totalUser) }}</h2>
-            </div>
-
-            {{-- Today Activity --}}
-            <div class="stat-card">
-                <div class="stat-title">
-                    <div class="stat-icon">
-                        <i data-lucide="message-circle"></i>
-                    </div>
                     <span>Aktivitas Hari Ini</span>
                 </div>
-
                 <h2>{{ number_format($todayActivity) }}</h2>
             </div>
 
         </section>
 
-        {{-- Activity History --}}
+        {{-- Audit History --}}
         <section class="activity-card">
 
             {{-- Title --}}
             <div class="activity-card-header">
                 <div>
-                    <h3>Activity History</h3>
-                    <p>Riwayat aktivitas pengguna EyeLens</p>
+                    <h3>Audit History</h3>
+                    <p>Detailed records of system activities</p>
                 </div>
             </div>
 
             {{-- Toolbar --}}
-            <form method="GET" action="{{ url()->current() }}" id="filterForm">
+            <form method="GET"
+                action="{{ route('admin.logActivity') }}"
+                id="filterForm">
 
                 <div class="table-toolbar">
 
@@ -103,7 +99,7 @@
                             name="search"
                             id="searchInput"
                             value="{{ request('search') }}"
-                            placeholder="Search by username..."
+                            placeholder="Search audit ID, user, activity, endpoint..."
                         >
                     </div>
 
@@ -116,14 +112,37 @@
                             <select name="activity" id="activityFilter">
                                 <option value="">All Activities</option>
 
-                                <option value="login"
-                                    {{ request('activity') === 'login' ? 'selected' : '' }}>
-                                    Login
+                                @foreach ([
+                                    'LOGIN',
+                                    'LOGOUT',
+                                    'UPDATE_PROFILE',
+                                    'CREATE',
+                                    'UPDATE',
+                                    'DELETE'
+                                ] as $activity)
+                                    <option value="{{ $activity }}"
+                                        {{ request('activity') === $activity ? 'selected' : '' }}>
+                                        {{ $activity }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Result Filter --}}
+                        <div class="select-wrapper">
+                            <i data-lucide="shield-check"></i>
+
+                            <select name="result" id="resultFilter">
+                                <option value="">All Results</option>
+
+                                <option value="SUCCESS"
+                                    {{ request('result') === 'SUCCESS' ? 'selected' : '' }}>
+                                    SUCCESS
                                 </option>
 
-                                <option value="logout"
-                                    {{ request('activity') === 'logout' ? 'selected' : '' }}>
-                                    Logout
+                                <option value="FAILED"
+                                    {{ request('result') === 'FAILED' ? 'selected' : '' }}>
+                                    FAILED
                                 </option>
                             </select>
                         </div>
@@ -152,8 +171,13 @@
                             </select>
                         </div>
 
-                    </div>
+                        {{-- Reset Filter --}}
+                        <a href="{{ route('admin.logActivity') }}"
+                            class="reset-filter">
+                            Reset
+                        </a>
 
+                    </div>
                 </div>
 
             </form>
@@ -165,9 +189,15 @@
 
                     <thead>
                         <tr>
-                            <th class="time-column">Time</th>
-                            <th class="user-column">User</th>
-                            <th class="activity-column">Log</th>
+                            <th>Audit ID</th>
+                            <th>Who</th>
+                            <th>What</th>
+                            <th>When</th>
+                            <th>Where</th>
+                            <th>Object</th>
+                            <th>Result</th>
+                            <th>DB User</th>
+                            <th>Request ID</th>
                         </tr>
                     </thead>
 
@@ -176,58 +206,96 @@
                         @forelse ($logs as $log)
 
                             @php
-                                $activity = strtolower(trim($log->aksi ?? ''));
+                                $activity = $log->what ?? $log->aksi ?? '-';
+                                $result = strtoupper($log->result ?? 'UNKNOWN');
+
+                                $eventTime = $log->event_time ?? $log->timestamp;
+
+                                $who = $log->who
+                                    ?? $log->aktor
+                                    ?? 'Unknown User';
+
+                                $objectName = $log->object_name
+                                    ?? $log->objek
+                                    ?? '-';
+
+                                $resultClass = match ($result) {
+                                    'SUCCESS' => 'success',
+                                    'FAILED', 'FAILURE' => 'failed',
+                                    default => 'unknown',
+                                };
                             @endphp
 
-                            <tr data-activity="{{ $activity }}">
+                            <tr>
 
-                                {{-- Time --}}
+                                {{-- Audit ID --}}
+                                <td>
+                                    <span class="audit-id">
+                                        {{ $log->audit_id ?? '-' }}
+                                    </span>
+                                </td>
+
+                                {{-- Who --}}
+                                <td>
+                                    <div class="user-cell">
+                                        <i data-lucide="user"></i>
+                                        <span>{{ $who }}</span>
+                                    </div>
+                                </td>
+
+                                {{-- What --}}
+                                <td>
+                                    <span class="activity-name">
+                                        {{ $activity }}
+                                    </span>
+                                </td>
+
+                                {{-- When --}}
                                 <td>
                                     <div class="time-cell">
                                         <i data-lucide="clock-3"></i>
 
                                         <span>
-                                            {{ $log->timestamp
-                                                ? $log->timestamp->format('d/m/Y H:i')
+                                            {{ $eventTime
+                                                ? $eventTime->format('d/m/Y H:i:s')
                                                 : '-' }}
                                         </span>
                                     </div>
                                 </td>
 
-                                {{-- User --}}
+                                {{-- Where --}}
                                 <td>
-                                    {{ $log->aktor ?? 'Unknown User' }}
+                                    <span class="endpoint">
+                                        {{ $log->endpoint ?? '-' }}
+                                    </span>
                                 </td>
 
-                                {{-- Activity --}}
+                                {{-- Object --}}
                                 <td>
-                                    <div class="activity-log">
+                                    <span class="object-name">
+                                        {{ $objectName }}
+                                    </span>
+                                </td>
 
-                                        <span class="activity-dot"></span>
+                                {{-- Result --}}
+                                <td>
+                                    <span class="result-badge {{ $resultClass }}">
+                                        {{ $result }}
+                                    </span>
+                                </td>
 
-                                        <div>
-                                            <strong>
-                                                {{ $log->aksi ?? 'Unknown Activity' }}
-                                            </strong>
+                                {{-- DB User --}}
+                                <td>
+                                    <span class="db-user">
+                                        {{ $log->db_user ?? '-' }}
+                                    </span>
+                                </td>
 
-                                            @if ($log->objek)
-                                                - {{ $log->objek }}
-                                            @endif
-
-                                            @if ($log->keterangan)
-                                                <small>
-                                                    {{ $log->keterangan }}
-                                                </small>
-                                            @endif
-
-                                            @if ($log->result)
-                                                <small>
-                                                    Status: {{ $log->result }}
-                                                </small>
-                                            @endif
-                                        </div>
-
-                                    </div>
+                                {{-- Request ID --}}
+                                <td>
+                                    <span class="request-id">
+                                        {{ $log->request_id ?? '-' }}
+                                    </span>
                                 </td>
 
                             </tr>
@@ -235,7 +303,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="3" style="text-align: center; padding: 30px;">
+                                <td colspan="9" class="empty-state">
                                     <i data-lucide="inbox"></i>
                                     <p>Belum ada aktivitas tercatat.</p>
                                 </td>
@@ -317,46 +385,32 @@
     {{-- JavaScript --}}
     <script>
 
+        // Initialize Icons
         lucide.createIcons();
 
-        // =========================
-        // SIDEBAR
-        // =========================
-
+        // Sidebar
         const sidebar = document.querySelector('.sidebar');
-
         const sidebarToggle = document.getElementById('sidebarToggle');
-
         const mainContent = document.getElementById('mainContent');
 
         if (sidebar && sidebarToggle && mainContent) {
-
             sidebarToggle.addEventListener('click', function () {
-
                 sidebar.classList.toggle('collapsed');
-
                 mainContent.classList.toggle('expanded');
-
             });
-
         }
 
-        // =========================
-        // FILTER
-        // =========================
-
+        // Filter
         const filterForm = document.getElementById('filterForm');
 
         const activityFilter = document.getElementById('activityFilter');
-
+        const resultFilter = document.getElementById('resultFilter');
         const dateFilter = document.getElementById('dateFilter');
 
-        activityFilter.addEventListener('change', function () {
-            filterForm.submit();
-        });
-
-        dateFilter.addEventListener('change', function () {
-            filterForm.submit();
+        [activityFilter, resultFilter, dateFilter].forEach(filter => {
+            filter.addEventListener('change', function () {
+                filterForm.submit();
+            });
         });
 
     </script>

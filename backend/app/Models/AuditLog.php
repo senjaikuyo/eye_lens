@@ -10,17 +10,29 @@ class AuditLog extends Model
 {
     use HasFactory;
 
-    public $timestamps = false;
-
     protected $table = 'audit_log';
 
+    public $timestamps = false;
+
+    protected $primaryKey = 'id';
+
     protected $fillable = [
+        'audit_id',
         'user_id',
+        'who',
+        'what',
+        'event_time',
+        'endpoint',
+        'object_name',
+        'result',
+        'db_user',
+        'request_id',
+
+        // Kolom tambahan dari struktur lama
         'aktor',
         'aksi',
         'objek',
         'ip',
-        'result',
         'user_agent',
         'keterangan',
         'timestamp',
@@ -29,6 +41,7 @@ class AuditLog extends Model
     protected function casts(): array
     {
         return [
+            'event_time' => 'datetime',
             'timestamp' => 'datetime',
         ];
     }

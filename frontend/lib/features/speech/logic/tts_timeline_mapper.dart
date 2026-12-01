@@ -22,21 +22,28 @@ class TtsTimelineMapper {
   final List<TtsWordTiming> _timings;
   final Duration totalDuration;
 
+  /// Rata-rata karakter per detik yang dipakai model. Nilai dasar ini bisa
+  /// diganti dengan hasil pengukuran nyata agar durasi mendekati audio asli.
+  final double charsPerSecond;
+
   static final RegExp _wordPattern = RegExp(r'\S+');
-  static const double _baseCharsPerSecond = 14.0;
+  static const double defaultCharsPerSecond = 14.0;
 
   TtsTimelineMapper._(
     this._timings, {
     required this.text,
     required this.speedMultiplier,
     required this.totalDuration,
+    required this.charsPerSecond,
   });
 
   factory TtsTimelineMapper({
     required String text,
     required double speedMultiplier,
+    double charsPerSecond = defaultCharsPerSecond,
   }) {
     final safeSpeed = speedMultiplier.clamp(0.5, 3.0);
+    final safeCps = charsPerSecond.clamp(2.0, 60.0);
     final matches = _wordPattern.allMatches(text);
     final timings = <TtsWordTiming>[];
     int elapsedMs = 0;
@@ -48,8 +55,7 @@ class TtsTimelineMapper {
 
       // Durasi dasar kata proporsional terhadap panjang karakter
       final effectiveChars = max(2, word.length);
-      int wordMs = ((effectiveChars / (_baseCharsPerSecond * safeSpeed)) * 1000)
-          .round();
+      int wordMs = ((effectiveChars / (safeCps * safeSpeed)) * 1000).round();
 
       // Tambahan jeda alami tanda baca
       final trimmed = word.trimRight();
@@ -88,6 +94,7 @@ class TtsTimelineMapper {
       text: text,
       speedMultiplier: safeSpeed,
       totalDuration: Duration(milliseconds: elapsedMs),
+      charsPerSecond: safeCps,
     );
   }
 

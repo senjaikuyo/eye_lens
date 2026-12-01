@@ -10,6 +10,10 @@ import 'package:eye_lens/features/speech/logic/tts_text_chunker.dart';
 
 enum TtsState { playing, stopped, paused }
 
+/// Sumber suara yang sedang dibacakan. Suara [alert] tidak boleh mengubah
+/// progres dokumen karena teksnya bukan bagian dari teks yang ditampilkan.
+enum TtsMode { document, alert }
+
 typedef TtsProgressCallback = void Function(
   double progress,
   String currentWord, [
@@ -24,6 +28,11 @@ class TtsService {
 
   TtsState _state = TtsState.stopped;
   TtsState get state => _state;
+
+  /// Sumber suara saat ini. Suara [TtsMode.alert] sengaja dipisah agar tidak
+  /// menggeser progres teks dokumen.
+  TtsMode _mode = TtsMode.document;
+  TtsMode get mode => _mode;
   bool get isPlaying => _state == TtsState.playing;
   bool get isPaused => _state == TtsState.paused;
   bool get isStopped => _state == TtsState.stopped;
@@ -79,11 +88,21 @@ class TtsService {
     await _flutterTts.setPitch(1.0);
 
     _flutterTts.setStartHandler(() {
+      if (_mode == TtsMode.alert) return;
       _state = TtsState.playing;
       onStart?.call();
     });
 
     _flutterTts.setCompletionHandler(() async {
+      // Suara peringatan tidak boleh memicu alur dokumen (lanjut paragraf,
+      // onCompletion, atau reset progres layar). Mode tetap [TtsMode.alert]
+      // sampai ada pemutaran dokumen baru yang mengubahnya.
+      if (_mode == TtsMode.alert) {
+        _state = TtsState.stopped;
+        return;
+      }
+      if (_state != TtsState.playing) return;
+
       if (_formattedResult != null) {
         if (_paragraphChunkIndex + 1 < _paragraphChunks.length) {
           await _speakNextParagraphChunk();
@@ -104,11 +123,13 @@ class TtsService {
     });
 
     _flutterTts.setPauseHandler(() {
+      if (_mode == TtsMode.alert) return;
       _state = TtsState.paused;
       onPause?.call();
     });
 
     _flutterTts.setContinueHandler(() {
+      if (_mode == TtsMode.alert) return;
       _state = TtsState.playing;
       onStart?.call();
     });
@@ -119,6 +140,7 @@ class TtsService {
       int end,
       String word,
     ) {
+      if (_mode == TtsMode.alert) return;
       if (_fullText.isEmpty) return;
 
       int absoluteIndex;
@@ -140,6 +162,10 @@ class TtsService {
     });
 
     _flutterTts.setErrorHandler((dynamic msg) {
+      if (_mode == TtsMode.alert) {
+        _state = TtsState.stopped;
+        return;
+      }
       _state = TtsState.stopped;
       _paragraphPauseTimer?.cancel();
       _rawChunks = const [];
@@ -228,7 +254,6 @@ class TtsService {
     await _flutterTts.setSpeechRate(nativeRate);
   }
 
-
   ({int index, int offset}) _findParagraphAt(
     int charIndex,
     FormattedTextResult result,
@@ -247,6 +272,7 @@ class TtsService {
     FormattedTextResult result, {
     int startCharIndex = 0,
   }) async {
+    _mode = TtsMode.document;
     _paragraphPauseTimer?.cancel();
     _playbackSessionId++;
 
@@ -269,10 +295,26 @@ class TtsService {
     await _speakCurrentParagraph();
   }
 
+  /// Membacakan teks peringatan tanpa menyentuh state dokumen.
+  ///
+  /// Dipakai untuk pengumuman seperti "Teks tidak ditemukan" yang bukan
+  /// bagian dari teks yang ditampilkan, sehingga seek bar dokumen tetap diam.
+  Future<void> speakAlert(String text) async {
+    if (text.trim().isEmpty) return;
+    _paragraphPauseTimer?.cancel();
+    _playbackSessionId++;
+    _mode = TtsMode.alert;
+    await _flutterTts.stop();
+    // Callback selesai dari dokumen yang baru dihentikan sudah lewat; mode
+    // alert sudah aktif sebelum stop dipanggil.
+    await _flutterTts.speak(text);
+  }
+
   /// Membacakan teks mentah (fallback).
   Future<void> speak(String text, {int startCharIndex = 0}) async {
     if (text.trim().isEmpty) return;
 
+    _mode = TtsMode.document;
     _paragraphPauseTimer?.cancel();
     _playbackSessionId++;
     _formattedResult = null;
@@ -350,13 +392,17 @@ class TtsService {
   Future<void> stop() async {
     _paragraphPauseTimer?.cancel();
     _playbackSessionId++;
+    _mode = TtsMode.document;
     _state = TtsState.stopped;
     _charOffset = 0;
     _currentCharIndex = 0;
     _currentParagraphIndex = 0;
     _charOffsetInParagraph = 0;
+    _fullText = '';
+    _formattedResult = null;
     _rawChunks = const [];
     _rawChunkIndex = 0;
+    _rawChunkOffset = 0;
     _paragraphChunks = const [];
     _paragraphChunkIndex = 0;
     _paragraphChunkOffset = 0;

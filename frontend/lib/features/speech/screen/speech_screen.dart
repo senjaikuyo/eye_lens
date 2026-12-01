@@ -18,6 +18,7 @@ import 'package:eye_lens/features/speech/logic/auto_play_helper.dart';
 import 'package:eye_lens/features/image_area/logic/lens_selection_controller.dart';
 import 'package:eye_lens/features/image_area/logic/lens_selection_helper.dart';
 import 'package:eye_lens/features/speech/logic/tts_service.dart';
+import 'package:eye_lens/features/speech/logic/playback_clock.dart';
 import 'package:eye_lens/features/speech/logic/tts_timeline_mapper.dart';
 import 'package:eye_lens/core/widgets/feedback_dialog.dart';
 import 'package:eye_lens/features/camera/screen/widgets/no_text_alert_banner.dart';
@@ -58,7 +59,16 @@ class _SpeechScreenState extends State<SpeechScreen> {
     Duration.zero,
   );
   late TtsTimelineMapper _timeline;
+  final PlaybackClock _clock = PlaybackClock();
+  final ValueNotifier<Duration> _totalDurationNotifier =
+      ValueNotifier<Duration>(Duration.zero);
+
+  /// Karakter per detik hasil pengukuran nyata, per nilai kecepatan. Setelah
+  /// satu bacaan penuh, durasi total memakai angka nyata ini alih-alih tebakan.
+  final Map<double, double> _measuredCharsPerSecond = {};
+  bool _playbackStartedFromBeginning = false;
   bool _isSeeking = false;
+  bool _hasPlayedToEnd = false;
   Timer? _positionTicker;
   String _selectedLanguage = 'Indonesia'; // 'Indonesia' or 'English'
   double _speed = 1.0;
@@ -82,20 +92,55 @@ class _SpeechScreenState extends State<SpeechScreen> {
     _timeline = TtsTimelineMapper(
       text: _activeText,
       speedMultiplier: _speed,
+      charsPerSecond:
+          _measuredCharsPerSecond[_speed] ??
+          TtsTimelineMapper.defaultCharsPerSecond,
     );
+    _totalDurationNotifier.value = _timeline.totalDuration;
   }
 
   void _startPositionTicker() {
     _positionTicker?.cancel();
     _positionTicker = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted || !_isPlayingNotifier.value || _isSeeking) return;
-      final nextMs = _positionNotifier.value.inMilliseconds + 250;
-      final totalMs = _timeline.totalDuration.inMilliseconds;
-      if (totalMs <= 0) return;
-      final clamped = Duration(milliseconds: nextMs.clamp(0, totalMs));
-      _positionNotifier.value = clamped;
-      _progressNotifier.value = _timeline.progressForDuration(clamped);
+      final current = _clock.tick();
+      final total = _resolveTotalDuration(current);
+      if (total.inMilliseconds <= 0) return;
+      final position = current > total ? total : current;
+      _positionNotifier.value = position;
+      _progressNotifier.value = (position.inMilliseconds / total.inMilliseconds)
+          .clamp(0.0, 1.0);
     });
+  }
+
+  /// Total durasi tampilan.
+  ///
+  /// Timeline adalah estimasi karakter/detik. Bila detik nyata sudah
+  /// melewatinya, total diperpanjang dengan sisa teks yang belum dibacakan.
+  /// Total tidak pernah menyusut, jadi progres selalu monoton dan bar tidak
+  /// macet di 100% selama audio masih berjalan.
+  Duration _resolveTotalDuration(Duration current) {
+    final timelineTotal = _timeline.totalDuration;
+    if (timelineTotal.inMilliseconds <= 0) return timelineTotal;
+
+    final displayed = _totalDurationNotifier.value;
+    if (current <= timelineTotal) {
+      return displayed > timelineTotal ? displayed : timelineTotal;
+    }
+
+    final charIndex = _currentCharIndexNotifier.value;
+    final consumed = charIndex > 0
+        ? _timeline.durationForCharIndex(charIndex)
+        : Duration.zero;
+    final remaining = timelineTotal - consumed;
+    final extended =
+        current + (remaining.isNegative ? Duration.zero : remaining);
+
+    final next = extended > displayed ? extended : displayed;
+    if (next != displayed) {
+      _totalDurationNotifier.value = next;
+    }
+    return next;
   }
 
   void _stopPositionTicker() {
@@ -103,10 +148,35 @@ class _SpeechScreenState extends State<SpeechScreen> {
     _positionTicker = null;
   }
 
+  /// Simpan kecepatan baca nyata setelah satu bacaan penuh selesai.
+  ///
+  /// `flutter_tts` tidak memberi durasi audio, jadi angka ini diambil dari
+  /// detik asli yang benar-benar terpakai. Bacaan berikutnya memakainya untuk
+  /// timeline yang mendekati audio asli, bukan tebakan 14 karakter/detik.
+  void _recalibrateCharsPerSecond(Duration elapsed) {
+    if (!_playbackStartedFromBeginning) return;
+    final chars = _activeText.replaceAll(RegExp(r'\s'), '').length;
+    if (chars < 20) return;
+    final seconds = elapsed.inMilliseconds / 1000.0;
+    if (seconds < 1.0) return;
+
+    final cps = chars / seconds;
+    if (!cps.isFinite) return;
+
+    _measuredCharsPerSecond[_speed] = cps.clamp(2.0, 60.0);
+    _timeline = TtsTimelineMapper(
+      text: _activeText,
+      speedMultiplier: _speed,
+      charsPerSecond: _measuredCharsPerSecond[_speed]!,
+    );
+  }
+
   void _onFrameChanging() {
     _stopPositionTicker();
     _ttsService.stop();
     _isPlayingNotifier.value = false;
+    _clock.reset();
+    _hasPlayedToEnd = false;
     _progressNotifier.value = 0.0;
     _currentCharIndexNotifier.value = 0;
     _positionNotifier.value = Duration.zero;
@@ -142,6 +212,8 @@ class _SpeechScreenState extends State<SpeechScreen> {
       }
       _rebuildTimeline();
     });
+    _clock.reset();
+    _hasPlayedToEnd = false;
     _positionNotifier.value = Duration.zero;
     _progressNotifier.value = 0.0;
     _currentCharIndexNotifier.value = 0;
@@ -155,8 +227,11 @@ class _SpeechScreenState extends State<SpeechScreen> {
 
   void _triggerNoTextAlert({required String title, required String message}) {
     _dismissNoTextAlert();
-    _ttsService.stop();
+    _stopPositionTicker();
     _isPlayingNotifier.value = false;
+    // Jam berhenti tanpa mereset posisi: seek bar dokumen tetap di tempatnya
+    // selama suara peringatan diputar.
+    _clock.pause();
 
     setState(() {
       _showNoTextAlert = true;
@@ -175,7 +250,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
 
     final langCode = _selectedLanguage == 'Indonesia' ? 'id-ID' : 'en-US';
     _ttsService.setLanguage(langCode);
-    _ttsService.speak(fullSpokenText);
+    _ttsService.speakAlert(fullSpokenText);
 
     _noTextAlertDismissTimer = Timer(const Duration(seconds: 3), () {
       if (mounted) {
@@ -208,11 +283,26 @@ class _SpeechScreenState extends State<SpeechScreen> {
       return;
     }
 
+    final hasFinished =
+        _hasPlayedToEnd ||
+        _currentCharIndexNotifier.value >= _activeText.length;
     final targetIndex =
-        startCharIndex ??
-        (_currentCharIndexNotifier.value >= _activeText.length
-            ? 0
-            : _currentCharIndexNotifier.value);
+        startCharIndex ?? (hasFinished ? 0 : _currentCharIndexNotifier.value);
+
+    if (hasFinished && startCharIndex == null) {
+      // Putar ulang dari awal setelah bacaan selesai, bukan dari ujung teks.
+      _hasPlayedToEnd = false;
+      _currentCharIndexNotifier.value = 0;
+      _positionNotifier.value = Duration.zero;
+      _progressNotifier.value = 0.0;
+      _clock.seek(Duration.zero);
+    }
+
+    // Kalibrasi durasi hanya boleh dari bacaan utuh yang dimulai dari awal dan
+    // tidak pernah di-seek, karena posisi jam harus mencerminkan seluruh teks.
+    _playbackStartedFromBeginning = startCharIndex == null && targetIndex == 0;
+
+    _ttsService.setSpeed(_speed).ignore();
 
     if (_currentFramedFormattedResult != null) {
       await _ttsService.speakFormattedResult(
@@ -226,6 +316,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
 
   void _handleSeekStart(double value) {
     _isSeeking = true;
+    _clock.pause();
   }
 
   void _handleSeekChanged(double value) {
@@ -241,11 +332,15 @@ class _SpeechScreenState extends State<SpeechScreen> {
     final targetCharIndex = _timeline.charIndexForDuration(targetDuration);
 
     _isSeeking = false;
+    _hasPlayedToEnd = false;
+    _playbackStartedFromBeginning = false;
     _positionNotifier.value = targetDuration;
     _progressNotifier.value = clamped;
     _currentCharIndexNotifier.value = targetCharIndex;
+    _clock.seek(targetDuration);
 
     if (_isPlayingNotifier.value) {
+      _clock.start();
       await _startSpeech(startCharIndex: targetCharIndex);
     } else {
       await _ttsService.seekToCharIndex(targetCharIndex);
@@ -255,9 +350,11 @@ class _SpeechScreenState extends State<SpeechScreen> {
   Future<void> _seekRelativeSeconds(int deltaSeconds) async {
     if (_timeline.isEmpty) return;
     final totalMs = _timeline.totalDuration.inMilliseconds;
-    final targetMs = (_positionNotifier.value.inMilliseconds +
-            deltaSeconds * 1000)
-        .clamp(0, totalMs);
+    final targetMs =
+        (_positionNotifier.value.inMilliseconds + deltaSeconds * 1000).clamp(
+          0,
+          totalMs,
+        );
     final targetDuration = Duration(milliseconds: targetMs);
     final targetProgress = _timeline.progressForDuration(targetDuration);
     await _handleSeekEnd(targetProgress);
@@ -286,26 +383,30 @@ class _SpeechScreenState extends State<SpeechScreen> {
 
     _ttsService.onProgress = (double progress, String word, [int? charIndex]) {
       if (!mounted || _isSeeking) return;
+      // Posisi dasar digerakkan jam nyata. Callback kata hanya menyorot teks
+      // dan memberi acuan agar bar tidak melenceng dari kata yang dibacakan.
       if (charIndex != null) {
         _currentCharIndexNotifier.value = charIndex;
-        final syncedDuration = _timeline.durationForCharIndex(charIndex);
-        _positionNotifier.value = syncedDuration;
-        _progressNotifier.value = _timeline.progressForDuration(syncedDuration);
-      } else {
-        _progressNotifier.value = progress;
-        _positionNotifier.value = _timeline.durationForProgress(progress);
+        _clock.anchorTo(_timeline.durationForCharIndex(charIndex));
+      } else if (progress >= 1.0) {
+        _hasPlayedToEnd = true;
+        _clock.seek(_timeline.totalDuration);
       }
     };
 
     _ttsService.onStart = () {
       if (!mounted) return;
       _isPlayingNotifier.value = true;
+      // Handler start terpicu di setiap potongan/paragraf; jam hanya
+      // dilanjutkan bila memang sedang berhenti.
+      _clock.start();
       _startPositionTicker();
     };
 
     _ttsService.onPause = () {
       if (!mounted) return;
       _isPlayingNotifier.value = false;
+      _clock.pause();
       _stopPositionTicker();
     };
 
@@ -313,14 +414,29 @@ class _SpeechScreenState extends State<SpeechScreen> {
       if (!mounted) return;
       _isPlayingNotifier.value = false;
       _stopPositionTicker();
-      _progressNotifier.value = 0.0;
-      _positionNotifier.value = Duration.zero;
-      _currentCharIndexNotifier.value = 0;
+      // Detik asli yang terpakai menjadi acuan kalibrasi durasi ke depan.
+      final elapsed = _clock.position;
+      _clock.pause();
+      _recalibrateCharsPerSecond(elapsed);
+      // Berhenti di ujung: bar tetap di 100% dan posisi akhir. Total yang sudah
+      // memanjang selama pemutaran dipertahankan agar label detik tidak
+      // menyusut tiba-tiba.
+      _hasPlayedToEnd = true;
+      final timelineEnd = _timeline.totalDuration;
+      final displayed = _totalDurationNotifier.value;
+      final end = displayed > timelineEnd ? displayed : timelineEnd;
+      _totalDurationNotifier.value = end;
+      _clock.seek(end);
+      _positionNotifier.value = end;
+      _progressNotifier.value = _timeline.isEmpty ? 0.0 : 1.0;
+      _currentCharIndexNotifier.value = _activeText.length;
+      _playbackStartedFromBeginning = false;
     };
 
     _ttsService.onError = (_) {
       if (!mounted) return;
       _isPlayingNotifier.value = false;
+      _clock.pause();
       _stopPositionTicker();
       final message = AppStrings.of(context).isIndonesian
           ? 'Suara tidak tersedia. Periksa pengaturan suara di HP.'
@@ -380,6 +496,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
     _currentCharIndexNotifier.dispose();
     _progressNotifier.dispose();
     _isPlayingNotifier.dispose();
+    _totalDurationNotifier.dispose();
     _fontSizeNotifier.dispose();
     _lensSelectionController.dispose();
     super.dispose();
@@ -444,6 +561,9 @@ class _SpeechScreenState extends State<SpeechScreen> {
     );
     _positionNotifier.value = synced;
     _progressNotifier.value = _timeline.progressForDuration(synced);
+    // Timeline baru punya total durasi berbeda; pindahkan jam ke posisi teks
+    // yang sama agar bar tidak melompat saat kecepatan diganti.
+    _clock.seek(synced);
     _ttsService.setSpeed(_speed);
   }
 
@@ -574,49 +694,54 @@ class _SpeechScreenState extends State<SpeechScreen> {
                     return ValueListenableBuilder<bool>(
                       valueListenable: _isPlayingNotifier,
                       builder: (context, isPlaying, _) {
-                        return AudioPlayerBar(
-                          isTextView: _isTextView,
-                          isDark: isDark,
-                          cursorColorEnabled: themeProvider.cursorColor,
-                          highlightColor: themeProvider.highlightColor,
-                          progress: progress,
-                          currentPosition: currentPosition,
-                          totalDuration: _timeline.totalDuration,
-                          onSeekStart: _handleSeekStart,
-                          onSeekChanged: _handleSeekChanged,
-                          onSeekEnd: _handleSeekEnd,
-                          selectedLanguage: _selectedLanguage,
-                          onLanguageTap: () {
-                            LanguageBottomSheet.show(
-                              context,
-                              strings: strings,
+                        return ValueListenableBuilder<Duration>(
+                          valueListenable: _totalDurationNotifier,
+                          builder: (context, totalDuration, _) {
+                            return AudioPlayerBar(
+                              isTextView: _isTextView,
                               isDark: isDark,
+                              cursorColorEnabled: themeProvider.cursorColor,
+                              highlightColor: themeProvider.highlightColor,
+                              progress: progress,
+                              currentPosition: currentPosition,
+                              totalDuration: totalDuration,
+                              onSeekStart: _handleSeekStart,
+                              onSeekChanged: _handleSeekChanged,
+                              onSeekEnd: _handleSeekEnd,
                               selectedLanguage: _selectedLanguage,
-                              onLanguageSelected: (lang) async {
-                                setState(() {
-                                  _selectedLanguage = lang;
-                                });
-                                final langCode = lang == 'Indonesia'
-                                    ? 'id-ID'
-                                    : 'en-US';
-                                await _ttsService.setLanguage(langCode);
-                                if (_isPlayingNotifier.value) {
-                                  await _startSpeech();
-                                }
+                              onLanguageTap: () {
+                                LanguageBottomSheet.show(
+                                  context,
+                                  strings: strings,
+                                  isDark: isDark,
+                                  selectedLanguage: _selectedLanguage,
+                                  onLanguageSelected: (lang) async {
+                                    setState(() {
+                                      _selectedLanguage = lang;
+                                    });
+                                    final langCode = lang == 'Indonesia'
+                                        ? 'id-ID'
+                                        : 'en-US';
+                                    await _ttsService.setLanguage(langCode);
+                                    if (_isPlayingNotifier.value) {
+                                      await _startSpeech();
+                                    }
+                                  },
+                                );
                               },
+                              onRewind: () {
+                                _seekRelativeSeconds(-10);
+                              },
+                              isPlaying: isPlaying,
+                              onPlayPause: _togglePlayPause,
+                              onForward: () {
+                                _seekRelativeSeconds(10);
+                              },
+                              speed: _speed,
+                              onSpeedTap: _onSpeedTap,
+                              bottomPadding: bottomPadding,
                             );
                           },
-                          onRewind: () {
-                            _seekRelativeSeconds(-10);
-                          },
-                          isPlaying: isPlaying,
-                          onPlayPause: _togglePlayPause,
-                          onForward: () {
-                            _seekRelativeSeconds(10);
-                          },
-                          speed: _speed,
-                          onSpeedTap: _onSpeedTap,
-                          bottomPadding: bottomPadding,
                         );
                       },
                     );

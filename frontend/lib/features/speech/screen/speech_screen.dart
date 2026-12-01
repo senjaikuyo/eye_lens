@@ -19,6 +19,7 @@ import 'package:eye_lens/features/image_area/logic/lens_selection_controller.dar
 import 'package:eye_lens/features/image_area/logic/lens_selection_helper.dart';
 import 'package:eye_lens/features/speech/logic/tts_service.dart';
 import 'package:eye_lens/features/speech/logic/playback_clock.dart';
+import 'package:eye_lens/features/speech/logic/playback_progress_estimator.dart';
 import 'package:eye_lens/features/speech/logic/tts_timeline_mapper.dart';
 import 'package:eye_lens/core/widgets/feedback_dialog.dart';
 import 'package:eye_lens/features/camera/screen/widgets/no_text_alert_banner.dart';
@@ -66,6 +67,13 @@ class _SpeechScreenState extends State<SpeechScreen> {
   /// Karakter per detik hasil pengukuran nyata, per nilai kecepatan. Setelah
   /// satu bacaan penuh, durasi total memakai angka nyata ini alih-alih tebakan.
   final Map<double, double> _measuredCharsPerSecond = {};
+
+  /// Perkiraan total durasi dari laju bicara yang sedang berjalan.
+  ///
+  /// `flutter_tts` tidak memberi durasi audio, jadi angka ini diproyeksikan
+  /// dari rasio "detik nyata per karakter" lalu dihaluskan. Diperbarui terus
+  /// selama pemutaran, bukan menunggu bacaan selesai.
+  PlaybackProgressEstimator? _estimator;
   bool _playbackStartedFromBeginning = false;
   bool _isSeeking = false;
   bool _hasPlayedToEnd = false;
@@ -97,6 +105,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
           TtsTimelineMapper.defaultCharsPerSecond,
     );
     _totalDurationNotifier.value = _timeline.totalDuration;
+    _resetEstimator();
   }
 
   void _startPositionTicker() {
@@ -104,43 +113,37 @@ class _SpeechScreenState extends State<SpeechScreen> {
     _positionTicker = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted || !_isPlayingNotifier.value || _isSeeking) return;
       final current = _clock.tick();
-      final total = _resolveTotalDuration(current);
+      final total = _resolveTotalDuration();
       if (total.inMilliseconds <= 0) return;
-      final position = current > total ? total : current;
-      _positionNotifier.value = position;
-      _progressNotifier.value = (position.inMilliseconds / total.inMilliseconds)
-          .clamp(0.0, 1.0);
+      _positionNotifier.value = _estimator?.clampPosition(current) ?? current;
+      _progressNotifier.value =
+          _estimator?.progressFor(current, isPlaying: true) ??
+          (current.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
     });
   }
 
-  /// Total durasi tampilan.
+  /// Total durasi yang ditampilkan.
   ///
-  /// Timeline adalah estimasi karakter/detik. Bila detik nyata sudah
-  /// melewatinya, total diperpanjang dengan sisa teks yang belum dibacakan.
-  /// Total tidak pernah menyusut, jadi progres selalu monoton dan bar tidak
-  /// macet di 100% selama audio masih berjalan.
-  Duration _resolveTotalDuration(Duration current) {
-    final timelineTotal = _timeline.totalDuration;
-    if (timelineTotal.inMilliseconds <= 0) return timelineTotal;
-
-    final displayed = _totalDurationNotifier.value;
-    if (current <= timelineTotal) {
-      return displayed > timelineTotal ? displayed : timelineTotal;
+  /// Estimator menaksir total dari laju bicara nyata dan tidak pernah
+  /// menyusut, sehingga label durasi berhenti di angka yang wajar dan bar
+  /// tidak mentok di 100% sambil menunggu audio selesai.
+  Duration _resolveTotalDuration() {
+    final estimated = _estimator?.total;
+    if (estimated != null && estimated.inMilliseconds > 0) {
+      if (_totalDurationNotifier.value != estimated) {
+        _totalDurationNotifier.value = estimated;
+      }
+      return estimated;
     }
+    return _timeline.totalDuration;
+  }
 
-    final charIndex = _currentCharIndexNotifier.value;
-    final consumed = charIndex > 0
-        ? _timeline.durationForCharIndex(charIndex)
-        : Duration.zero;
-    final remaining = timelineTotal - consumed;
-    final extended =
-        current + (remaining.isNegative ? Duration.zero : remaining);
-
-    final next = extended > displayed ? extended : displayed;
-    if (next != displayed) {
-      _totalDurationNotifier.value = next;
-    }
-    return next;
+  /// Bangun estimator baru dari timeline terbaru.
+  void _resetEstimator() {
+    _estimator = PlaybackProgressEstimator(
+      textLength: _activeText.replaceAll(RegExp(r'\s'), '').length,
+      initialTotal: _timeline.totalDuration,
+    );
   }
 
   void _stopPositionTicker() {
@@ -169,6 +172,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
       speedMultiplier: _speed,
       charsPerSecond: _measuredCharsPerSecond[_speed]!,
     );
+    _estimator?.calibrateTotal(_timeline.totalDuration);
   }
 
   void _onFrameChanging() {
@@ -177,6 +181,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
     _isPlayingNotifier.value = false;
     _clock.reset();
     _hasPlayedToEnd = false;
+    _resetEstimator();
     _progressNotifier.value = 0.0;
     _currentCharIndexNotifier.value = 0;
     _positionNotifier.value = Duration.zero;
@@ -214,6 +219,7 @@ class _SpeechScreenState extends State<SpeechScreen> {
     });
     _clock.reset();
     _hasPlayedToEnd = false;
+    _resetEstimator();
     _positionNotifier.value = Duration.zero;
     _progressNotifier.value = 0.0;
     _currentCharIndexNotifier.value = 0;
@@ -383,10 +389,11 @@ class _SpeechScreenState extends State<SpeechScreen> {
 
     _ttsService.onProgress = (double progress, String word, [int? charIndex]) {
       if (!mounted || _isSeeking) return;
-      // Posisi dasar digerakkan jam nyata. Callback kata hanya menyorot teks
-      // dan memberi acuan agar bar tidak melenceng dari kata yang dibacakan.
+      // Posisi dasar digerakkan jam nyata. Callback kata hanya menyorot teks,
+      // memperbarui taksiran total durasi, dan memberi acuan ke jam.
       if (charIndex != null) {
         _currentCharIndexNotifier.value = charIndex;
+        _estimator?.observe(elapsed: _clock.position, charIndex: charIndex);
         _clock.anchorTo(_timeline.durationForCharIndex(charIndex));
       } else if (progress >= 1.0) {
         _hasPlayedToEnd = true;
@@ -422,8 +429,8 @@ class _SpeechScreenState extends State<SpeechScreen> {
       // memanjang selama pemutaran dipertahankan agar label detik tidak
       // menyusut tiba-tiba.
       _hasPlayedToEnd = true;
-      final timelineEnd = _timeline.totalDuration;
       final displayed = _totalDurationNotifier.value;
+      final timelineEnd = _timeline.totalDuration;
       final end = displayed > timelineEnd ? displayed : timelineEnd;
       _totalDurationNotifier.value = end;
       _clock.seek(end);
@@ -432,7 +439,6 @@ class _SpeechScreenState extends State<SpeechScreen> {
       _currentCharIndexNotifier.value = _activeText.length;
       _playbackStartedFromBeginning = false;
     };
-
     _ttsService.onError = (_) {
       if (!mounted) return;
       _isPlayingNotifier.value = false;

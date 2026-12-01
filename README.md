@@ -211,8 +211,6 @@ Halaman panel:
 | `/admin/logActivity` | Log aktivitas |
 | `/admin/feedback` | Masukan/feedback pengguna |
 
-> Seeder memakai `updateOrCreate`, jadi menjalankan `php artisan db:seed` ulang akan mengembalikan password admin ke `admin123`. Ganti password ini sebelum dipakai di production.
-
 ---
 
 ## 3. Setup Frontend (Flutter)

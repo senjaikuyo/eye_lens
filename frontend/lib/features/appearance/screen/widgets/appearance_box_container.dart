@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 
+/// Kotak pembungkus unit pengaturan pada bottom sheet tampilan.
+///
+/// Bila [onTap] diberikan, seluruh kotak (termasuk padding di sekeliling isi)
+/// menjadi area sentuh yang dapat ditekan. Bila tidak, kotak hanya dekorasi.
 class AppearanceBoxContainer extends StatelessWidget {
   final Widget child;
   final bool isDark;
   final bool isHighContrast;
+  final VoidCallback? onTap;
 
   const AppearanceBoxContainer({
     super.key,
     required this.child,
     required this.isDark,
     required this.isHighContrast,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final decorated = Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF282828) : const Color(0xFFF9FAFB),
@@ -27,6 +33,19 @@ class AppearanceBoxContainer extends StatelessWidget {
         ),
       ),
       child: child,
+    );
+
+    if (onTap == null) return decorated;
+
+    // Material transparan + InkWell memberi feedback ketukan di seluruh area,
+    // sementara Container tetap menjaga padding dan dekorasi yang sama.
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: decorated,
+      ),
     );
   }
 }

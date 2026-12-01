@@ -20,6 +20,7 @@ import 'package:eye_lens/features/image_area/logic/lens_selection_helper.dart';
 import 'package:eye_lens/features/speech/logic/tts_service.dart';
 import 'package:eye_lens/features/speech/logic/playback_clock.dart';
 import 'package:eye_lens/features/speech/logic/playback_progress_estimator.dart';
+import 'package:eye_lens/features/speech/logic/speech_back_navigation.dart';
 import 'package:eye_lens/features/speech/logic/tts_timeline_mapper.dart';
 import 'package:eye_lens/core/widgets/feedback_dialog.dart';
 import 'package:eye_lens/features/camera/screen/widgets/no_text_alert_banner.dart';
@@ -573,6 +574,29 @@ class _SpeechScreenState extends State<SpeechScreen> {
     _ttsService.setSpeed(_speed);
   }
 
+  /// Apakah layar ini punya mode gambar yang bisa dituju.
+  bool get _canShowImageMode => widget.imageBytes != null || widget.hasImage;
+
+  /// Tombol back bertingkat.
+  ///
+  /// Dari mode teks pada layar bergambar, back kembali ke mode gambar dulu;
+  /// bukan langsung menutup layar. Dari mode gambar, atau dari layar tanpa
+  /// gambar (mis. dibuka dari riwayat), back langsung menutup layar.
+  void _handleBackPressed() {
+    final action = resolveSpeechBackAction(
+      isTextView: _isTextView,
+      hasImage: _canShowImageMode,
+    );
+    if (action == SpeechBackAction.switchToImage) {
+      _closeAppearanceSheetIfOpen();
+      setState(() {
+        _isTextView = false;
+      });
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<DisplayPreferencesProvider>();
@@ -582,181 +606,198 @@ class _SpeechScreenState extends State<SpeechScreen> {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final hasValidImage = widget.imageBytes != null || widget.hasImage;
 
-    return Scaffold(
-      backgroundColor: _isTextView
-          ? (isDark ? AppColors.black : Colors.white)
-          : AppColors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // MAIN BODY
-          Positioned.fill(
-            child: SpeechBodyView(
-              isTextView: _isTextView,
-              isDark: isDark,
-              isHighContrast: themeProvider.isHighContrast,
-              cursorColorEnabled: themeProvider.cursorColor,
-              highlightColor: themeProvider.highlightColor,
-              topPadding: topPadding,
-              bottomPadding: bottomPadding,
-              imageBytes: _displayImageBytes,
-              ocrResult: _displayOcrResult,
-              lensSelectionController: _lensSelectionController,
-              onFrameChanging: _onFrameChanging,
-              onSelectionComputed: _onSelectionComputed,
-              activeText: _activeText,
-              formattedResult: _currentFramedFormattedResult,
-              fontSizeNotifier: _fontSizeNotifier,
-              progressNotifier: _progressNotifier,
-              currentCharIndexNotifier: _currentCharIndexNotifier,
-              onProgressChanged: (val) {
-                _progressNotifier.value = val;
-                _ttsService.seekTo(val);
-              },
-              onCharIndexChanged: (idx) {
-                _currentCharIndexNotifier.value = idx;
-                _ttsService.seekToCharIndex(idx);
-              },
-            ),
-          ),
-
-          // TOP ACTION BAR
-          Positioned(
-            top: topPadding + 10,
-            left: 16,
-            right: 16,
-            child: SpeechTopActionBar(
-              isDark: isDark,
-              strings: strings,
-              showAppearanceButton: _isTextView,
-              onBackPressed: () => Navigator.of(context).pop(),
-              onAppearancePressed: () {
-                _isAppearanceSheetOpen = true;
-                AppearanceBottomSheet.show(
-                  context,
-                  themeProvider: themeProvider,
-                  strings: strings,
-                  fontSize: _fontSizeNotifier.value,
-                  onFontSizeChanged: (newSize) {
-                    _fontSizeNotifier.value = newSize;
-                  },
-                  onFontSizeChangeEnd: (finalSize) {
-                    _fontSizeNotifier.value = finalSize;
-                    themeProvider.setFontSize(finalSize);
-                  },
-                ).whenComplete(() {
-                  _isAppearanceSheetOpen = false;
-                });
-              },
-              onSettingsTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const SettingsScreen(),
-                  ),
-                );
-              },
-              onFeedbackTap: () {
-                FeedbackDialog.show(context, strings: strings, isDark: isDark);
-              },
-              onFaqTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const FaqScreen()),
-                );
-              },
-            ),
-          ),
-
-          // FLOATING MODE TOGGLE BUTTON
-          if (hasValidImage)
-            Positioned(
-              right: 20,
-              bottom: bottomPadding + 148,
-              child: SpeechModeToggleButton(
+    // Back sistem (gesture/tombol) mengikuti perilaku tombol back di layar:
+    // dari mode teks kembali ke gambar dulu, selain itu menutup layar.
+    final backAction = resolveSpeechBackAction(
+      isTextView: _isTextView,
+      hasImage: hasValidImage,
+    );
+    return PopScope(
+      canPop: backAction == SpeechBackAction.popScreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackPressed();
+      },
+      child: Scaffold(
+        backgroundColor: _isTextView
+            ? (isDark ? AppColors.black : Colors.white)
+            : AppColors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // MAIN BODY
+            Positioned.fill(
+              child: SpeechBodyView(
                 isTextView: _isTextView,
-                onToggle: _onToggleTextView,
+                isDark: isDark,
+                isHighContrast: themeProvider.isHighContrast,
+                cursorColorEnabled: themeProvider.cursorColor,
+                highlightColor: themeProvider.highlightColor,
+                topPadding: topPadding,
+                bottomPadding: bottomPadding,
+                imageBytes: _displayImageBytes,
+                ocrResult: _displayOcrResult,
+                lensSelectionController: _lensSelectionController,
+                onFrameChanging: _onFrameChanging,
+                onSelectionComputed: _onSelectionComputed,
+                activeText: _activeText,
+                formattedResult: _currentFramedFormattedResult,
+                fontSizeNotifier: _fontSizeNotifier,
+                progressNotifier: _progressNotifier,
+                currentCharIndexNotifier: _currentCharIndexNotifier,
+                onProgressChanged: (val) {
+                  _progressNotifier.value = val;
+                  _ttsService.seekTo(val);
+                },
+                onCharIndexChanged: (idx) {
+                  _currentCharIndexNotifier.value = idx;
+                  _ttsService.seekToCharIndex(idx);
+                },
               ),
             ),
 
-          // ALERT BANNER JIKA TANPA TEKS DI DALAM BINGKAI
-          NoTextAlertBanner(
-            isVisible: _showNoTextAlert,
-            title: _noTextAlertTitle,
-            message: _noTextAlertMessage,
-            bottomPadding: bottomPadding + 140,
-            onClose: _dismissNoTextAlert,
-          ),
-
-          // BOTTOM AUDIO PLAYER CONTROLS
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ValueListenableBuilder<double>(
-              valueListenable: _progressNotifier,
-              builder: (context, progress, _) {
-                return ValueListenableBuilder<Duration>(
-                  valueListenable: _positionNotifier,
-                  builder: (context, currentPosition, _) {
-                    return ValueListenableBuilder<bool>(
-                      valueListenable: _isPlayingNotifier,
-                      builder: (context, isPlaying, _) {
-                        return ValueListenableBuilder<Duration>(
-                          valueListenable: _totalDurationNotifier,
-                          builder: (context, totalDuration, _) {
-                            return AudioPlayerBar(
-                              isTextView: _isTextView,
-                              isDark: isDark,
-                              cursorColorEnabled: themeProvider.cursorColor,
-                              highlightColor: themeProvider.highlightColor,
-                              progress: progress,
-                              currentPosition: currentPosition,
-                              totalDuration: totalDuration,
-                              onSeekStart: _handleSeekStart,
-                              onSeekChanged: _handleSeekChanged,
-                              onSeekEnd: _handleSeekEnd,
-                              selectedLanguage: _selectedLanguage,
-                              onLanguageTap: () {
-                                LanguageBottomSheet.show(
-                                  context,
-                                  strings: strings,
-                                  isDark: isDark,
-                                  selectedLanguage: _selectedLanguage,
-                                  onLanguageSelected: (lang) async {
-                                    setState(() {
-                                      _selectedLanguage = lang;
-                                    });
-                                    final langCode = lang == 'Indonesia'
-                                        ? 'id-ID'
-                                        : 'en-US';
-                                    await _ttsService.setLanguage(langCode);
-                                    if (_isPlayingNotifier.value) {
-                                      await _startSpeech();
-                                    }
-                                  },
-                                );
-                              },
-                              onRewind: () {
-                                _seekRelativeSeconds(-10);
-                              },
-                              isPlaying: isPlaying,
-                              onPlayPause: _togglePlayPause,
-                              onForward: () {
-                                _seekRelativeSeconds(10);
-                              },
-                              speed: _speed,
-                              onSpeedTap: _onSpeedTap,
-                              bottomPadding: bottomPadding,
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
-                );
-              },
+            // TOP ACTION BAR
+            Positioned(
+              top: topPadding + 10,
+              left: 16,
+              right: 16,
+              child: SpeechTopActionBar(
+                isDark: isDark,
+                strings: strings,
+                showAppearanceButton: _isTextView,
+                onBackPressed: _handleBackPressed,
+                onAppearancePressed: () {
+                  _isAppearanceSheetOpen = true;
+                  AppearanceBottomSheet.show(
+                    context,
+                    themeProvider: themeProvider,
+                    strings: strings,
+                    fontSize: _fontSizeNotifier.value,
+                    onFontSizeChanged: (newSize) {
+                      _fontSizeNotifier.value = newSize;
+                    },
+                    onFontSizeChangeEnd: (finalSize) {
+                      _fontSizeNotifier.value = finalSize;
+                      themeProvider.setFontSize(finalSize);
+                    },
+                  ).whenComplete(() {
+                    _isAppearanceSheetOpen = false;
+                  });
+                },
+                onSettingsTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const SettingsScreen(),
+                    ),
+                  );
+                },
+                onFeedbackTap: () {
+                  FeedbackDialog.show(
+                    context,
+                    strings: strings,
+                    isDark: isDark,
+                  );
+                },
+                onFaqTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const FaqScreen()),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+
+            // FLOATING MODE TOGGLE BUTTON
+            if (hasValidImage)
+              Positioned(
+                right: 20,
+                bottom: bottomPadding + 148,
+                child: SpeechModeToggleButton(
+                  isTextView: _isTextView,
+                  onToggle: _onToggleTextView,
+                ),
+              ),
+
+            // ALERT BANNER JIKA TANPA TEKS DI DALAM BINGKAI
+            NoTextAlertBanner(
+              isVisible: _showNoTextAlert,
+              title: _noTextAlertTitle,
+              message: _noTextAlertMessage,
+              bottomPadding: bottomPadding + 140,
+              onClose: _dismissNoTextAlert,
+            ),
+
+            // BOTTOM AUDIO PLAYER CONTROLS
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ValueListenableBuilder<double>(
+                valueListenable: _progressNotifier,
+                builder: (context, progress, _) {
+                  return ValueListenableBuilder<Duration>(
+                    valueListenable: _positionNotifier,
+                    builder: (context, currentPosition, _) {
+                      return ValueListenableBuilder<bool>(
+                        valueListenable: _isPlayingNotifier,
+                        builder: (context, isPlaying, _) {
+                          return ValueListenableBuilder<Duration>(
+                            valueListenable: _totalDurationNotifier,
+                            builder: (context, totalDuration, _) {
+                              return AudioPlayerBar(
+                                isTextView: _isTextView,
+                                isDark: isDark,
+                                cursorColorEnabled: themeProvider.cursorColor,
+                                highlightColor: themeProvider.highlightColor,
+                                progress: progress,
+                                currentPosition: currentPosition,
+                                totalDuration: totalDuration,
+                                onSeekStart: _handleSeekStart,
+                                onSeekChanged: _handleSeekChanged,
+                                onSeekEnd: _handleSeekEnd,
+                                selectedLanguage: _selectedLanguage,
+                                onLanguageTap: () {
+                                  LanguageBottomSheet.show(
+                                    context,
+                                    strings: strings,
+                                    isDark: isDark,
+                                    selectedLanguage: _selectedLanguage,
+                                    onLanguageSelected: (lang) async {
+                                      setState(() {
+                                        _selectedLanguage = lang;
+                                      });
+                                      final langCode = lang == 'Indonesia'
+                                          ? 'id-ID'
+                                          : 'en-US';
+                                      await _ttsService.setLanguage(langCode);
+                                      if (_isPlayingNotifier.value) {
+                                        await _startSpeech();
+                                      }
+                                    },
+                                  );
+                                },
+                                onRewind: () {
+                                  _seekRelativeSeconds(-10);
+                                },
+                                isPlaying: isPlaying,
+                                onPlayPause: _togglePlayPause,
+                                onForward: () {
+                                  _seekRelativeSeconds(10);
+                                },
+                                speed: _speed,
+                                onSpeedTap: _onSpeedTap,
+                                bottomPadding: bottomPadding,
+                              );
+                            },
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\ResolvesPengaturanConflict;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Pengaturan;
 use App\Models\Riwayat;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +57,7 @@ class SyncController extends Controller
         $serverPengaturanPayload = null;
 
         try {
-            DB::transaction(function () use ($validated, $user, &$syncedIds, &$serverPengaturanPayload) {
+            DB::transaction(function () use ($request, $validated, $user, &$syncedIds, &$serverPengaturanPayload) {
                 foreach ($validated['riwayat'] as $item) {
                     // Kunci baris yang sudah ada agar dua request bersamaan
                     // tidak saling menimpa. Unique (user_id, client_uuid)
@@ -102,18 +102,14 @@ class SyncController extends Controller
                 }
 
                 // Satu entri audit per batch; tidak menyimpan isi teks sensitif.
-                AuditLog::create([
-                    'user_id' => $user->id,
-                    'aktor' => $user->name,
-                    'aksi' => 'SYNC_RIWAYAT',
-                    'objek' => 'RIWAYAT',
-                    'ip' => request()->ip(),
-                    'result' => 'SUCCESS',
-                    'user_agent' => request()->userAgent(),
-                    'keterangan' => 'Sinkronisasi '.count($syncedIds).' riwayat'
-                        .(isset($validated['pengaturan']) ? ' dan pengaturan' : '').' via API',
-                    'timestamp' => now(),
-                ]);
+                app(AuditLogService::class)->logActivity(
+                    $request,
+                    $user,
+                    'SYNC_RIWAYAT',
+                    'RIWAYAT',
+                    'SUCCESS',
+                    ['endpoint' => $request->path()],
+                );
             }, 3);
         } catch (Throwable $e) {
             report($e);

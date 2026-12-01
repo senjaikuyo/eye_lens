@@ -47,9 +47,9 @@ class ChangePasswordTest extends TestCase
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
-            'aktor' => $user->name,
-            'aksi' => 'CHANGE_PASSWORD',
-            'objek' => 'users',
+            'who' => $user->name,
+            'what' => 'CHANGE_PASSWORD',
+            'object_name' => 'users',
             'result' => 'SUCCESS',
         ]);
     }
@@ -76,7 +76,7 @@ class ChangePasswordTest extends TestCase
         $user->refresh();
 
         $this->assertTrue(Hash::check('OldPassword123!', $user->password));
-        $this->assertDatabaseMissing('audit_log', ['aksi' => 'CHANGE_PASSWORD']);
+        $this->assertDatabaseMissing('audit_log', ['what' => 'CHANGE_PASSWORD']);
     }
 
     public function test_rejects_new_password_same_as_current(): void
@@ -98,7 +98,7 @@ class ChangePasswordTest extends TestCase
                 'password' => 'Kata sandi baru tidak boleh sama dengan kata sandi saat ini.',
             ]);
 
-        $this->assertDatabaseMissing('audit_log', ['aksi' => 'CHANGE_PASSWORD']);
+        $this->assertDatabaseMissing('audit_log', ['what' => 'CHANGE_PASSWORD']);
     }
 
     public function test_rejects_weak_new_password(): void
@@ -118,7 +118,7 @@ class ChangePasswordTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['password']);
 
-        $this->assertDatabaseMissing('audit_log', ['aksi' => 'CHANGE_PASSWORD']);
+        $this->assertDatabaseMissing('audit_log', ['what' => 'CHANGE_PASSWORD']);
     }
 
     public function test_post_method_is_not_allowed_for_change_password(): void

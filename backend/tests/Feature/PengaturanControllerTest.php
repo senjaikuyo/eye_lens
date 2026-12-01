@@ -54,14 +54,15 @@ class PengaturanControllerTest extends TestCase
         Schema::create('audit_log', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->nullable();
-            $table->string('aktor')->nullable();
-            $table->string('aksi', 50);
-            $table->string('objek', 100);
-            $table->string('ip', 45)->nullable();
+            $table->string('audit_id', 50)->nullable();
+            $table->string('who', 100)->nullable();
+            $table->string('what', 100)->nullable();
+            $table->dateTime('event_time')->nullable();
+            $table->string('endpoint', 255)->nullable();
+            $table->string('object_name', 255)->nullable();
             $table->string('result', 20)->default('SUCCESS');
-            $table->text('user_agent')->nullable();
-            $table->text('keterangan')->nullable();
-            $table->timestamp('timestamp')->useCurrent();
+            $table->string('db_user', 100)->nullable();
+            $table->string('request_id', 100)->nullable();
         });
     }
 
@@ -119,7 +120,7 @@ class PengaturanControllerTest extends TestCase
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
-            'aksi' => 'UPDATE_PENGATURAN',
+            'what' => 'UPDATE_PENGATURAN',
             'result' => 'SUCCESS',
         ]);
     }

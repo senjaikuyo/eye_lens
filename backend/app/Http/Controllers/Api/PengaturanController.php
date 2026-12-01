@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\ResolvesPengaturanConflict;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Pengaturan;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,7 @@ class PengaturanController extends Controller
         $applied = false;
 
         try {
-            $pengaturan = DB::transaction(function () use ($validated, $user, &$applied) {
+            $pengaturan = DB::transaction(function () use ($request, $validated, $user, &$applied) {
                 $server = Pengaturan::query()
                     ->where('user_id', $user->id)
                     ->lockForUpdate()
@@ -53,19 +53,14 @@ class PengaturanController extends Controller
                     $user->id,
                 );
 
-                AuditLog::create([
-                    'user_id' => $user->id,
-                    'aktor' => $user->name,
-                    'aksi' => 'UPDATE_PENGATURAN',
-                    'objek' => 'PENGATURAN',
-                    'ip' => request()->ip(),
-                    'result' => 'SUCCESS',
-                    'user_agent' => request()->userAgent(),
-                    'keterangan' => $applied
-                        ? 'Pengaturan diperbarui via API (per-field)'
-                        : 'Tidak ada field yang lebih baru dari server',
-                    'timestamp' => now(),
-                ]);
+                app(AuditLogService::class)->logActivity(
+                    $request,
+                    $user,
+                    'UPDATE_PENGATURAN',
+                    'PENGATURAN',
+                    'SUCCESS',
+                    ['endpoint' => $request->path()],
+                );
 
                 return $pengaturan;
             }, 3);

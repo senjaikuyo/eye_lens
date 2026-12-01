@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FeedbackFilterRequest;
-use App\Models\AuditLog;
 use App\Models\Masukan;
+use App\Services\AuditLogService;
 use App\Services\FeedbackQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,23 +70,20 @@ class MasukanController extends Controller
         $user = $request->user();
 
         try {
-            $masukan = DB::transaction(function () use ($user, $pesan) {
+            $masukan = DB::transaction(function () use ($request, $user, $pesan) {
                 $masukan = Masukan::query()->create([
                     'user_id' => $user->id,
                     'pesan' => $pesan,
                 ]);
 
-                AuditLog::create([
-                    'user_id' => $user->id,
-                    'aktor' => $user->name,
-                    'aksi' => 'KIRIM_MASUKAN',
-                    'objek' => 'MASUKAN',
-                    'ip' => request()->ip(),
-                    'result' => 'SUCCESS',
-                    'user_agent' => request()->userAgent(),
-                    'keterangan' => 'Masukan dikirim via API',
-                    'timestamp' => now(),
-                ]);
+                app(AuditLogService::class)->logActivity(
+                    $request,
+                    $user,
+                    'KIRIM_MASUKAN',
+                    'MASUKAN',
+                    'SUCCESS',
+                    ['endpoint' => $request->path()],
+                );
 
                 return $masukan;
             }, 3);

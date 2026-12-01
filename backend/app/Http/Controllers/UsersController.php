@@ -3,13 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuditLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
-use App\Models\AuditLog;
 
 class UsersController extends Controller
 {
@@ -60,20 +59,17 @@ class UsersController extends Controller
         $user = User::where('email', $request->email)->first();
 
         // 1. Kondisi jika Login Gagal (Password salah atau User tidak ditemukan)
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($request->password, $user->password)) {
 
             // Catat log gagal ke tabel audit_log
-            AuditLog::create([
-                'user_id' => $user?->id ?? null,
-                'aktor' => $request->email,
-                'aksi' => 'USER_LOGIN_FAILED',
-                'objek' => 'Mobile Login API',
-                'ip' => $request->ip(),
-                'user_agent' => $request->header('User-Agent'),
-                'keterangan' => 'Percobaan login mobile gagal karena kredensial tidak valid',
-                'result' => 'FAILED',
-                'timestamp' => now(),
-            ]);
+            app(AuditLogService::class)->logActivity(
+                $request,
+                $user,
+                'USER_LOGIN_FAILED',
+                'Mobile Login API',
+                'FAILED',
+                ['endpoint' => $request->path()],
+            );
 
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
@@ -84,17 +80,14 @@ class UsersController extends Controller
         $token = $user->createToken('auth_token')->plainTextToken;
 
         // Catat log sukses ke tabel audit_log
-        AuditLog::create([
-            'user_id' => $user->id,
-            'aktor' => $user->name,
-            'aksi' => 'USER_LOGIN_SUCCESS',
-            'objek' => 'Mobile Login API',
-            'ip' => $request->ip(),
-            'user_agent' => $request->header('User-Agent'),
-            'keterangan' => 'User mobile berhasil masuk ke dalam sistem',
-            'result' => 'SUCCESS',
-            'timestamp' => now(),
-        ]);
+        app(AuditLogService::class)->logActivity(
+            $request,
+            $user,
+            'USER_LOGIN_SUCCESS',
+            'Mobile Login API',
+            'SUCCESS',
+            ['endpoint' => $request->path()],
+        );
 
         return response()->json([
             'message' => 'Login successful',

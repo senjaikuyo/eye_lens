@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
-use App\Models\AuditLog;
-use App\Models\User;
 
 class AdminAuthController extends Controller
 {
+    /**
+     * Menampilkan halaman login admin.
+     */
     public function showLoginForm(): View|RedirectResponse
     {
         if (Auth::check() && Auth::user()->isAdmin()) {
@@ -20,6 +24,33 @@ class AdminAuthController extends Controller
         return view('Auth.login');
     }
 
+    /**
+     * Mencatat aktivitas ke tabel audit_log.
+     */
+    private function recordAudit(
+        Request $request,
+        string $who,
+        string $what,
+        string $object,
+        string $result
+    ): void {
+        AuditLog::create([
+            'audit_id' => (string) Str::uuid(),
+            'who' => $who,
+            'what' => $what,
+            'event_time' => now(),
+            'endpoint' => '/'.$request->path(),
+            'object_name' => $object,
+            'result' => $result,
+            'db_user' => config('database.connections.mysql.username') ?? 'unknown',
+            'request_id' => $request->attributes->get('request_id')
+                ?? (string) Str::uuid(),
+        ]);
+    }
+
+    /**
+     * Proses login admin.
+     */
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -27,73 +58,82 @@ class AdminAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('email', $credentials['email'])->first();
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            // Cek apakah user adalah admin
-            if (!Auth::user()->isAdmin()) {
+        // Login gagal.
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            $this->recordAudit(
+                $request,
+                $user?->name ?? $credentials['email'],
+                'USER_LOGIN_FAILED',
+                'Admin Login Page',
+                'FAILED'
+            );
 
-                // Catat log gagal karena bukan admin
-                AuditLog::create([
-                    'user_id' => Auth::id(),
-                    'aktor' => Auth::user()->name ?? $request->email,
-                    'aksi' => 'USER_LOGIN_FAILED',
-                    'objek' => 'Admin Login Page',
-                    'ip' => $request->ip(),
-                    'user_agent' => $request->header('User-Agent'),
-                    'keterangan' => 'Percobaan login ditolak: Kredensial tidak valid',
-                    'result' => 'FAILED',
-                    'timestamp' => now(),
-                ]);
-
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                return back()
-                    ->withErrors(['email' => 'Akses ditolak. Akun ini tidak memiliki hak akses administrator.'])
-                    ->withInput($request->only('email'));
-            }
-
-            $request->session()->regenerate();
-
-            // Catat log sukses
-            AuditLog::create([
-                'user_id' => Auth::id(),
-                'aktor' => Auth::user()->name,
-                'aksi' => 'USER_LOGIN_SUCCESS',
-                'objek' => 'Admin Dashboard',
-                'ip' => $request->ip(),
-                'user_agent' => $request->header('User-Agent'),
-                'keterangan' => 'Admin berhasil masuk ke dalam sistem',
-                'result' => 'SUCCESS',
-                'timestamp' => now(),
-            ]);
-
-            return redirect()->intended(route('admin.dashboard'));
+            return back()
+                ->withErrors([
+                    'email' => 'Email atau password salah.',
+                ])
+                ->withInput($request->only('email'));
         }
 
-        // Catat log gagal karena salah email / password
-        AuditLog::create([
-            'user_id' => $user?->id ?? null,
-            'aktor' => $request->email,
-            'aksi' => 'USER_LOGIN_FAILED',
-            'objek' => 'Admin Login Page',
-            'ip' => $request->ip(),
-            'user_agent' => $request->header('User-Agent'),
-            'keterangan' => 'Percobaan login gagal karena kredensial tidak valid',
-            'result' => 'FAILED',
-            'timestamp' => now(),
-        ]);
+        $authenticatedUser = Auth::user();
 
-        return back()
-            ->withErrors(['email' => 'Email atau password salah.'])
-            ->withInput($request->only('email'));
+        // Akun berhasil login tetapi bukan administrator.
+        if (! $authenticatedUser->isAdmin()) {
+            $this->recordAudit(
+                $request,
+                $authenticatedUser->name,
+                'USER_LOGIN_FAILED',
+                'Admin Login Page',
+                'FAILED'
+            );
+
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()
+                ->withErrors([
+                    'email' => 'Akses ditolak. Akun ini tidak memiliki hak akses administrator.',
+                ])
+                ->withInput($request->only('email'));
+        }
+
+        // Login admin berhasil.
+        $request->session()->regenerate();
+
+        $this->recordAudit(
+            $request,
+            $authenticatedUser->name,
+            'USER_LOGIN_SUCCESS',
+            'Admin Dashboard',
+            'SUCCESS'
+        );
+
+        return redirect()->intended(route('admin.dashboard'));
     }
 
+    /**
+     * Proses logout admin.
+     */
     public function logout(Request $request): RedirectResponse
     {
+        if (Auth::check()) {
+            $user = Auth::user();
+
+            $this->recordAudit(
+                $request,
+                $user->name,
+                'USER_LOGOUT',
+                'Admin Dashboard',
+                'SUCCESS'
+            );
+        }
+
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

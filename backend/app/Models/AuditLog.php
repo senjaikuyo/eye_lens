@@ -10,26 +10,29 @@ class AuditLog extends Model
 {
     use HasFactory;
 
-    public $timestamps = false;
-
     protected $table = 'audit_log';
 
+    public $timestamps = false;
+
+    protected $primaryKey = 'id';
+
     protected $fillable = [
+        'audit_id',
         'user_id',
-        'aktor',
-        'aksi',
-        'objek',
-        'ip',
+        'who',
+        'what',
+        'event_time',
+        'endpoint',
+        'object_name',
         'result',
-        'user_agent',
-        'keterangan',
-        'timestamp',
+        'db_user',
+        'request_id',
     ];
 
     protected function casts(): array
     {
         return [
-            'timestamp' => 'datetime',
+            'event_time' => 'datetime',
         ];
     }
 

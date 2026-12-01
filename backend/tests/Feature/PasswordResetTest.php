@@ -50,8 +50,8 @@ class PasswordResetTest extends TestCase
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
-            'aksi' => 'REQUEST_OTP',
-            'objek' => 'users',
+            'what' => 'REQUEST_OTP',
+            'object_name' => 'users',
             'result' => 'SUCCESS',
         ]);
     }
@@ -75,7 +75,7 @@ class PasswordResetTest extends TestCase
         // Entri OTP dummy tetap dibuat agar verifikasi tidak membocorkan
         // apakah email benar-benar terdaftar atau tidak.
         $this->assertIsArray(Cache::get('pwd_reset:unknown@example.com'));
-        $this->assertDatabaseMissing('audit_log', ['aksi' => 'REQUEST_OTP']);
+        $this->assertDatabaseMissing('audit_log', ['what' => 'REQUEST_OTP']);
     }
 
     public function test_new_otp_request_invalidates_previous_reset_token(): void
@@ -187,8 +187,8 @@ class PasswordResetTest extends TestCase
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
-            'aksi' => 'VERIFY_OTP',
-            'objek' => 'users',
+            'what' => 'VERIFY_OTP',
+            'object_name' => 'users',
             'result' => 'SUCCESS',
         ]);
 
@@ -230,8 +230,8 @@ class PasswordResetTest extends TestCase
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
-            'aksi' => 'RESET_PASSWORD',
-            'objek' => 'users',
+            'what' => 'RESET_PASSWORD',
+            'object_name' => 'users',
             'result' => 'SUCCESS',
         ]);
 

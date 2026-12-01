@@ -1,324 +1,219 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Dashboard Admin | EyeLens</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
-    {{-- CSS --}}
     @vite([
         'resources/css/admin/sidebar.css',
         'resources/css/admin/dashboard.css'
     ])
 
-    {{-- Google Font --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    {{-- Lucide Icons --}}
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
-
 <body>
 
-    {{-- SIDEBAR --}}
     @include('components.sidebar')
 
-
-    {{-- MAIN CONTENT --}}
     <main class="main-content" id="mainContent">
 
-        {{-- =========================
-        HEADER
-        ========================== --}}
+        {{-- HEADER --}}
         <header class="dashboard-header">
-
             <h1>Dashboard</h1>
-
             <p>Welcome Admin</p>
-
         </header>
 
-
-        {{-- =========================
-        STATISTIC CARDS
-        ========================== --}}
+        {{-- STATISTICS --}}
         <section class="statistics">
 
-            {{-- Total Activity --}}
             <div class="stat-card">
-
                 <div class="stat-title">
-
                     <div class="stat-icon">
                         <i data-lucide="activity"></i>
                     </div>
-
                     <span>Total Aktivitas</span>
-
                 </div>
-
-                <h2>1234</h2>
-
+                <h2>{{ $totalActivity ?? 0 }}</h2>
             </div>
 
-
-            {{-- Today --}}
             <div class="stat-card">
-
                 <div class="stat-title">
-
                     <div class="stat-icon">
                         <i data-lucide="calendar-days"></i>
                     </div>
-
-                    <span>Hari ini</span>
-
+                    <span>Hari Ini</span>
                 </div>
-
-                <h2>394</h2>
-
+                <h2>{{ $todayActivity ?? 0 }}</h2>
             </div>
 
-
-            {{-- Total Feedback --}}
             <div class="stat-card">
-
                 <div class="stat-title">
-
                     <div class="stat-icon">
                         <i data-lucide="message-circle"></i>
                     </div>
-
                     <span>Total Feedback</span>
-
                 </div>
-
                 <h2>120</h2>
-
             </div>
 
         </section>
 
-
-        {{-- =========================
-        NEW ACTIVITY
-        ========================== --}}
+        {{-- NEW ACTIVITY --}}
         <section class="dashboard-card">
 
-            {{-- Card Header --}}
             <div class="card-header">
-
                 <div>
                     <h3>New Activity</h3>
-
-                    <p>
-                        Aktivitas terbaru dari pengguna
-                    </p>
+                    <p>Aktivitas terbaru dari pengguna</p>
                 </div>
 
-                <a href="#" class="view-all-button" title="Lihat semua aktivitas">
+                <a href="{{ route('admin.logActivity') }}"
+                   class="view-all-button"
+                   title="Lihat semua aktivitas">
                     <i data-lucide="arrow-up-right"></i>
                 </a>
-
             </div>
 
-
-            {{-- Activity List --}}
             <div class="card-list">
 
-                {{-- Activity 1 --}}
-                <div class="list-item">
+                @forelse ($recentLogs as $log)
 
-                    <div class="list-icon">
-                        <i data-lucide="log-in"></i>
-                    </div>
+                    @php
+                        $activity = strtoupper($log->what ?? '');
+                        $result = strtoupper($log->result ?? 'UNKNOWN');
 
-                    <div class="list-content">
+                        $icon = match (true) {
+                            str_contains($activity, 'LOGIN') => 'log-in',
+                            str_contains($activity, 'LOGOUT') => 'log-out',
+                            str_contains($activity, 'CREATE') => 'plus-circle',
+                            str_contains($activity, 'UPDATE') => 'edit',
+                            str_contains($activity, 'DELETE') => 'trash-2',
+                            default => 'activity',
+                        };
+                    @endphp
 
-                        <p class="list-title">
-                            Login ke dalam Sistem
-                        </p>
+                    <div class="list-item">
 
-                        <p class="list-description">
-                            Pengguna A
-                        </p>
+                        <div class="list-icon">
+                            <i data-lucide="{{ $icon }}"></i>
+                        </div>
 
-                    </div>
+                        <div class="list-content">
 
-                    <span class="time-badge">
-                        Baru saja
-                    </span>
+                            <p class="list-title">
+                                {{ $log->what }}
+                            </p>
 
-                </div>
+                            <p class="list-description">
+                                {{ $log->who }}
+                                <span>•</span>
+                                {{ $log->object_name }}
+                            </p>
 
+                        </div>
 
-                {{-- Activity 2 --}}
-                <div class="list-item">
-
-                    <div class="list-icon">
-                        <i data-lucide="log-in"></i>
-                    </div>
-
-                    <div class="list-content">
-
-                        <p class="list-title">
-                            Login ke dalam Sistem
-                        </p>
-
-                        <p class="list-description">
-                            Pengguna B
-                        </p>
+                        <span class="time-badge">
+                            {{ $log->event_time?->diffForHumans() ?? '-' }}
+                        </span>
 
                     </div>
 
-                    <span class="time-badge">
-                        5 menit lalu
-                    </span>
+                @empty
 
-                </div>
-
-
-                {{-- Activity 3 --}}
-                <div class="list-item">
-
-                    <div class="list-icon">
-                        <i data-lucide="log-out"></i>
+                    <div class="list-item">
+                        <div class="list-content">
+                            <p class="list-title">
+                                Belum ada aktivitas
+                            </p>
+                            <p class="list-description">
+                                Aktivitas pengguna akan muncul di sini.
+                            </p>
+                        </div>
                     </div>
 
-                    <div class="list-content">
-
-                        <p class="list-title">
-                            Logout dari Sistem
-                        </p>
-
-                        <p class="list-description">
-                            Pengguna A
-                        </p>
-
-                    </div>
-
-                    <span class="time-badge">
-                        12 menit lalu
-                    </span>
-
-                </div>
+                @endforelse
 
             </div>
 
         </section>
 
-
-        {{-- =========================
-        NEW FEEDBACK
-        ========================== --}}
+        {{-- NEW FEEDBACK --}}
         <section class="dashboard-card">
 
-            {{-- Card Header --}}
             <div class="card-header">
-
                 <div>
-
                     <h3>New Feedback</h3>
-
-                    <p>
-                        Feedback terbaru dari pengguna
-                    </p>
-
+                    <p>Feedback terbaru dari pengguna</p>
                 </div>
 
-                <a href="#" class="view-all-button" title="Lihat semua feedback">
+                <a href="{{ route('admin.feedback') }}"
+                   class="view-all-button"
+                   title="Lihat semua feedback">
                     <i data-lucide="arrow-up-right"></i>
                 </a>
-
             </div>
 
-
-            {{-- Feedback List --}}
             <div class="card-list">
 
-                {{-- Feedback 1 --}}
                 <div class="list-item">
-
                     <div class="list-icon">
                         <i data-lucide="message-square-text"></i>
                     </div>
 
                     <div class="list-content">
-
                         <p class="list-title">
                             Akurasi pembacaan teksnya tepat
                         </p>
-
                         <p class="list-description">
                             Feedback dari pengguna
                         </p>
-
                     </div>
 
-                    <span class="time-badge">
-                        Hari ini
-                    </span>
-
+                    <span class="time-badge">Hari ini</span>
                 </div>
 
-
-                {{-- Feedback 2 --}}
                 <div class="list-item">
-
                     <div class="list-icon">
                         <i data-lucide="message-square-text"></i>
                     </div>
 
                     <div class="list-content">
-
                         <p class="list-title">
                             Teks hasil pembacaan cukup jelas
                         </p>
-
                         <p class="list-description">
                             Feedback dari pengguna
                         </p>
-
                     </div>
 
-                    <span class="time-badge">
-                        Kemarin
-                    </span>
-
+                    <span class="time-badge">Kemarin</span>
                 </div>
 
-
-                {{-- Feedback 3 --}}
                 <div class="list-item">
-
                     <div class="list-icon">
                         <i data-lucide="message-square-text"></i>
                     </div>
 
                     <div class="list-content">
-
                         <p class="list-title">
                             Tambahkan menu dari dokumen
                         </p>
-
                         <p class="list-description">
                             Feedback dari pengguna
                         </p>
-
                     </div>
 
-                    <span class="time-badge">
-                        3 hari lalu
-                    </span>
-
+                    <span class="time-badge">3 hari lalu</span>
                 </div>
 
             </div>
@@ -327,31 +222,21 @@
 
     </main>
 
-
+    {{-- JAVASCRIPT --}}
     <script>
-
         lucide.createIcons();
 
-        const sidebar =
-            document.querySelector('.sidebar');
+        const sidebar = document.querySelector('.sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const mainContent = document.getElementById('mainContent');
 
-        const sidebarToggle =
-            document.getElementById('sidebarToggle');
-
-        const mainContent =
-            document.getElementById('mainContent');
-
-
-        sidebarToggle.addEventListener('click', function () {
-
-            sidebar.classList.toggle('collapsed');
-
-            mainContent.classList.toggle('expanded');
-
-        });
-
+        if (sidebarToggle && sidebar && mainContent) {
+            sidebarToggle.addEventListener('click', function () {
+                sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded');
+            });
+        }
     </script>
 
 </body>
-
 </html>

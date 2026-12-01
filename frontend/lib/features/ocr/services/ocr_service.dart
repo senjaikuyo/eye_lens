@@ -11,7 +11,6 @@ import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 import 'package:eye_lens/core/utils/image_dimension_helper.dart';
 import 'package:eye_lens/features/ocr/services/ocr_diagnostic_collector.dart';
 import 'package:eye_lens/features/camera/logic/image_blur_detector.dart';
-import 'package:eye_lens/features/ocr/correction/ocr_confidence_gate.dart';
 import 'package:eye_lens/features/ocr/preprocessing/ocr_preprocessor.dart';
 import 'package:eye_lens/features/ocr/reading_order/vertical_text_detector.dart';
 import 'package:eye_lens/features/ocr/orientation/image_orientation_analyzer.dart';
@@ -83,22 +82,17 @@ class OcrService {
         line.withOrientation(TextOrientationAnalyzer.analyzeLine(line)),
     ];
 
-    // 2. Confidence hanya menandai kualitas; tidak menghapus teks OCR.
-    final confidenceGate = OcrConfidenceGate.apply(orientedLines);
-
     // Karakter dalam satu kolom vertikal menjadi blok tersendiri. Teksnya
     // tidak pernah dirangkai, sehingga formatter dan TTS tetap menerimanya
     // sebagai karakter individual dari atas ke bawah.
-    final verticalColumns = VerticalTextDetector.characterColumns(
-      confidenceGate.acceptedLines,
-    );
+    final verticalColumns = VerticalTextDetector.characterColumns(orientedLines);
     final verticalLines = <OcrLineData>{
       for (final column in verticalColumns) ...column,
     };
 
     // 2b. Kelompokkan baris horizontal kembali ke blok ML Kit.
     final Map<int, List<OcrLineData>> blockMap = {};
-    for (final line in confidenceGate.acceptedLines) {
+    for (final line in orientedLines) {
       if (verticalLines.contains(line)) continue;
       blockMap.putIfAbsent(line.blockIndex, () => []).add(line);
     }
@@ -137,7 +131,7 @@ class OcrService {
 
     final documentData = OcrDocumentData(
       blocks: filteredBlocks,
-      rawText: confidenceGate.acceptedLines.map((l) => l.text).join('\n'),
+      rawText: orientedLines.map((l) => l.text).join('\n'),
       allRawLines: orientedLines,
     );
 
@@ -173,7 +167,6 @@ class OcrService {
       imageSize: imageSize,
       documentData: documentData,
       formattedResult: formattedResult,
-      hasLowQualityWarning: confidenceGate.hasWarning,
       rawLinesCount: orientedLines.length,
       rawLines: orientedLines,
     );

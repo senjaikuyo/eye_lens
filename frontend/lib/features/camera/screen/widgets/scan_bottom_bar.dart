@@ -5,7 +5,6 @@ class ScanBottomBar extends StatelessWidget {
   final String galleryText;
   final VoidCallback onGalleryPressed;
   final VoidCallback onCapturePressed;
-  final VoidCallback onCaptureLongPressed;
   final bool isProcessing;
   final bool isReady;
 
@@ -15,7 +14,6 @@ class ScanBottomBar extends StatelessWidget {
     required this.galleryText,
     required this.onGalleryPressed,
     required this.onCapturePressed,
-    required this.onCaptureLongPressed,
     this.isProcessing = false,
     this.isReady = true,
   });
@@ -79,7 +77,6 @@ class ScanBottomBar extends StatelessWidget {
           // Shutter Camera Button (Center)
           GestureDetector(
             onTap: canInteract ? onCapturePressed : null,
-            onLongPress: canInteract ? onCaptureLongPressed : null,
             child: Opacity(
               opacity: canInteract ? 1.0 : 0.5,
               child: Container(

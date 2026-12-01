@@ -13,7 +13,6 @@ class CameraViewfinder extends StatefulWidget {
   final CameraService cameraService;
   final double currentZoom;
   final ValueChanged<double> onZoomChanged;
-  final bool isBlurry;
   final Size size;
   final bool isInitializing;
   final String? errorMessage;
@@ -26,7 +25,6 @@ class CameraViewfinder extends StatefulWidget {
     required this.cameraService,
     required this.currentZoom,
     required this.onZoomChanged,
-    required this.isBlurry,
     required this.size,
     this.isInitializing = false,
     this.errorMessage,
@@ -150,9 +148,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
                 height: math.min(widget.size.width, widget.size.height) * 0.78,
                 child: CustomPaint(
                   painter: ScannerCornerPainter(
-                    color: widget.isBlurry
-                        ? const Color(0xFFF59E0B)
-                        : Colors.white.withValues(alpha: 0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     strokeWidth: LensSelectionHelper.lensStrokeWidth,
                     cornerLength: LensSelectionHelper.lensCornerLength,
                     cornerRadius: LensSelectionHelper.lensCornerRadius,

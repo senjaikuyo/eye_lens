@@ -120,9 +120,6 @@ class AppStrings {
   String get gallery => isIndonesian ? 'Galeri' : 'Gallery';
   String get galleryPickMsg =>
       isIndonesian ? 'Pilih gambar dari Galeri' : 'Pick image from Gallery';
-  String get imageBlurryAlert => isIndonesian
-      ? 'Gambar kurang jelas / buram. Disarankan tahan kamera lebih stabil.'
-      : 'Image is blurry or unclear. Please hold camera steady.';
   String get noTextFoundAlert => isIndonesian
       ? 'Teks tidak ditemukan. Arahkan kamera ke teks dan coba lagi.'
       : 'No text found. Point the camera at text and try again.';
@@ -131,16 +128,11 @@ class AppStrings {
   String get noTextFoundInstruction => isIndonesian
       ? 'Arahkan kamera ke teks dan coba lagi.'
       : 'Point the camera at text and try again.';
-  String get unclearImageNoTextAlert => isIndonesian
-      ? 'Gambar kurang jelas. Teks tidak ditemukan. Arahkan kamera ke teks dan coba lagi.'
-      : 'Image is unclear. No text found. Point the camera at text and try again.';
-  String get unclearImageNoTextTitle =>
-      isIndonesian ? 'Gambar kurang jelas' : 'Image is unclear';
   String get ocrFailedTitle =>
       isIndonesian ? 'Gagal memproses gambar' : 'Could not process image';
   String get ocrFailedAlert => isIndonesian
-      ? 'Gagal memproses gambar. Coba lagi dengan gambar yang lebih jelas.'
-      : 'Could not process the image. Try again with a clearer image.';
+      ? 'Gagal memproses gambar. Coba lagi.'
+      : 'Could not process the image. Please try again.';
   String get ocrFailedInstruction => isIndonesian ? 'Coba lagi.' : 'Try again.';
   String get close => isIndonesian ? 'Tutup' : 'Close';
   String get feedback => isIndonesian ? 'Masukan' : 'Feedback';

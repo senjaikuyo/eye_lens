@@ -24,7 +24,6 @@ import 'package:eye_lens/features/speech/logic/tts_service.dart';
 import 'package:eye_lens/features/image_area/screen/zoom_ruler.dart';
 import 'package:eye_lens/core/utils/image_dimension_helper.dart';
 import 'package:eye_lens/features/speech/screen/speech_screen.dart';
-import 'package:eye_lens/features/camera/screen/widgets/blur_warning_banner.dart';
 import 'package:eye_lens/features/camera/screen/widgets/camera_viewfinder.dart';
 import 'package:eye_lens/features/camera/screen/widgets/no_text_alert_banner.dart';
 import 'package:eye_lens/features/camera/screen/widgets/ocr_processing_overlay.dart';
@@ -50,9 +49,7 @@ class _ScanningScreenState extends State<ScanningScreen>
   bool _isSubscribedToRouteObserver = false;
   bool _isFlashOn = false;
   double _currentZoom = 1.0;
-  bool _isBlurry = false;
   bool _isProcessingOcr = false;
-  Timer? _blurTimer;
 
   bool _isNoTextAlertVisible = false;
   String _noTextTitle = '';
@@ -141,7 +138,6 @@ class _ScanningScreenState extends State<ScanningScreen>
     _cameraService.lifecycle.removeListener(_onCameraLifecycleChanged);
 
     _hardwareKeyService.stopListening();
-    _blurTimer?.cancel();
     _noTextAlertTimer?.cancel();
     _cameraService.dispose();
     _ocrService.dispose();
@@ -208,29 +204,6 @@ class _ScanningScreenState extends State<ScanningScreen>
     }
   }
 
-  void _triggerBlurAlert(AppStrings strings) {
-    _blurTimer?.cancel();
-    setState(() {
-      _isBlurry = true;
-    });
-
-    HapticFeedback.heavyImpact();
-
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      strings.imageBlurryAlert,
-      TextDirection.ltr,
-    );
-
-    _blurTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) {
-        setState(() {
-          _isBlurry = false;
-        });
-      }
-    });
-  }
-
   Future<void> _onCapturePressed() async {
     if (_isProcessingOcr || !_cameraService.isInitialized) return;
 
@@ -278,8 +251,6 @@ class _ScanningScreenState extends State<ScanningScreen>
           final finalText = check.text;
 
           if (mounted) {
-            _checkAndShowLowQualityWarning(ocrResult);
-
             // Simpan hasil pemindaian langsung ke SQLite
             await context.read<HistoryProvider>().addRiwayat(
               text: finalText,
@@ -382,7 +353,6 @@ class _ScanningScreenState extends State<ScanningScreen>
         );
       } else {
         final extractedText = check.text;
-        _checkAndShowLowQualityWarning(ocrResult);
 
         // Simpan hasil pemindaian galeri langsung ke SQLite
         await context.read<HistoryProvider>().addRiwayat(
@@ -444,37 +414,6 @@ class _ScanningScreenState extends State<ScanningScreen>
     ScanDiagnosticHelper.maybeShowDiagnosticSnackBar(context, ocrResult);
   }
 
-  void _checkAndShowLowQualityWarning(OcrResult ocrResult) {
-    if (ocrResult.hasLowQualityWarning && mounted) {
-      final message = AppStrings.of(context).isIndonesian
-          ? 'Hasil mungkin tidak akurat. Periksa teks atau potret ulang.'
-          : 'The result may be inaccurate. Check the text or retake the photo.';
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message, style: const TextStyle(fontSize: 16)),
-          backgroundColor: const Color(0xFFE58E1B),
-          duration: const Duration(seconds: 6),
-        ),
-      );
-
-      // Pengguna lansia/low vision tidak selalu membaca layar.
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        message,
-        TextDirection.ltr,
-      );
-      final tts = TtsService();
-      unawaited(
-        tts
-            .setLanguage(
-              AppStrings.of(context).isIndonesian ? 'id-ID' : 'en-US',
-            )
-            .then((_) => tts.speak(message)),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -497,7 +436,6 @@ class _ScanningScreenState extends State<ScanningScreen>
             cameraService: _cameraService,
             currentZoom: _currentZoom,
             onZoomChanged: _updateZoom,
-            isBlurry: _isBlurry,
             size: size,
             isInitializing: isCameraStarting,
             errorMessage: isCameraError ? strings.cameraInitError : null,
@@ -543,14 +481,7 @@ class _ScanningScreenState extends State<ScanningScreen>
             ),
           ),
 
-          // 5. Floating Blur Warning Alert Banner
-          BlurWarningBanner(
-            isVisible: _isBlurry,
-            bottomPadding: bottomPadding,
-            message: strings.imageBlurryAlert,
-          ),
-
-          // 5b. Floating No-Text Alert Banner di atas tombol rana
+          // 5. Floating No-Text Alert Banner di atas tombol rana
           NoTextAlertBanner(
             isVisible: _isNoTextAlertVisible,
             bottomPadding: bottomPadding,
@@ -566,7 +497,6 @@ class _ScanningScreenState extends State<ScanningScreen>
             galleryText: strings.gallery,
             onGalleryPressed: _onGalleryPressed,
             onCapturePressed: _onCapturePressed,
-            onCaptureLongPressed: () => _triggerBlurAlert(strings),
             isProcessing: _isProcessingOcr,
             isReady: _cameraService.isInitialized,
           ),

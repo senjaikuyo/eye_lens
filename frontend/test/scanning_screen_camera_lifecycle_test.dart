@@ -18,7 +18,6 @@ void main() {
                 cameraService: cameraService,
                 currentZoom: 1.0,
                 onZoomChanged: (_) {},
-                isBlurry: false,
                 size: const Size(400, 800),
                 isInitializing: true,
                 initializingText: 'Menyiapkan kamera...',
@@ -45,7 +44,6 @@ void main() {
                 cameraService: cameraService,
                 currentZoom: 1.0,
                 onZoomChanged: (_) {},
-                isBlurry: false,
                 size: const Size(400, 800),
                 isInitializing: false,
                 errorMessage:
@@ -88,7 +86,6 @@ void main() {
                   onCapturePressed: () {
                     capturePressed = true;
                   },
-                  onCaptureLongPressed: () {},
                   isReady: false,
                 ),
               ],
@@ -122,7 +119,6 @@ void main() {
                   onCapturePressed: () {
                     capturePressed = true;
                   },
-                  onCaptureLongPressed: () {},
                   isReady: true,
                 ),
               ],

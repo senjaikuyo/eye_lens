@@ -24,7 +24,6 @@ class OcrResult {
   final Size imageSize;
   final OcrDocumentData? documentData;
   final FormattedTextResult? formattedResult;
-  final bool hasLowQualityWarning;
   final int rawLinesCount;
   final List<OcrLineData> rawLines;
 
@@ -47,7 +46,6 @@ class OcrResult {
     required this.imageSize,
     this.documentData,
     this.formattedResult,
-    this.hasLowQualityWarning = false,
     this.rawLinesCount = 0,
     this.rawLines = const [],
     this.appliedOrientationRotation = 0,
@@ -63,7 +61,6 @@ class OcrResult {
       imageSize: imageSize,
       documentData: documentData,
       formattedResult: formattedResult,
-      hasLowQualityWarning: hasLowQualityWarning,
       rawLinesCount: rawLinesCount,
       rawLines: rawLines,
       appliedOrientationRotation: appliedOrientationRotation,
@@ -87,7 +84,6 @@ class OcrResult {
     imageSize: Size.zero,
     documentData: null,
     formattedResult: null,
-    hasLowQualityWarning: false,
     rawLinesCount: 0,
     rawLines: [],
   );

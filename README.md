@@ -49,7 +49,7 @@ Jika semua prasyarat sudah terpasang dan database sudah dibuat (lihat [2.3](#23-
 # Backend
 cd backend
 composer install
-cp .env.example .env          # Windows: Copy-Item .env.example .env
+cp .env.example .env          # Windows cmd: copy .env.example .env
 php artisan key:generate
 php artisan migrate --seed
 npm install
@@ -90,9 +90,11 @@ npm install
 ### 2.2 Buat file environment dan application key
 
 ```bash
-cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+cp .env.example .env          # Windows cmd: copy .env.example .env
 php artisan key:generate
 ```
+
+> Di **PowerShell**, `cp` adalah alias `Copy-Item`, jadi perintah di atas tetap jalan. Di **cmd/Cmder**, gunakan `copy .env.example .env`.
 
 Perintah `key:generate` mengisi `APP_KEY` di `.env`. Tanpa langkah ini Laravel akan menolak berjalan dengan error *"No application encryption key has been specified"*.
 
@@ -127,10 +129,12 @@ GRANT ALL PRIVILEGES ON db_eyelens.* TO 'eyelens_app'@'127.0.0.1';
 FLUSH PRIVILEGES;"
 ```
 
-**Windows (Laragon/MySQL CLI):**
-```powershell
-& "C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS db_eyelens CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'eyelens_app'@'127.0.0.1' IDENTIFIED BY 'eyelens123'; GRANT ALL PRIVILEGES ON db_eyelens.* TO 'eyelens_app'@'127.0.0.1'; FLUSH PRIVILEGES;"
+**Windows (cmd / Cmder / PowerShell):**
+```bat
+"C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS db_eyelens CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'eyelens_app'@'127.0.0.1' IDENTIFIED BY 'eyelens123'; GRANT ALL PRIVILEGES ON db_eyelens.* TO 'eyelens_app'@'127.0.0.1'; FLUSH PRIVILEGES;"
 ```
+
+> Di **PowerShell**, awali path dengan `&`: `& "C:\laragon\...\mysql.exe" -u root -e "..."`. Di **cmd/Cmder** jangan pakai `&` (bisa error `& was unexpected at this time`).
 
 **Lewat phpMyAdmin/HeidiSQL:** buat database `db_eyelens`, lalu jalankan SQL berikut:
 
@@ -147,9 +151,9 @@ Cek koneksi:
 mariadb -u eyelens_app -peyelens123 -h 127.0.0.1 -e "SELECT DATABASE();" db_eyelens
 ```
 
-```powershell
-# Windows (Laragon)
-& "C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u eyelens_app -peyelens123 -h 127.0.0.1 -e "SELECT DATABASE();" db_eyelens
+```bat
+:: Windows (cmd/Cmder; PowerShell: tambahkan & di depan path)
+"C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u eyelens_app -peyelens123 -h 127.0.0.1 -e "SELECT DATABASE();" db_eyelens
 ```
 
 ### 2.4 Jalankan migrasi dan seeder

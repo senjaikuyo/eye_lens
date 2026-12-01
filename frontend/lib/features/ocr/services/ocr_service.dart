@@ -258,25 +258,39 @@ class OcrService {
     }
   }
 
+  /// Hasil pass pertama disimpan di sini agar tetap bisa dipakai ketika pass
+  /// rotasi opsional kehabisan waktu. Tanpa ini, teks yang sudah terbaca ikut
+  /// terbuang dan pengguna diminta memotret ulang tanpa alasan.
+  @visibleForTesting
+  static OcrResult resolveTimeoutFallback(OcrResult? pass1) {
+    if (pass1 != null && pass1.fullText.trim().isNotEmpty) {
+      return pass1;
+    }
+    return OcrResult.failed(OcrFailureType.timeout);
+  }
+
   /// Mengekstrak teks lengkap beserta koordinat bounding box setiap elemen dari RAM (Uint8List).
   /// Membaca gambar asli dan mencoba rotasi berdasarkan bukti orientasi saja.
   Future<OcrResult> processImageWithCoordinates(
     Uint8List bytes, {
     Map<String, Object?> captureMetadata = const {},
   }) async {
+    final checkpoint = _PassCheckpoint();
     try {
       return await _processImageWithCoordinates(
         bytes,
         captureMetadata: captureMetadata,
+        checkpoint: checkpoint,
       ).timeout(_totalTimeout);
     } on TimeoutException {
-      return OcrResult.failed(OcrFailureType.timeout);
+      return resolveTimeoutFallback(checkpoint.pass1);
     }
   }
 
   Future<OcrResult> _processImageWithCoordinates(
     Uint8List bytes, {
     required Map<String, Object?> captureMetadata,
+    required _PassCheckpoint checkpoint,
   }) async {
     if (_isDisposed) return OcrResult.empty;
     final totalStopwatch = Stopwatch()..start();
@@ -322,6 +336,7 @@ class OcrService {
         passName: 'pass1_original',
         passRecords: passRecords,
       );
+      checkpoint.pass1 = pass1Result;
 
       final pass1Analysis = TextOrientationAnalyzer.analyze(
         pass1Result.rawLines,
@@ -445,4 +460,10 @@ class OcrService {
       debugPrint('[OcrService] Gagal menutup text recognizer: $e');
     }
   }
+}
+
+/// Menyimpan hasil pass pertama agar masih bisa dipakai bila proses total
+/// kehabisan waktu pada pass rotasi opsional berikutnya.
+class _PassCheckpoint {
+  OcrResult? pass1;
 }

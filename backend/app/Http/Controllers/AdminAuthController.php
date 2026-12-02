@@ -32,14 +32,16 @@ class AdminAuthController extends Controller
         string $who,
         string $what,
         string $object,
-        string $result
+        string $result,
+        ?int $userId = null
     ): void {
         AuditLog::create([
             'audit_id' => (string) Str::uuid(),
+            'user_id' => $userId,
             'who' => $who,
             'what' => $what,
             'event_time' => now(),
-            'endpoint' => '/'.$request->path(),
+            'endpoint' => '/' . $request->path(),
             'object_name' => $object,
             'result' => $result,
             'db_user' => config('database.connections.mysql.username') ?? 'unknown',
@@ -60,14 +62,15 @@ class AdminAuthController extends Controller
 
         $user = User::where('email', $credentials['email'])->first();
 
-        // Login gagal.
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        // Login gagal karena email atau password tidak sesuai.
+        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
             $this->recordAudit(
                 $request,
                 $user?->name ?? $credentials['email'],
                 'USER_LOGIN_FAILED',
                 'Admin Login Page',
-                'FAILED'
+                'FAILED',
+                $user?->id
             );
 
             return back()
@@ -79,14 +82,15 @@ class AdminAuthController extends Controller
 
         $authenticatedUser = Auth::user();
 
-        // Akun berhasil login tetapi bukan administrator.
-        if (! $authenticatedUser->isAdmin()) {
+        // Login berhasil, tetapi akun bukan administrator.
+        if (!$authenticatedUser->isAdmin()) {
             $this->recordAudit(
                 $request,
                 $authenticatedUser->name,
                 'USER_LOGIN_FAILED',
                 'Admin Login Page',
-                'FAILED'
+                'FAILED',
+                $authenticatedUser->id
             );
 
             Auth::logout();
@@ -101,7 +105,7 @@ class AdminAuthController extends Controller
                 ->withInput($request->only('email'));
         }
 
-        // Login admin berhasil.
+        // Login administrator berhasil.
         $request->session()->regenerate();
 
         $this->recordAudit(
@@ -109,7 +113,8 @@ class AdminAuthController extends Controller
             $authenticatedUser->name,
             'USER_LOGIN_SUCCESS',
             'Admin Dashboard',
-            'SUCCESS'
+            'SUCCESS',
+            $authenticatedUser->id
         );
 
         return redirect()->intended(route('admin.dashboard'));
@@ -128,7 +133,8 @@ class AdminAuthController extends Controller
                 $user->name,
                 'USER_LOGOUT',
                 'Admin Dashboard',
-                'SUCCESS'
+                'SUCCESS',
+                $user->id
             );
         }
 

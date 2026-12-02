@@ -41,6 +41,15 @@ android {
             )
         }
     }
+
+    // Kompres pustaka native di dalam APK agar ukuran unduhan lebih kecil.
+    // Tanpa ini, .so disimpan apa adanya sehingga libonnxruntime (27 MB)
+    // ikut membengkakkan berkas yang diunduh pengguna.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {

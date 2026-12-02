@@ -135,12 +135,13 @@ class ProportionalWordBoxStrategy implements WordBoxStrategy {
     if (compactCharacters.length != compactText.length) return null;
 
     // Petakan karakter ke posisinya di teks asli, lewati spasi.
-    final positions = <int>[];
+    final positionToCharacter = <int, int>{};
+    var characterCursor = 0;
     for (var i = 0; i < text.length; i++) {
       if (text[i].trim().isEmpty) continue;
-      positions.add(i);
+      positionToCharacter[i] = characterCursor++;
     }
-    if (positions.length != compactCharacters.length) return null;
+    if (positionToCharacter.length != compactCharacters.length) return null;
 
     final wordRanges = <_WordRange>[];
     var currentStart = -1;
@@ -164,8 +165,8 @@ class ProportionalWordBoxStrategy implements WordBoxStrategy {
       double confidenceSum = 0;
       int confidenceCount = 0;
       for (var i = range.start; i < range.end; i++) {
-        final characterIndex = positions.indexOf(i);
-        if (characterIndex < 0) continue;
+        final characterIndex = positionToCharacter[i];
+        if (characterIndex == null) continue;
         final character = compactCharacters[characterIndex];
         bounds = bounds == null
             ? character.boundingBox
@@ -208,8 +209,8 @@ class _WordSpan {
 
 /// Mengisi [OcrLine.elements] pada halaman yang belum punya batas per kata.
 ///
-/// Mesin yang sudah menyediakan kata (mis. ML Kit lama) dilewati agar posisi asli
-/// tetap dipakai.
+/// Mesin yang sudah menyediakan batas kata dilewati agar posisi aslinya tetap
+/// dipakai.
 OcrPage fillMissingWordBoxes(
   OcrPage page, {
   WordBoxStrategy strategy = const ProportionalWordBoxStrategy(),

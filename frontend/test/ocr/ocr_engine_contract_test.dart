@@ -34,8 +34,8 @@ void main() {
     ],
   );
 
-  /// Halaman gaya ML Kit: batas kata sudah tersedia.
-  OcrPage mlKitStylePage() => OcrPage(
+  /// Halaman yang sudah membawa batas kata dari mesin.
+  OcrPage wordBoxesPage() => OcrPage(
     blocks: [
       OcrBlock(
         text: 'TOTAL Rp 25.000',
@@ -108,8 +108,8 @@ void main() {
     );
   });
 
-  test('halaman bergaya ML Kit memenuhi kontrak tanpa diubah', () async {
-    final page = fillMissingWordBoxes(mlKitStylePage());
+  test('halaman yang sudah punya batas kata tidak diubah', () async {
+    final page = fillMissingWordBoxes(wordBoxesPage());
     final result = await OcrService.buildOcrResult(
       recognizedText: page,
       imageSize: imageSize,

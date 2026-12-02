@@ -203,7 +203,7 @@ class OcrDiagnosticReport {
 
   final String? deviceOrientation;
 
-  final Size imageSentToMlKit;
+  final Size imageSentToEngine;
 
   final List<OcrPassRecord> passes;
 
@@ -226,7 +226,7 @@ class OcrDiagnosticReport {
     required this.exifOrientation,
     required this.exifPresent,
     required this.deviceOrientation,
-    required this.imageSentToMlKit,
+    required this.imageSentToEngine,
     required this.passes,
     required this.rejectedLines,
     this.doubtfulLines = const [],
@@ -249,9 +249,9 @@ class OcrDiagnosticReport {
       },
       'exif': {'present': exifPresent, 'orientation': exifOrientation},
       'deviceOrientation': deviceOrientation,
-      'imageSentToMlKit': {
-        'width': imageSentToMlKit.width,
-        'height': imageSentToMlKit.height,
+      'imageSentToEngine': {
+        'width': imageSentToEngine.width,
+        'height': imageSentToEngine.height,
       },
       'passes': passes.map((p) => p.toJson()).toList(),
       'rejectedLines': _lineJson(rejectedLines, includeText),
@@ -321,7 +321,7 @@ class OcrDiagnosticCollector {
         exifOrientation: exifOrientation,
         exifPresent: exifOrientation != null,
         deviceOrientation: deviceOrientation,
-        imageSentToMlKit: Size.zero,
+        imageSentToEngine: Size.zero,
         passes: const [],
         rejectedLines: const [],
         rawText: '',
@@ -340,7 +340,7 @@ class OcrDiagnosticCollector {
 
   /// Menyusun laporan akhir. Mengembalikan `null` bila diagnostik nonaktif.
   OcrDiagnosticReport? finalize({
-    required Size imageSentToMlKit,
+    required Size imageSentToEngine,
     required List<OcrPassRecord> passes,
     required List<Map<String, Object?>> rejectedLines,
     required String rawText,
@@ -360,7 +360,7 @@ class OcrDiagnosticCollector {
       exifOrientation: r.exifOrientation,
       exifPresent: r.exifPresent,
       deviceOrientation: r.deviceOrientation,
-      imageSentToMlKit: imageSentToMlKit,
+      imageSentToEngine: imageSentToEngine,
       passes: passes,
       rejectedLines: rejectedLines,
       doubtfulLines: doubtfulLines,

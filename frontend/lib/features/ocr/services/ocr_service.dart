@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'package:eye_lens/features/ocr/engines/mlkit_ocr_engine.dart';
 import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
 import 'package:eye_lens/features/ocr/engines/paddle_ocr_engine.dart';
 import 'package:eye_lens/features/ocr/engines/word_box_splitter.dart';
@@ -22,7 +21,7 @@ import 'package:eye_lens/features/ocr/orientation/text_orientation_analyzer.dart
 import 'package:eye_lens/features/speech/logic/text_formatter.dart';
 
 /// Service untuk ekstraksi karakter teks on-device.
-/// - Mesin OCR dipilih lewat kontrak [OcrEngine] (bawaan: Google ML Kit).
+/// - Memakai kontrak [OcrEngine]; mesin bawaan adalah PaddleOCR PP-OCRv5.
 /// - Mendukung ekstraksi teks penuh maupun koordinat bounding box setiap elemen/baris.
 /// - Merapikan hasil teks otomatis sesuai paragraf asli dan multi-kolom via TextFormatter.
 /// - Menjaga privasi: memproses citra via ephemeral temp file yang langsung
@@ -37,14 +36,9 @@ class OcrService {
 
   /// Mesin OCR yang dipakai bila pemanggil tidak menentukan sendiri.
   ///
-  /// Dipilih saat kompilasi lewat `--dart-define=OCR_ENGINE=paddle`.
-  /// Bawaannya ML Kit agar perilaku rilis tidak berubah sampai mesin baru
-  /// terbukti pada perangkat nyata.
-  static OcrEngine defaultEngine() {
-    const choice = String.fromEnvironment('OCR_ENGINE', defaultValue: 'mlkit');
-    if (choice == 'paddle') return PaddleOcrEngine();
-    return MlKitOcrEngine();
-  }
+  /// Bawaannya PaddleOCR PP-OCRv5. Mesin lain dapat dipasang lewat konstruktor
+  /// untuk pengujian atau bila kelak ada kebutuhan lain.
+  static OcrEngine defaultEngine() => PaddleOcrEngine();
 
   /// Helper untuk membangun OcrResult lengkap dari [OcrPage] dan imageSize.
   /// Semua baris nonkosong diteruskan tanpa filter noise atau karantina.
@@ -88,7 +82,7 @@ class OcrService {
       }
     }
 
-    // Orientasi diestimasi sekali per baris memakai sudut ML Kit + geometri.
+    // Orientasi diestimasi sekali per baris memakai sudut baris + geometri.
     // Estimasi ini ikut ke resolver urutan baca dan ke diagnostik.
     final orientedLines = [
       for (final line in allLines)
@@ -103,7 +97,7 @@ class OcrService {
       for (final column in verticalColumns) ...column,
     };
 
-    // 2b. Kelompokkan baris horizontal kembali ke blok ML Kit.
+    // 2b. Kelompokkan baris horizontal kembali ke blok sumbernya.
     final Map<int, List<OcrLineData>> blockMap = {};
     for (final line in orientedLines) {
       if (verticalLines.contains(line)) continue;
@@ -117,7 +111,7 @@ class OcrService {
       final originalBounds = (bIdx >= 0 && bIdx < originalBlockBounds.length)
           ? originalBlockBounds[bIdx]
           : linesInBlock.first.boundingBox;
-      // Rebuild block text from the retained ML Kit lines.
+      // Rebuild block text from the retained lines.
       final originalText = linesInBlock.map((l) => l.text).join('\n');
 
       filteredBlocks.add(
@@ -159,7 +153,7 @@ class OcrService {
               .map((l) => l.text)
               .join('\n');
 
-    // 4. Pertahankan karakter ML Kit pada setiap elemen.
+    // 4. Pertahankan karakter sumber pada setiap elemen.
     final List<OcrElement> elements = [];
     int elementIndex = 0;
     for (final block in documentData.blocks) {
@@ -208,7 +202,7 @@ class OcrService {
     }
   }
 
-  /// Menjalankan satu putaran (pass) pengenalan teks ML Kit pada file sementara di disk.
+  /// Menjalankan satu putaran (pass) pengenalan teks pada file sementara di disk.
   Future<OcrResult> _recognizeSinglePass({
     required Uint8List imageBytes,
     required Size imageSize,
@@ -451,7 +445,7 @@ class OcrService {
     if (!diagnostics.isActive) return result;
 
     final report = diagnostics.finalize(
-      imageSentToMlKit: imageSize,
+      imageSentToEngine: imageSize,
       passes: passRecords,
       rejectedLines: const [],
       rawText: result.rawLines.map((l) => l.text).join('\n'),

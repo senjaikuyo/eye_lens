@@ -208,7 +208,7 @@ class _WordSpan {
 
 /// Mengisi [OcrLine.elements] pada halaman yang belum punya batas per kata.
 ///
-/// Mesin yang sudah menyediakan kata (mis. ML Kit) dilewati agar posisi asli
+/// Mesin yang sudah menyediakan kata (mis. ML Kit lama) dilewati agar posisi asli
 /// tetap dipakai.
 OcrPage fillMissingWordBoxes(
   OcrPage page, {

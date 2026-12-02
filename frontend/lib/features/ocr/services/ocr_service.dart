@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:eye_lens/features/ocr/engines/mlkit_ocr_engine.dart';
 import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
+import 'package:eye_lens/features/ocr/engines/paddle_ocr_engine.dart';
+import 'package:eye_lens/features/ocr/engines/word_box_splitter.dart';
 import 'package:eye_lens/features/ocr/models/ocr_element.dart';
 import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 import 'package:eye_lens/core/utils/image_dimension_helper.dart';
@@ -31,7 +33,18 @@ class OcrService {
   final OcrEngine _engine;
   bool _isDisposed = false;
 
-  OcrService({OcrEngine? engine}) : _engine = engine ?? MlKitOcrEngine();
+  OcrService({OcrEngine? engine}) : _engine = engine ?? defaultEngine();
+
+  /// Mesin OCR yang dipakai bila pemanggil tidak menentukan sendiri.
+  ///
+  /// Dipilih saat kompilasi lewat `--dart-define=OCR_ENGINE=paddle`.
+  /// Bawaannya ML Kit agar perilaku rilis tidak berubah sampai mesin baru
+  /// terbukti pada perangkat nyata.
+  static OcrEngine defaultEngine() {
+    const choice = String.fromEnvironment('OCR_ENGINE', defaultValue: 'mlkit');
+    if (choice == 'paddle') return PaddleOcrEngine();
+    return MlKitOcrEngine();
+  }
 
   /// Helper untuk membangun OcrResult lengkap dari [OcrPage] dan imageSize.
   /// Semua baris nonkosong diteruskan tanpa filter noise atau karantina.
@@ -214,9 +227,9 @@ class OcrService {
       tempFile = File(tempPath);
       await tempFile.writeAsBytes(imageBytes, flush: true);
 
-      final page = await _engine
-          .recognize(tempPath)
-          .timeout(_passTimeout);
+      final page = fillMissingWordBoxes(
+        await _engine.recognize(tempPath).timeout(_passTimeout),
+      );
 
       final result = await buildOcrResult(
         recognizedText: page,

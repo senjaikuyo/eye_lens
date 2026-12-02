@@ -46,6 +46,11 @@ class ProportionalWordBoxStrategy implements WordBoxStrategy {
 
   @override
   List<OcrWord> split(OcrLine line) {
+    // Jalur presisi: bila mesin memberi box per karakter, susun kata dari
+    // batas karakter yang sebenarnya.
+    final fromCharacters = _splitFromCharacters(line);
+    if (fromCharacters != null) return fromCharacters;
+
     final words = line.text.split(RegExp(r'\s+'))
       ..removeWhere((word) => word.trim().isEmpty);
     if (words.isEmpty) return const [];
@@ -111,6 +116,86 @@ class ProportionalWordBoxStrategy implements WordBoxStrategy {
     }
     return splitWords;
   }
+
+  /// Menyusun kata dari batas karakter asli bila informasinya lengkap.
+  ///
+  /// Mengembalikan null bila mesin tidak memberi karakter, atau bila jumlah
+  /// karakter tidak sepadan dengan teks baris (mis. spasi tidak dilaporkan),
+  /// sehingga pemanggil jatuh ke perkiraan berbobot.
+  List<OcrWord>? _splitFromCharacters(OcrLine line) {
+    final characters = line.characters;
+    if (characters.isEmpty) return null;
+
+    final text = line.text;
+    final compactText = text.replaceAll(RegExp(r'\s+'), '');
+    final compactCharacters = characters
+        .where((c) => c.text.trim().isNotEmpty)
+        .toList(growable: false);
+    if (compactCharacters.isEmpty) return null;
+    if (compactCharacters.length != compactText.length) return null;
+
+    // Petakan karakter ke posisinya di teks asli, lewati spasi.
+    final positions = <int>[];
+    for (var i = 0; i < text.length; i++) {
+      if (text[i].trim().isEmpty) continue;
+      positions.add(i);
+    }
+    if (positions.length != compactCharacters.length) return null;
+
+    final wordRanges = <_WordRange>[];
+    var currentStart = -1;
+    for (var i = 0; i < text.length; i++) {
+      final isSpace = text[i].trim().isEmpty;
+      if (isSpace) {
+        if (currentStart >= 0) {
+          wordRanges.add(_WordRange(currentStart, i));
+          currentStart = -1;
+        }
+      } else if (currentStart < 0) {
+        currentStart = i;
+      }
+    }
+    if (currentStart >= 0) wordRanges.add(_WordRange(currentStart, text.length));
+    if (wordRanges.isEmpty) return null;
+
+    final words = <OcrWord>[];
+    for (final range in wordRanges) {
+      Rect? bounds;
+      double confidenceSum = 0;
+      int confidenceCount = 0;
+      for (var i = range.start; i < range.end; i++) {
+        final characterIndex = positions.indexOf(i);
+        if (characterIndex < 0) continue;
+        final character = compactCharacters[characterIndex];
+        bounds = bounds == null
+            ? character.boundingBox
+            : bounds.expandToInclude(character.boundingBox);
+        if (character.confidence != null) {
+          confidenceSum += character.confidence!;
+          confidenceCount++;
+        }
+      }
+      if (bounds == null) continue;
+      words.add(
+        OcrWord(
+          text: text.substring(range.start, range.end),
+          boundingBox: bounds,
+          confidence: confidenceCount > 0
+              ? confidenceSum / confidenceCount
+              : line.confidence,
+        ),
+      );
+    }
+    return words.isEmpty ? null : words;
+  }
+}
+
+/// Rentang satu kata pada teks baris.
+class _WordRange {
+  final int start;
+  final int end;
+
+  const _WordRange(this.start, this.end);
 }
 
 /// Rentang karakter satu kata pada teks baris.
@@ -144,6 +229,7 @@ OcrPage fillMissingWordBoxes(
           angle: line.angle,
           confidence: line.confidence,
           elements: strategy.split(line),
+          characters: line.characters,
         ),
       );
     }

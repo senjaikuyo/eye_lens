@@ -439,6 +439,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  mobile_ocr:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: main
+      resolved-ref: "0c68f88f20607cfcb10286422860350ccb024acd"
+      url: "https://github.com/ente-io/mobile_ocr.git"
+    source: git
+    version: "1.0.0"
   native_toolchain_c:
     dependency: transitive
     description:

@@ -55,12 +55,33 @@ class OcrLine {
 
   final List<OcrWord> elements;
 
+  /// Batas per karakter bila mesin menyediakannya.
+  ///
+  /// Dipakai untuk menyusun kata secara presisi. Mesin yang tidak
+  /// menyediakannya membiarkan daftar ini kosong dan kata disusun dari
+  /// perkiraan lebar karakter.
+  final List<OcrCharacter> characters;
+
   const OcrLine({
     required this.text,
     required this.boundingBox,
     this.angle,
     this.confidence,
     this.elements = const [],
+    this.characters = const [],
+  });
+}
+
+/// Satu karakter di dalam baris beserta posisinya.
+class OcrCharacter {
+  final String text;
+  final Rect boundingBox;
+  final double? confidence;
+
+  const OcrCharacter({
+    required this.text,
+    required this.boundingBox,
+    this.confidence,
   });
 }
 

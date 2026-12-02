@@ -10,6 +10,7 @@ class ImageOrientationAnalyzer {
   static ImageOrientationPlan plan(
     ImageOrientationAnalysis analysis, {
     bool verticalCandidate = false,
+    int maxCandidates = 3,
   }) {
     if (analysis.analyzedLines == 0) return ImageOrientationPlan.none;
 
@@ -49,7 +50,10 @@ class ImageOrientationAnalyzer {
       add(180);
     }
 
-    final bounded = candidates.take(3).toList(growable: false);
+    // Setiap kandidat berarti satu inferensi penuh. Di perangkat kelas bawah
+    // satu kandidat sudah cukup: teks yang terbaca tegak hampir selalu
+    // terkoreksi pada percobaan pertama.
+    final bounded = candidates.take(maxCandidates).toList(growable: false);
     return ImageOrientationPlan(
       dominantOrientation: dominant,
       needsRecognition: bounded.isNotEmpty,

@@ -27,8 +27,8 @@ import 'package:eye_lens/features/speech/logic/text_formatter.dart';
 /// - Menjaga privasi: memproses citra via ephemeral temp file yang langsung
 ///   dimusnahkan di blok `finally` (0 byte penulisan permanen di gawai).
 class OcrService {
-  static const Duration _passTimeout = Duration(seconds: 20);
-  static const Duration _totalTimeout = Duration(seconds: 60);
+  static const Duration _passTimeout = Duration(seconds: 45);
+  static const Duration _totalTimeout = Duration(seconds: 90);
   final OcrEngine _engine;
   bool _isDisposed = false;
 
@@ -203,9 +203,14 @@ class OcrService {
   }
 
   /// Menjalankan satu putaran (pass) pengenalan teks pada file sementara di disk.
+  ///
+  /// [imageBytes] sudah diperkecil di pemanggil. [recognizedSize] adalah ukuran
+  /// citra yang benar-benar dibaca mesin, dipakai untuk mengembalikan koordinat
+  /// ke ruang citra asli.
   Future<OcrResult> _recognizeSinglePass({
     required Uint8List imageBytes,
     required Size imageSize,
+    required Size recognizedSize,
     required Directory tempDir,
     String? passName,
     List<OcrPassRecord>? passRecords,
@@ -225,9 +230,14 @@ class OcrService {
         await _engine.recognize(tempPath).timeout(_passTimeout),
       );
 
-      final result = await buildOcrResult(
+      final raw = await buildOcrResult(
         recognizedText: page,
-        imageSize: imageSize,
+        imageSize: recognizedSize,
+      );
+      final result = OrientationTransform.scaleResultToOriginal(
+        raw,
+        imageSize,
+        recognizedSize,
       );
 
       if (passRecords != null) {
@@ -334,10 +344,23 @@ class OcrService {
       );
       final List<OcrPassRecord> passRecords = [];
 
+      // Perkecil citra sekali sebelum semua pass. Citra 12 MP membuat decode
+      // dan inferensi menumpuk memori sampai proses dimatikan sistem.
+      final ocrBytes = await OcrPreprocessor.downscaleForOcr(bytes);
+      final ocrSize = await ImageDimensionHelper.getImageSize(ocrBytes);
+      final recognizedSize = ocrSize.width > 0 && ocrSize.height > 0
+          ? ocrSize
+          : imageSize;
+      inputMetrics['recognizedImageSize'] = {
+        'width': recognizedSize.width,
+        'height': recognizedSize.height,
+      };
+
       // Pass 1: Citra asli (tanpa preprocessing apa pun)
       final pass1Result = await _recognizeSinglePass(
-        imageBytes: bytes,
+        imageBytes: ocrBytes,
         imageSize: imageSize,
+        recognizedSize: recognizedSize,
         tempDir: tempDir,
         passName: 'pass1_original',
         passRecords: passRecords,
@@ -379,13 +402,17 @@ class OcrService {
           if (_isDisposed) break;
           final timer = Stopwatch()..start();
           try {
-            final rotated = await OcrPreprocessor.rotate(bytes, degrees);
+            final rotated = await OcrPreprocessor.rotate(ocrBytes, degrees);
             final rotatedSize = degrees == 180
+                ? recognizedSize
+                : Size(recognizedSize.height, recognizedSize.width);
+            final rotatedOriginalSize = degrees == 180
                 ? imageSize
                 : Size(imageSize.height, imageSize.width);
             final candidate = await _recognizeSinglePass(
               imageBytes: rotated,
-              imageSize: rotatedSize,
+              imageSize: rotatedOriginalSize,
+              recognizedSize: rotatedSize,
               tempDir: tempDir,
               passName: 'orientation_$degrees',
               passRecords: passRecords,

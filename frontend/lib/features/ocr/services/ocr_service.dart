@@ -3,9 +3,10 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:eye_lens/features/ocr/engines/mlkit_ocr_engine.dart';
+import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
 import 'package:eye_lens/features/ocr/models/ocr_element.dart';
 import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 import 'package:eye_lens/core/utils/image_dimension_helper.dart';
@@ -18,8 +19,8 @@ import 'package:eye_lens/features/ocr/orientation/orientation_transform.dart';
 import 'package:eye_lens/features/ocr/orientation/text_orientation_analyzer.dart';
 import 'package:eye_lens/features/speech/logic/text_formatter.dart';
 
-/// Service untuk ekstraksi karakter teks on-device menggunakan Google ML Kit:
-/// - Menggunakan model Latin Script berkecepatan tinggi (< 500 ms).
+/// Service untuk ekstraksi karakter teks on-device.
+/// - Mesin OCR dipilih lewat kontrak [OcrEngine] (bawaan: Google ML Kit).
 /// - Mendukung ekstraksi teks penuh maupun koordinat bounding box setiap elemen/baris.
 /// - Merapikan hasil teks otomatis sesuai paragraf asli dan multi-kolom via TextFormatter.
 /// - Menjaga privasi: memproses citra via ephemeral temp file yang langsung
@@ -27,17 +28,16 @@ import 'package:eye_lens/features/speech/logic/text_formatter.dart';
 class OcrService {
   static const Duration _passTimeout = Duration(seconds: 20);
   static const Duration _totalTimeout = Duration(seconds: 60);
-  final TextRecognizer _textRecognizer;
+  final OcrEngine _engine;
   bool _isDisposed = false;
 
-  OcrService({TextRecognitionScript script = TextRecognitionScript.latin})
-    : _textRecognizer = TextRecognizer(script: script);
+  OcrService({OcrEngine? engine}) : _engine = engine ?? MlKitOcrEngine();
 
-  /// Helper untuk membangun OcrResult lengkap dari RecognizedText dan imageSize.
+  /// Helper untuk membangun OcrResult lengkap dari [OcrPage] dan imageSize.
   /// Semua baris nonkosong diteruskan tanpa filter noise atau karantina.
   @visibleForTesting
   static Future<OcrResult> buildOcrResult({
-    required RecognizedText recognizedText,
+    required OcrPage recognizedText,
     required Size imageSize,
   }) async {
     final List<OcrLineData> allLines = [];
@@ -214,13 +214,12 @@ class OcrService {
       tempFile = File(tempPath);
       await tempFile.writeAsBytes(imageBytes, flush: true);
 
-      final inputImage = InputImage.fromFilePath(tempPath);
-      final RecognizedText recognizedText = await _textRecognizer
-          .processImage(inputImage)
+      final page = await _engine
+          .recognize(tempPath)
           .timeout(_passTimeout);
 
       final result = await buildOcrResult(
-        recognizedText: recognizedText,
+        recognizedText: page,
         imageSize: imageSize,
       );
 
@@ -451,13 +450,13 @@ class OcrService {
     return result.copyWith(diagnosticJson: report.toJsonString());
   }
 
-  /// Membebaskan memori native C++ Google ML Kit.
+  /// Membebaskan memori native milik mesin OCR aktif.
   Future<void> dispose() async {
     _isDisposed = true;
     try {
-      await _textRecognizer.close();
+      await _engine.dispose();
     } catch (e) {
-      debugPrint('[OcrService] Gagal menutup text recognizer: $e');
+      debugPrint('[OcrService] Gagal menutup mesin OCR: $e');
     }
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/app/theme/app_colors.dart';
@@ -47,14 +49,32 @@ class OnboardingTopGraphic extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (index == 0) {
+      // Keep the logo fully inside the white area above the diagonal, whatever
+      // the window aspect ratio is. The diagonal runs from 60.7% height at the
+      // left edge to 12.2% at the right edge.
+      const double logoAspect = 1.013;
+      const double logoPadding = 24;
+      final double logoLeft = size.width * 0.10;
+      final double logoTop = topPadding + 28;
+      final double diagonalSlope = size.height * 0.485 / size.width;
+      final double widthFittingAboveDiagonal =
+          (size.height * 0.607 -
+              diagonalSlope * logoLeft -
+              logoPadding -
+              logoTop) /
+          (logoAspect + diagonalSlope);
+      final double logoWidth = math
+          .min(size.width * 0.42, widthFittingAboveDiagonal)
+          .clamp(120.0, 400.0);
+
       return Stack(
         children: [
           Positioned(
-            top: topPadding + 28,
-            left: size.width * 0.10,
+            top: logoTop,
+            left: logoLeft,
             child: Image.asset(
               'assets/images/logo.png',
-              width: size.width * 0.42,
+              width: logoWidth,
               fit: BoxFit.contain,
             ),
           ),

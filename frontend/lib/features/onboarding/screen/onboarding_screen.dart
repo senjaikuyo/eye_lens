@@ -196,10 +196,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         // Top graphic area (inside upper white section)
         OnboardingTopGraphic(index: index, size: size, topPadding: topPadding),
 
-        // Bottom text area (right-anchored in the black section, matching Figma center ~64%)
+        // Bottom text area (right-anchored in the black section, matching Figma
+        // center ~64%). Width is capped so lines stay readable on wide windows.
         Positioned(
           right: 16,
-          width: size.width * 0.66,
+          width: (size.width * 0.66).clamp(0.0, 560.0),
           top: size.height * 0.52,
           child: Column(
             mainAxisSize: MainAxisSize.min,

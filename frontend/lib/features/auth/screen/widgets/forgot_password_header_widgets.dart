@@ -41,7 +41,7 @@ class ForgotPasswordStepIndicator extends StatelessWidget {
                     : Text(
                         '$step',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: isActive
                               ? (isDark ? AppColors.black : AppColors.white)
@@ -114,7 +114,7 @@ class ForgotPasswordActionButton extends StatelessWidget {
                       label,
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

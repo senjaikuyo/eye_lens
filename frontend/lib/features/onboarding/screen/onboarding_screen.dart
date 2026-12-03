@@ -120,7 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     strings.skip,
                     style: const TextStyle(
                       color: AppColors.black,
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -150,7 +150,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           items[_currentPage].buttonText,
                           style: const TextStyle(
                             color: AppColors.black,
-                            fontSize: 15,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -210,7 +210,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textOnDark,
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: FontWeight.w800,
                   height: 1.25,
                 ),
@@ -221,7 +221,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textOnDark,
-                  fontSize: 13.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w400,
                   height: 1.4,
                 ),

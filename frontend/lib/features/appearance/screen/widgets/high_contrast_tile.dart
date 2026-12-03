@@ -48,7 +48,7 @@ class HighContrastTile extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: isDark ? Colors.white : AppColors.black,
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -82,7 +82,7 @@ class HighContrastTile extends StatelessWidget {
                             : (isDark
                                   ? const Color(0xFFAAAAAA)
                                   : const Color(0xFF666666)),
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

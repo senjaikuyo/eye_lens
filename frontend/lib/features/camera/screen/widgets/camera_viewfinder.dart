@@ -189,7 +189,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
                         widget.initializingText ?? 'Menyiapkan kamera...',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -219,7 +219,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.w600,
                         height: 1.4,
                       ),
@@ -232,7 +232,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
                         label: Text(
                           widget.retryText ?? 'Coba Lagi',
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 17,
                             fontWeight: FontWeight.bold,
                           ),
                         ),

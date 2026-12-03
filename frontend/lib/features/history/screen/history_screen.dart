@@ -114,7 +114,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       strings.history,
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 26,
+                        fontSize: 29,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
                       ),
@@ -150,7 +150,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         strings.clearAll,
                         style: const TextStyle(
                           color: Color(0xFFEF4444),
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

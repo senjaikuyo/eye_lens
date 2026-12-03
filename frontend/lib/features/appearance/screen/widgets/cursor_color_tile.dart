@@ -50,7 +50,7 @@ class CursorColorTile extends StatelessWidget {
               label,
               style: TextStyle(
                 color: isDark ? Colors.white : AppColors.black,
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -81,7 +81,7 @@ class CursorColorTile extends StatelessWidget {
                         Text(
                           _getColorName(color),
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -111,7 +111,7 @@ class CursorColorTile extends StatelessWidget {
                       color: isDark
                           ? const Color(0xFFAAAAAA)
                           : const Color(0xFF666666),
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

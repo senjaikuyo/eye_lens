@@ -65,7 +65,7 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
                     widget.label,
                     style: TextStyle(
                       color: widget.isDark ? Colors.white : AppColors.black,
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -88,7 +88,7 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
                   '${((_currentValue / 18.0) * 100).round()}%',
                   style: TextStyle(
                     color: widget.isDark ? Colors.white : AppColors.black,
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -101,7 +101,7 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
               Text(
                 'A',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: widget.isDark
                       ? const Color(0xFFAAAAAA)
@@ -148,7 +148,7 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
               Text(
                 'A',
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 29,
                   fontWeight: FontWeight.w700,
                   color: widget.isDark ? Colors.white : AppColors.black,
                 ),

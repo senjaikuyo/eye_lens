@@ -256,7 +256,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       strings.alreadyHaveAccount,
                       style: const TextStyle(
                         color: AppColors.linkBlue,
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -301,7 +301,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   color: isDark
                                       ? Colors.white
                                       : AppColors.black,
-                                  fontSize: 16,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),

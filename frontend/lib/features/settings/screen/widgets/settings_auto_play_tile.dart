@@ -53,7 +53,7 @@ class SettingsAutoPlayTile extends StatelessWidget {
               title,
               style: TextStyle(
                 color: isDark ? Colors.white : AppColors.black,
-                fontSize: 17,
+                fontSize: 19,
                 fontWeight: isHighContrast ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
@@ -64,7 +64,7 @@ class SettingsAutoPlayTile extends StatelessWidget {
                 color: isDark
                     ? const Color(0xFF9E9E9E)
                     : const Color(0xFF6E6E6E),
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: FontWeight.w400,
               ),
             ),

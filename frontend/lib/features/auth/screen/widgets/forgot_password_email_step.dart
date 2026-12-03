@@ -33,7 +33,7 @@ class ForgotPasswordEmailStep extends StatelessWidget {
         Text(
           strings.forgotPasswordTitle,
           style: TextStyle(
-            fontSize: 24,
+            fontSize: 26,
             fontWeight: FontWeight.bold,
             color: isDark ? AppColors.white : AppColors.black,
           ),
@@ -42,7 +42,7 @@ class ForgotPasswordEmailStep extends StatelessWidget {
         Text(
           strings.forgotPasswordStep1Desc,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: 18,
             color: isDark ? Colors.white70 : Colors.black87,
             height: 1.4,
           ),

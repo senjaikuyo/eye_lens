@@ -386,7 +386,7 @@ class _ScanningScreenState extends State<ScanningScreen>
               AppStrings.of(context).isIndonesian
                   ? 'Gagal memuat gambar dari galeri.'
                   : 'Failed to pick image from gallery.',
-              style: const TextStyle(fontSize: 16),
+              style: const TextStyle(fontSize: 18),
             ),
             backgroundColor: AppColors.black,
           ),

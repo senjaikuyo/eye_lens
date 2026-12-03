@@ -42,7 +42,7 @@ class ForgotPasswordOtpStep extends StatelessWidget {
         Text(
           strings.verifyCode,
           style: TextStyle(
-            fontSize: 24,
+            fontSize: 26,
             fontWeight: FontWeight.bold,
             color: isDark ? AppColors.white : AppColors.black,
           ),
@@ -51,7 +51,7 @@ class ForgotPasswordOtpStep extends StatelessWidget {
         Text(
           '${strings.forgotPasswordStep2Desc} $email',
           style: TextStyle(
-            fontSize: 16,
+            fontSize: 18,
             color: isDark ? Colors.white70 : Colors.black87,
             height: 1.4,
           ),
@@ -59,7 +59,7 @@ class ForgotPasswordOtpStep extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           strings.codeExpiresNotice,
-          style: const TextStyle(fontSize: 14, color: Colors.grey),
+          style: const TextStyle(fontSize: 15, color: Colors.grey),
         ),
         const SizedBox(height: 32),
         OtpInputRow(
@@ -71,7 +71,7 @@ class ForgotPasswordOtpStep extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             errorText,
-            style: const TextStyle(color: Colors.red, fontSize: 14),
+            style: const TextStyle(color: Colors.red, fontSize: 15),
           ),
         ],
         const SizedBox(height: 24),
@@ -84,7 +84,7 @@ class ForgotPasswordOtpStep extends StatelessWidget {
                 'Ubah Email',
                 style: TextStyle(
                   color: AppColors.linkBlue,
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -99,7 +99,7 @@ class ForgotPasswordOtpStep extends StatelessWidget {
                   color: resendCountdown == 0
                       ? AppColors.linkBlue
                       : Colors.grey,
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: FontWeight.w500,
                 ),
               ),

@@ -40,7 +40,7 @@ class LanguageSelectorTile extends StatelessWidget {
                   strings.languageApp,
                   style: TextStyle(
                     color: isDark ? Colors.white : AppColors.black,
-                    fontSize: 17,
+                    fontSize: 19,
                     fontWeight: isHighContrast
                         ? FontWeight.w800
                         : FontWeight.w600,
@@ -100,7 +100,7 @@ class LanguageSelectorTile extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: isDark ? Colors.white : Colors.black,
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

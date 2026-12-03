@@ -62,7 +62,7 @@ class ForgotPasswordResetStep extends StatelessWidget {
         Text(
           strings.createNewPassword,
           style: TextStyle(
-            fontSize: 24,
+            fontSize: 26,
             fontWeight: FontWeight.bold,
             color: isDark ? AppColors.white : AppColors.black,
           ),
@@ -71,7 +71,7 @@ class ForgotPasswordResetStep extends StatelessWidget {
         Text(
           strings.forgotPasswordStep3Desc,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: 18,
             color: isDark ? Colors.white70 : Colors.black87,
             height: 1.4,
           ),
@@ -109,7 +109,7 @@ class ForgotPasswordResetStep extends StatelessWidget {
               Text(
                 '${strings.passwordStrengthLabel}: $strengthLabel',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: strengthColor,
                 ),

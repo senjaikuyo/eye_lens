@@ -27,7 +27,7 @@ class SettingsEmailTile extends StatelessWidget {
             emailLabel,
             style: const TextStyle(
               color: Color(0xFF888888),
-              fontSize: 15,
+              fontSize: 17,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -36,7 +36,7 @@ class SettingsEmailTile extends StatelessWidget {
             email,
             style: TextStyle(
               color: isDark ? Colors.white : AppColors.black,
-              fontSize: 17,
+              fontSize: 19,
               fontWeight: isHighContrast ? FontWeight.w800 : FontWeight.w600,
             ),
           ),

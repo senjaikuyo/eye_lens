@@ -48,7 +48,7 @@ class CustomAuthField extends StatelessWidget {
           label,
           style: TextStyle(
             color: isDark ? AppColors.white : AppColors.textPrimary,
-            fontSize: 17,
+            fontSize: 19,
             fontWeight: isHighContrast ? FontWeight.w800 : FontWeight.w600,
           ),
         ),
@@ -68,7 +68,7 @@ class CustomAuthField extends StatelessWidget {
             cursorColor: isDark ? Colors.white : Colors.black,
             style: TextStyle(
               color: isDark ? AppColors.white : AppColors.textPrimary,
-              fontSize: 17,
+              fontSize: 19,
               fontWeight: isHighContrast ? FontWeight.w600 : FontWeight.w500,
             ),
             decoration: InputDecoration(
@@ -105,7 +105,7 @@ class CustomAuthField extends StatelessWidget {
                     errorText!,
                     style: TextStyle(
                       color: const Color(0xFFEF4444),
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: isHighContrast
                           ? FontWeight.w700
                           : FontWeight.w500,

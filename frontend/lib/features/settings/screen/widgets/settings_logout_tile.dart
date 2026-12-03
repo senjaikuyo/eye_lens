@@ -28,7 +28,7 @@ class SettingsLogoutTile extends StatelessWidget {
         label,
         style: const TextStyle(
           color: Color(0xFFEF4444),
-          fontSize: 17,
+          fontSize: 19,
           fontWeight: FontWeight.w700,
         ),
       ),

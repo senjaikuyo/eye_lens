@@ -37,7 +37,7 @@ class SettingsNavTile extends StatelessWidget {
         label,
         style: TextStyle(
           color: isDark ? Colors.white : AppColors.black,
-          fontSize: 17,
+          fontSize: 19,
           fontWeight: isHighContrast ? FontWeight.w700 : FontWeight.w600,
         ),
       ),

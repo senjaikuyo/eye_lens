@@ -105,7 +105,7 @@ class OnboardingTopGraphic extends StatelessWidget {
             '\u201cPharmacy\u201d',
             style: TextStyle(
               color: AppColors.black,
-              fontSize: 32,
+              fontSize: 35,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),

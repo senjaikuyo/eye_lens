@@ -26,7 +26,7 @@ class ScanDiagnosticHelper {
           strings.isIndonesian
               ? 'Log diagnostik OCR siap.'
               : 'OCR diagnostic log is ready.',
-          style: const TextStyle(fontSize: 16),
+          style: const TextStyle(fontSize: 18),
         ),
         action: SnackBarAction(
           label: strings.isIndonesian ? 'Salin log' : 'Copy log',

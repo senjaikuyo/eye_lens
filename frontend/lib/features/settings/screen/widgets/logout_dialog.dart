@@ -22,7 +22,7 @@ class LogoutDialog {
           strings.logOutConfirmTitle,
           style: TextStyle(
             color: isDark ? Colors.white : AppColors.black,
-            fontSize: 20,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -30,7 +30,7 @@ class LogoutDialog {
           strings.logOutConfirmMessage,
           style: TextStyle(
             color: isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555),
-            fontSize: 16,
+            fontSize: 18,
             height: 1.4,
           ),
         ),
@@ -44,7 +44,7 @@ class LogoutDialog {
                 color: isDark
                     ? const Color(0xFFAAAAAA)
                     : const Color(0xFF777777),
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -73,7 +73,7 @@ class LogoutDialog {
             },
             child: Text(
               strings.logOut,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
           ),
         ],

@@ -112,7 +112,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
                     : null,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppColors.white : AppColors.black,
                 ),

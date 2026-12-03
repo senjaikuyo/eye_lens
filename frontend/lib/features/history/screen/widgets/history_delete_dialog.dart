@@ -25,7 +25,7 @@ class HistoryDeleteDialog {
           strings.deleteConfirmMessage,
           style: TextStyle(
             color: isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555),
-            fontSize: 14,
+            fontSize: 15,
           ),
         ),
         actions: [
@@ -81,7 +81,7 @@ class HistoryDeleteDialog {
           strings.clearAllConfirmMessage,
           style: TextStyle(
             color: isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555),
-            fontSize: 14,
+            fontSize: 15,
           ),
         ),
         actions: [

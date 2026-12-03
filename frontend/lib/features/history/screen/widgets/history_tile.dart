@@ -54,7 +54,7 @@ class HistoryTile extends StatelessWidget {
                         item.judul,
                         style: TextStyle(
                           color: isDark ? Colors.white : AppColors.black,
-                          fontSize: 17,
+                          fontSize: 19,
                           fontWeight: isHighContrast
                               ? FontWeight.w800
                               : FontWeight.w600,
@@ -67,7 +67,7 @@ class HistoryTile extends StatelessWidget {
                           color: isDark
                               ? const Color(0xFF999999)
                               : const Color(0xFF718096),
-                          fontSize: 14.5,
+                          fontSize: 16,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

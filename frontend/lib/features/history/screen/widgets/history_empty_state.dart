@@ -43,7 +43,7 @@ class HistoryEmptyState extends StatelessWidget {
               strings.noHistoryTitle,
               style: TextStyle(
                 color: isDark ? Colors.white : AppColors.black,
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -55,7 +55,7 @@ class HistoryEmptyState extends StatelessWidget {
                 color: isDark
                     ? const Color(0xFF888888)
                     : const Color(0xFF718096),
-                fontSize: 13.5,
+                fontSize: 15,
                 height: 1.4,
               ),
             ),

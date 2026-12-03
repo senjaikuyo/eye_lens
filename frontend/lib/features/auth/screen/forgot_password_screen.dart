@@ -338,7 +338,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: isDark ? Colors.white : AppColors.black,
-                fontSize: 20,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -350,7 +350,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 color: isDark
                     ? const Color(0xFFCCCCCC)
                     : const Color(0xFF555555),
-                fontSize: 16,
+                fontSize: 18,
                 height: 1.4,
               ),
             ),

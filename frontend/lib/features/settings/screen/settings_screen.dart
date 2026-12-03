@@ -99,7 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       strings.settings,
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 26,
+                        fontSize: 29,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
                       ),

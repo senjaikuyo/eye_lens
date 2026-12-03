@@ -138,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const Text(
                 'Masukkan alamat IP/domain backend Laravel (contoh: http://192.168.1.10:8000/api)',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: 14),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -263,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         strings.forgotPasswordQuestion,
                         style: const TextStyle(
                           color: AppColors.linkBlue,
-                          fontSize: 15,
+                          fontSize: 17,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -278,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         strings.haventRegistered,
                         style: const TextStyle(
                           color: AppColors.linkBlue,
-                          fontSize: 15,
+                          fontSize: 17,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -322,7 +322,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: isDark
                                       ? Colors.white
                                       : AppColors.black,
-                                  fontSize: 16,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),

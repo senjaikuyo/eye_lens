@@ -56,7 +56,7 @@ class _FaqScreenState extends State<FaqScreen> {
                     strings.faq,
                     style: TextStyle(
                       color: isDark ? Colors.white : AppColors.black,
-                      fontSize: 26,
+                      fontSize: 29,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
@@ -106,7 +106,7 @@ class _FaqScreenState extends State<FaqScreen> {
                         item['q'] ?? '',
                         style: TextStyle(
                           color: isDark ? Colors.white : AppColors.black,
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -125,7 +125,7 @@ class _FaqScreenState extends State<FaqScreen> {
                                 color: isDark
                                     ? const Color(0xFFB0B0C3)
                                     : const Color(0xFF555555),
-                                fontSize: 16,
+                                fontSize: 18,
                                 height: 1.45,
                               ),
                             ),

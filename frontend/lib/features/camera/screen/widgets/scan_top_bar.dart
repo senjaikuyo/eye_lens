@@ -106,7 +106,7 @@ class ScanTopBar extends StatelessWidget {
                           strings.settings,
                           style: TextStyle(
                             color: isDark ? Colors.white : AppColors.black,
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -118,7 +118,7 @@ class ScanTopBar extends StatelessWidget {
                           strings.feedback,
                           style: TextStyle(
                             color: isDark ? Colors.white : AppColors.black,
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -130,7 +130,7 @@ class ScanTopBar extends StatelessWidget {
                           strings.faq,
                           style: TextStyle(
                             color: isDark ? Colors.white : AppColors.black,
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

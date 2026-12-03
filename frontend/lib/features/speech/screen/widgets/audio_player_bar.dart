@@ -86,7 +86,7 @@ class AudioPlayerBar extends StatelessWidget {
                   currentLabel,
                   style: TextStyle(
                     color: timeTextColor,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -123,7 +123,7 @@ class AudioPlayerBar extends StatelessWidget {
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: timeTextColor,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -275,7 +275,7 @@ class AudioPlayerBar extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.black,
                       fontWeight: FontWeight.w700,
-                      fontSize: 18,
+                      fontSize: 20,
                     ),
                   ),
                 ),

@@ -55,7 +55,7 @@ class AppearanceBottomSheet {
                             color: currentIsDark
                                 ? Colors.white
                                 : AppColors.black,
-                            fontSize: 20,
+                            fontSize: 22,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

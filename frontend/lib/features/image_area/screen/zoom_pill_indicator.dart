@@ -36,7 +36,7 @@ class ZoomPillIndicator extends StatelessWidget {
             '${currentZoom.toStringAsFixed(1)}x',
             style: const TextStyle(
               color: Color(0xFFFACC15),
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.2,
             ),

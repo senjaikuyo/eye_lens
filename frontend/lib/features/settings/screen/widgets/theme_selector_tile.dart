@@ -40,7 +40,7 @@ class ThemeSelectorTile extends StatelessWidget {
                   strings.theme,
                   style: TextStyle(
                     color: isDark ? Colors.white : AppColors.black,
-                    fontSize: 17,
+                    fontSize: 19,
                     fontWeight: isHighContrast
                         ? FontWeight.w800
                         : FontWeight.w600,
@@ -109,7 +109,7 @@ class ThemeSelectorTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: isDark ? Colors.white : Colors.black,
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

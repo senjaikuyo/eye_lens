@@ -42,7 +42,7 @@ class SpeechModeToggleButton extends StatelessWidget {
                     'T',
                     style: TextStyle(
                       color: Colors.black,
-                      fontSize: 26,
+                      fontSize: 29,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

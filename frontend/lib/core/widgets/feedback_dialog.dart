@@ -81,7 +81,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
         SnackBar(
           content: Text(
             widget.strings.feedbackSent,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: 18),
           ),
           backgroundColor: AppColors.black,
           duration: const Duration(seconds: 2),
@@ -142,7 +142,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: isDark ? Colors.white : AppColors.black,
-              fontSize: 22,
+              fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -152,7 +152,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: isDark ? const Color(0xFFAAAAAA) : const Color(0xFF666666),
-              fontSize: 14,
+              fontSize: 15,
             ),
           ),
         ],
@@ -172,7 +172,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                 cursorColor: isDark ? Colors.white : Colors.black,
                 style: TextStyle(
                   color: isDark ? Colors.white : AppColors.black,
-                  fontSize: 16,
+                  fontSize: 18,
                 ),
                 decoration: InputDecoration(
                   hintText: strings.feedbackHint,
@@ -180,7 +180,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                     color: isDark
                         ? const Color(0xFF777777)
                         : const Color(0xFFAAAAAA),
-                    fontSize: 16,
+                    fontSize: 18,
                   ),
                   counterText: '',
                   contentPadding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
@@ -213,7 +213,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       color: isDark
                           ? const Color(0xFF777777)
                           : const Color(0xFF999999),
-                      fontSize: 12,
+                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -226,7 +226,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               _errorMessage!,
               style: const TextStyle(
                 color: Color(0xFFD8224E),
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -251,7 +251,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
           onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           child: Text(
             strings.cancel,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
         ),
         ElevatedButton(
@@ -275,7 +275,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               : Text(
                   strings.send,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

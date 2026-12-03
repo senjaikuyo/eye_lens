@@ -63,7 +63,7 @@ class ScanBottomBar extends StatelessWidget {
                         galleryText,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

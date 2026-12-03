@@ -38,7 +38,7 @@ class LanguageBottomSheet {
                         strings.speechLanguage,
                         style: TextStyle(
                           color: isDark ? Colors.white : AppColors.black,
-                          fontSize: 20,
+                          fontSize: 22,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -141,7 +141,7 @@ class LanguageBottomSheet {
                   title,
                   style: TextStyle(
                     color: isDark ? Colors.white : AppColors.black,
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),

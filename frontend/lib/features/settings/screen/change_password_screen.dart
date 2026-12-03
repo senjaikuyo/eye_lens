@@ -164,7 +164,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: isDark ? Colors.white : AppColors.black,
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -238,7 +238,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     strings.changePassword,
                     style: TextStyle(
                       color: isDark ? Colors.white : AppColors.black,
-                      fontSize: 24,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
@@ -364,7 +364,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                               strings.update,
                               style: TextStyle(
                                 color: isDark ? Colors.white : AppColors.black,
-                                fontSize: 20,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

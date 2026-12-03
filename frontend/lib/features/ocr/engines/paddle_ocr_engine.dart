@@ -5,11 +5,13 @@ import 'package:mobile_ocr/mobile_ocr_plugin.dart';
 import 'package:mobile_ocr/models/text_block.dart';
 
 import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
+import 'package:eye_lens/features/ocr/services/ocr_model_bootstrap.dart';
 
 /// Mesin OCR open-source berbasis PaddleOCR PP-OCRv5.
 ///
 /// Berjalan sepenuhnya di perangkat melalui ONNX Runtime, tanpa jaringan saat
-/// inferensi. Model diunduh sekali pada pemakaian pertama lalu di-cache.
+/// inferensi. Model PP-OCRv5 ikut dibundel di APK lalu disalin ke cache plugin
+/// saat pertama kali dipakai.
 ///
 /// Detektor mengembalikan satu kotak per baris, tetapi pengenal juga melaporkan
 /// kotak per karakter. Kotak karakter itu dipakai untuk menyusun batas kata
@@ -22,9 +24,11 @@ class PaddleOcrEngine implements OcrEngine {
 
   /// Memastikan model tersedia di cache perangkat.
   ///
-  /// Aman dipanggil berulang; unduhan hanya terjadi bila berkas belum ada.
+  /// Model bawaan disalin lebih dulu agar plugin tidak perlu mengunduh apa pun.
+  /// Aman dipanggil berulang; penyalinan hanya terjadi bila cache belum lengkap.
   Future<void> ensureModels() async {
     if (_modelsReady) return;
+    await OcrModelBootstrap.ensureInstalled();
     await _ocr.prepareModels();
     _modelsReady = true;
   }

@@ -13,6 +13,7 @@ import 'package:eye_lens/core/services/sync_coordinator.dart';
 import 'package:eye_lens/features/history/logic/history_provider.dart';
 import 'package:eye_lens/features/settings/logic/pengaturan_service.dart';
 import 'package:eye_lens/features/settings/logic/settings_provider.dart';
+import 'package:eye_lens/features/ocr/services/ocr_model_bootstrap.dart';
 import 'package:eye_lens/features/ocr/services/ocr_service.dart';
 
 export 'package:eye_lens/app/routes/app_routes.dart' show routeObserver;
@@ -20,6 +21,11 @@ export 'package:eye_lens/app/app.dart' show EyeLensApp;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(
+    OcrModelBootstrap.ensureInstalled().catchError((Object error) {
+      debugPrint('[OcrModelBootstrap] Gagal menyiapkan model: $error');
+    }),
+  );
   unawaited(_runStartupCleanup());
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

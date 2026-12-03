@@ -236,6 +236,24 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
       actionsPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: isDark
+                ? const Color(0xFFAAAAAA)
+                : const Color(0xFF444444),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF555555) : const Color(0xFFCCCCCC),
+            ),
+            shape: const StadiumBorder(),
+            minimumSize: const Size(100, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+          ),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: Text(
+            strings.cancel,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+        ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: isDark ? Colors.white : AppColors.black,
@@ -261,24 +279,6 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-        ),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: isDark
-                ? const Color(0xFFAAAAAA)
-                : const Color(0xFF444444),
-            side: BorderSide(
-              color: isDark ? const Color(0xFF555555) : const Color(0xFFCCCCCC),
-            ),
-            shape: const StadiumBorder(),
-            minimumSize: const Size(100, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-          ),
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-          child: Text(
-            strings.cancel,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
         ),
       ],
     );

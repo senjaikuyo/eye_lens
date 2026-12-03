@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:eye_lens/app/app.dart';
 import 'package:eye_lens/core/services/auth_provider.dart';
@@ -20,6 +24,7 @@ export 'package:eye_lens/app/app.dart' show EyeLensApp;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _configureDesktopDatabase();
   unawaited(_runStartupCleanup());
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -61,6 +66,20 @@ Future<void> main() async {
       child: const EyeLensApp(),
     ),
   );
+}
+
+Future<void> _configureDesktopDatabase() async {
+  // sqflite hanya menyediakan implementasi untuk Android/iOS/macOS. Di
+  // Linux/Windows, gunakan factory FFI agar databaseFactory global terisi.
+  if (!Platform.isLinux && !Platform.isWindows) return;
+
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+
+  final supportDir = await getApplicationSupportDirectory();
+  final databaseDir = Directory(p.join(supportDir.path, 'databases'));
+  await databaseDir.create(recursive: true);
+  await databaseFactoryFfi.setDatabasesPath(databaseDir.path);
 }
 
 Future<void> _runStartupCleanup() async {

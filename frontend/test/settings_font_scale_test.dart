@@ -7,7 +7,11 @@ import 'package:eye_lens/features/settings/logic/settings_provider.dart';
 import 'package:eye_lens/core/services/display_preferences_provider.dart';
 import 'package:eye_lens/features/settings/screen/settings_screen.dart';
 
-Widget createTestSettingsApp({required double textScaleFactor}) {
+Widget createTestSettingsApp({
+  required double textScaleFactor,
+  double width = 400,
+  double height = 800,
+}) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => DisplayPreferencesProvider()),
@@ -18,7 +22,7 @@ Widget createTestSettingsApp({required double textScaleFactor}) {
       home: MediaQuery(
         data: MediaQueryData(
           textScaler: TextScaler.linear(textScaleFactor),
-          size: const Size(400, 800),
+          size: Size(width, height),
         ),
         child: const SettingsScreen(),
       ),
@@ -71,6 +75,27 @@ void main() {
         final updatedSwitch = tester.widget<Switch>(switchFinder);
         expect(updatedSwitch.value, isFalse);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '3. Layar sempit dengan skala 2.0x tidak overflow pada pill tema/bahasa',
+      (tester) async {
+        await tester.pumpWidget(
+          createTestSettingsApp(
+            textScaleFactor: 2.0,
+            width: 320,
+            height: 800,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Terang'), findsOneWidget);
+        expect(find.text('Gelap'), findsOneWidget);
+        expect(find.text('Sistem'), findsOneWidget);
+        expect(find.text('Indonesian'), findsOneWidget);
+        expect(find.text('English'), findsOneWidget);
       },
     );
   });

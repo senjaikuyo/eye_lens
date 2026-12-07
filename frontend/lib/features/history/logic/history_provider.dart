@@ -25,11 +25,6 @@ class HistoryProvider extends ChangeNotifier {
     loadRiwayat();
   }
 
-  void clearError() {
-    _errorMessage = null;
-    notifyListeners();
-  }
-
   Future<void> loadRiwayat() async {
     _isLoading = true;
     _errorMessage = null;

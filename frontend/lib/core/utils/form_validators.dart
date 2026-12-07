@@ -15,9 +15,6 @@ class FormValidators {
     r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
   );
 
-  static bool isValidEmail(String? value) =>
-      _emailPattern.hasMatch((value ?? '').trim());
-
   static String? email(String? value, String message) {
     final email = (value ?? '').trim();
     if (email.isEmpty || !_emailPattern.hasMatch(email)) return message;

@@ -16,77 +16,73 @@ class LanguageBottomSheet {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (bottomSheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Container(
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        return Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(24),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Title & Close Button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Title & Close Button
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        strings.speechLanguage,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : AppColors.black,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      IconButton(
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
-                        ),
-                        onPressed: () => Navigator.of(bottomSheetContext).pop(),
-                        icon: Icon(
-                          Icons.close,
-                          color: isDark ? Colors.white : AppColors.black,
-                          size: 26,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    strings.speechLanguage,
+                    style: TextStyle(
+                      color: isDark ? Colors.white : AppColors.black,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Option 1: Indonesia
-                  _buildLanguageOption(
-                    title: 'Indonesia',
-                    flagAsset: 'assets/images/flag_indonesia.png',
-                    isSelected: selectedLanguage == 'Indonesia',
-                    isDark: isDark,
-                    onTap: () {
-                      onLanguageSelected('Indonesia');
-                      Navigator.of(bottomSheetContext).pop();
-                    },
+                  IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                    icon: Icon(
+                      Icons.close,
+                      color: isDark ? Colors.white : AppColors.black,
+                      size: 26,
+                    ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Option 2: English
-                  _buildLanguageOption(
-                    title: 'English',
-                    flagAsset: 'assets/images/flag_usa.png',
-                    isSelected: selectedLanguage == 'English',
-                    isDark: isDark,
-                    onTap: () {
-                      onLanguageSelected('English');
-                      Navigator.of(bottomSheetContext).pop();
-                    },
-                  ),
-                  const SizedBox(height: 32),
                 ],
               ),
-            );
-          },
+              const SizedBox(height: 24),
+
+              // Option 1: Indonesia
+              _buildLanguageOption(
+                title: 'Indonesia',
+                flagAsset: 'assets/images/flag_indonesia.png',
+                isSelected: selectedLanguage == 'Indonesia',
+                isDark: isDark,
+                onTap: () {
+                  onLanguageSelected('Indonesia');
+                  Navigator.of(bottomSheetContext).pop();
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Option 2: English
+              _buildLanguageOption(
+                title: 'English',
+                flagAsset: 'assets/images/flag_usa.png',
+                isSelected: selectedLanguage == 'English',
+                isDark: isDark,
+                onTap: () {
+                  onLanguageSelected('English');
+                  Navigator.of(bottomSheetContext).pop();
+                },
+              ),
+              const SizedBox(height: 32),
+            ],
+          ),
         );
       },
     );

@@ -882,11 +882,6 @@ class DatabaseHelper extends ChangeNotifier {
     return list.map((map) => HistoryModel.fromMap(map)).toList();
   }
 
-  Future<HistoryModel?> getRiwayatModelById(int id) async {
-    final map = await getRiwayatById(id);
-    return map != null ? HistoryModel.fromMap(map) : null;
-  }
-
   Future<void> close() async {
     final db = _database;
     if (db != null) {

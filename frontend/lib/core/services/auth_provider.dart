@@ -101,14 +101,6 @@ class AuthProvider extends ChangeNotifier {
     _name = user?['name'] as String?;
   }
 
-  /// Kompatibilitas dengan pemanggil lama.
-  void setAuth({required int userId, required String token}) {
-    _userId = userId;
-    _token = token;
-    _loaded = true;
-    notifyListeners();
-  }
-
   Future<void> clear() async {
     _userId = null;
     _token = null;

@@ -206,18 +206,14 @@
                         @forelse ($logs as $log)
 
                             @php
-                                $activity = $log->what ?? $log->aksi ?? '-';
+                                $activity = $log->what ?? '-';
                                 $result = strtoupper($log->result ?? 'UNKNOWN');
 
-                                $eventTime = $log->event_time ?? $log->timestamp;
+                                $eventTime = $log->event_time;
 
-                                $who = $log->who
-                                    ?? $log->aktor
-                                    ?? 'Unknown User';
+                                $who = $log->who ?? 'Unknown User';
 
-                                $objectName = $log->object_name
-                                    ?? $log->objek
-                                    ?? '-';
+                                $objectName = $log->object_name ?? '-';
 
                                 $resultClass = match ($result) {
                                     'SUCCESS' => 'success',

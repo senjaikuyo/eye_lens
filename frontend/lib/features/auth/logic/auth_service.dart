@@ -380,11 +380,6 @@ class AuthService {
     }
   }
 
-  Future<bool> hasStoredSession() async {
-    final session = await getSession();
-    return session != null && session.userId != null;
-  }
-
   /// Validasi token ke `GET /api/me` bila perangkat online.
   ///
   /// Token Sanctum tidak dapat diverifikasi offline. Karena itu:

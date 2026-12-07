@@ -90,7 +90,6 @@
 
                     @php
                         $activity = strtoupper($log->what ?? '');
-                        $result = strtoupper($log->result ?? 'UNKNOWN');
 
                         $icon = match (true) {
                             str_contains($activity, 'LOGIN') => 'log-in',

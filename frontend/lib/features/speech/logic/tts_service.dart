@@ -35,7 +35,6 @@ class TtsService {
   TtsMode get mode => _mode;
   bool get isPlaying => _state == TtsState.playing;
   bool get isPaused => _state == TtsState.paused;
-  bool get isStopped => _state == TtsState.stopped;
 
   String _fullText = '';
   int _charOffset = 0;
@@ -43,7 +42,6 @@ class TtsService {
   double _speedMultiplier = 1.0;
   double get speedMultiplier => _speedMultiplier;
   String _currentLanguage = 'id-ID';
-  String get currentLanguage => _currentLanguage;
 
   /// Whether Android reports at least one installed text-to-speech engine.
   Future<bool> get isAvailable async {
@@ -407,18 +405,6 @@ class TtsService {
     _paragraphChunkIndex = 0;
     _paragraphChunkOffset = 0;
     await _flutterTts.stop();
-  }
-
-  /// Melompat relatif berdasarkan detik (misal: -10.0 atau +10.0 detik).
-  Future<void> seekSeconds(double seconds) async {
-    if (_fullText.isEmpty) return;
-    // Rata-rata pelafalan ~15 karakter per detik disesuaikan kecepatan
-    final deltaChars = (seconds * 15.0 * _speedMultiplier).round();
-    final int maxLen = max(0, _fullText.length - 1);
-    final int targetChar = (_currentCharIndex + deltaChars)
-        .clamp(0, maxLen)
-        .toInt();
-    await seekToCharIndex(targetChar);
   }
 
   /// Melompat ke fraksi progres tertentu.

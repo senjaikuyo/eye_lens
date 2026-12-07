@@ -90,7 +90,7 @@ class SyncController extends Controller
                     ->first();
 
                 if (isset($validated['pengaturan'])) {
-                    [$serverPengaturan] = $this->mergePengaturan(
+                    $serverPengaturan = $this->mergePengaturan(
                         $serverPengaturan,
                         $validated['pengaturan'],
                         $user->id,

@@ -7,8 +7,6 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/css/app.css',
-                'resources/js/app.js',
                 'resources/css/auth/login.css',
                 'resources/css/admin/sidebar.css',
                 'resources/css/admin/dashboard.css',

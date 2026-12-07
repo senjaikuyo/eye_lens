@@ -67,34 +67,6 @@ class FormattedTextResult {
     paragraphs: [],
     allWords: [],
   );
-
-  /// Mencari kata yang mencakup indeks karakter yang diberikan.
-  FormattedWord? findWordAt(int charIndex) {
-    if (charIndex < 0 || allWords.isEmpty) return null;
-    for (final w in allWords) {
-      if (charIndex >= w.startIndex && charIndex < w.endIndex) {
-        return w;
-      }
-    }
-    // Jika berada di antara kata (spasi/jeda), cari kata terdekat sebelum indeks
-    for (int i = allWords.length - 1; i >= 0; i--) {
-      if (allWords[i].startIndex <= charIndex) {
-        return allWords[i];
-      }
-    }
-    return allWords.first;
-  }
-
-  /// Mencari paragraf yang mencakup indeks karakter yang diberikan.
-  FormattedParagraph? findParagraphAt(int charIndex) {
-    if (charIndex < 0 || paragraphs.isEmpty) return null;
-    for (final p in paragraphs) {
-      if (charIndex >= p.startIndex && charIndex <= p.endIndex) {
-        return p;
-      }
-    }
-    return paragraphs.last;
-  }
 }
 
 /// DTO kata OCR murni dengan teks, bounding box, dan opsional confidence.

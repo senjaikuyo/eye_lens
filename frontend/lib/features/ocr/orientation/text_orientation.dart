@@ -20,8 +20,6 @@ enum TextOrientation {
     TextOrientation.rotated270 => 3,
   };
 
-  bool get isHorizontal => this == up || this == upsideDown;
-
   /// Rotasi searah jarum jam yang dibutuhkan untuk mengembalikan teks ke tegak.
   int get correctionDegrees => (4 - quarterTurns) % 4 * 90;
 
@@ -97,9 +95,6 @@ class ImageOrientationAnalysis {
     analyzedLines: 0,
     nullAngleLines: 0,
   );
-
-  double shareOf(TextOrientation orientation) =>
-      weightedShares[orientation] ?? 0;
 
   TextOrientation? secondOrientation() {
     final sorted = weightedShares.entries.toList()

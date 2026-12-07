@@ -23,7 +23,6 @@ Route::post('/forgot-password/reset', [ChangePasswordController::class, 'resetPa
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [UsersController::class, 'logout']);
     Route::get('/me', [UsersController::class, 'getProfile']);
-    Route::get('/profile', [UsersController::class, 'getProfile']);
     Route::put('/change-password', [ChangePasswordController::class, 'changePassword']);
 
     // Route Sinkronisasi

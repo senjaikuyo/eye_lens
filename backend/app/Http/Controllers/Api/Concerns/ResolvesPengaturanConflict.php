@@ -30,9 +30,8 @@ trait ResolvesPengaturanConflict
 
     /**
      * @param  array<string, mixed>  $incoming
-     * @return array{0: Pengaturan, 1: bool}
      */
-    protected function mergePengaturan(?Pengaturan $server, array $incoming, int $userId): array
+    protected function mergePengaturan(?Pengaturan $server, array $incoming, int $userId): Pengaturan
     {
         $rowTime = Carbon::parse($incoming['terakhir_diperbarui'])->utc();
         $incomingTimes = $this->normalizeFieldTimestamps(
@@ -48,7 +47,7 @@ trait ResolvesPengaturanConflict
             $attributes['terakhir_diperbarui'] = $this->maxTime($incomingTimes);
             $attributes['field_timestamps'] = $this->serializeTimestamps($incomingTimes);
 
-            return [Pengaturan::query()->create($attributes), true];
+            return Pengaturan::query()->create($attributes);
         }
 
         $serverRowTime = $server->terakhir_diperbarui
@@ -78,7 +77,7 @@ trait ResolvesPengaturanConflict
             $server->save();
         }
 
-        return [$server, $applied];
+        return $server;
     }
 
     /**

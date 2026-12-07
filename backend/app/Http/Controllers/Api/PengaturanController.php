@@ -38,16 +38,15 @@ class PengaturanController extends Controller
         ]);
 
         $user = $request->user();
-        $applied = false;
 
         try {
-            $pengaturan = DB::transaction(function () use ($request, $validated, $user, &$applied) {
+            $pengaturan = DB::transaction(function () use ($request, $validated, $user) {
                 $server = Pengaturan::query()
                     ->where('user_id', $user->id)
                     ->lockForUpdate()
                     ->first();
 
-                [$pengaturan, $applied] = $this->mergePengaturan(
+                $pengaturan = $this->mergePengaturan(
                     $server,
                     $validated,
                     $user->id,

@@ -22,7 +22,7 @@ class LogActivityController extends Controller
         )->count();
 
         // Query utama
-        $query = AuditLog::with('user');
+        $query = AuditLog::query();
 
         // Pencarian
         if ($request->filled('search')) {

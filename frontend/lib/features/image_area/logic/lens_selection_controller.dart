@@ -18,7 +18,6 @@ class LensSelectionController extends ChangeNotifier {
   bool get isManual => _isManual;
   bool get isInitialized => _isInitialized;
   LensSelectionResult? get cachedResult => _cachedResult;
-  Rect? get lastComputedCropRect => _lastComputedCropRect;
 
   /// Memperbarui posisi bingkai seleksi dalam piksel citra asli.
   void setCropRect(Rect rect, {bool isManual = true}) {

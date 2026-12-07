@@ -116,9 +116,4 @@ class UsersController extends Controller
             'user' => $request->user(),
         ]);
     }
-
-    public function me(Request $request): JsonResponse
-    {
-        return $this->getProfile($request);
-    }
 }

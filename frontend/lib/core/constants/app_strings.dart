@@ -118,8 +118,6 @@ class AppStrings {
       : 'Camera failed to initialize. Please check permissions.';
   String get retry => isIndonesian ? 'Coba Lagi' : 'Retry';
   String get gallery => isIndonesian ? 'Galeri' : 'Gallery';
-  String get galleryPickMsg =>
-      isIndonesian ? 'Pilih gambar dari Galeri' : 'Pick image from Gallery';
   String get noTextFoundAlert => isIndonesian
       ? 'Teks tidak ditemukan. Arahkan kamera ke teks dan coba lagi.'
       : 'No text found. Point the camera at text and try again.';
@@ -162,9 +160,6 @@ class AppStrings {
       ? 'Sesi Anda telah berakhir. Silakan masuk kembali.'
       : 'Your session has ended. Please log in again.';
   String get textSize => isIndonesian ? 'Ukuran Teks' : 'Text Size';
-  String get sizeSmall => isIndonesian ? 'Kecil' : 'Small';
-  String get sizeMedium => isIndonesian ? 'Sedang' : 'Medium';
-  String get sizeLarge => isIndonesian ? 'Besar' : 'Large';
 
   // --- Speech & Text View ---
   String get speechLanguage =>
@@ -245,9 +240,6 @@ class AppStrings {
   String get currentPassword =>
       isIndonesian ? 'Kata Sandi Saat Ini' : 'Current Password';
   String get newPassword => isIndonesian ? 'Kata Sandi Baru' : 'New Password';
-  String get fillAllFields => isIndonesian
-      ? 'Harap isi semua kolom kata sandi'
-      : 'Please fill all password fields';
   String get passwordsDoNotMatch => isIndonesian
       ? 'Kata sandi baru tidak cocok'
       : 'New passwords do not match';
@@ -305,19 +297,4 @@ class AppStrings {
   String get name => isIndonesian ? 'Nama' : 'Name';
   String get nameRequired =>
       isIndonesian ? 'Nama wajib diisi' : 'Name is required';
-
-  // --- Scan Modes (Issue f, e, c, & i) ---
-  String get modeDocument => isIndonesian ? 'Dokumen' : 'Document';
-  String get modeSmallText => isIndonesian ? 'Teliti' : 'Small Text';
-  String get modeScreenText => isIndonesian ? 'Layar' : 'Screen';
-  String get modeHandwriting => isIndonesian ? 'Tulis Tangan' : 'Handwriting';
-  String get modeScreenTip => isIndonesian
-      ? 'Tips: Hindari pantulan silau & arahkan kamera tegak lurus ke layar.'
-      : 'Tip: Avoid glare reflection & point camera straight at the screen.';
-  String get modeSmallTextTip => isIndonesian
-      ? 'Tips: Dekatkan kamera ke teks kecil atau tempatkan di tengah bingkai.'
-      : 'Tip: Bring camera closer to small text or place it in the center frame.';
-  String get modeHandwritingTip => isIndonesian
-      ? 'Tips: Pastikan pencahayaan cukup & tulisan tangan berbaris jelas.'
-      : 'Tip: Ensure sufficient lighting & align handwriting clearly.';
 }

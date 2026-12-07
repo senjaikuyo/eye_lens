@@ -475,53 +475,6 @@ class LensSelectionHelper {
     return Rect.fromLTWH(offsetX, offsetY, renderedWidth, renderedHeight);
   }
 
-  /// Menghitung posisi awal bingkai di tengah dengan lebar 80% lebar gambar.
-  static Rect calculateInitialFrame({
-    required Size viewportSize,
-    required Size originalImageSize,
-  }) {
-    final renderedRect = getRenderedImageRect(
-      viewportSize: viewportSize,
-      originalImageSize: originalImageSize,
-    );
-    if (renderedRect.width <= 0 || renderedRect.height <= 0) {
-      final w = viewportSize.width * 0.8;
-      final h = viewportSize.height * 0.6;
-      return Rect.fromCenter(
-        center: Offset(viewportSize.width / 2, viewportSize.height / 2),
-        width: max(minFrameSize, w),
-        height: max(minFrameSize, h),
-      );
-    }
-
-    final frameWidth = max(minFrameSize, renderedRect.width * 0.80);
-    final frameHeight = max(
-      minFrameSize,
-      min(renderedRect.height * 0.65, renderedRect.height),
-    );
-
-    return Rect.fromCenter(
-      center: renderedRect.center,
-      width: frameWidth,
-      height: frameHeight,
-    );
-  }
-
-  /// Menghitung bingkai untuk tombol "Seluruh gambar" yang menutupi seluruh gambar.
-  static Rect calculateFullImageFrame({
-    required Size viewportSize,
-    required Size originalImageSize,
-  }) {
-    final renderedRect = getRenderedImageRect(
-      viewportSize: viewportSize,
-      originalImageSize: originalImageSize,
-    );
-    if (renderedRect.width <= 0 || renderedRect.height <= 0) {
-      return Rect.fromLTWH(0, 0, viewportSize.width, viewportSize.height);
-    }
-    return renderedRect;
-  }
-
   /// Memilih kata (TextElement / OcrWordData) yang titik tengahnya berada di dalam bingkai potongan.
   /// Baris dikelompokkan kembali untuk TextFormatter tanpa filter noise.
   /// Jika data kata tidak tersedia, digunakan titik tengah baris (OcrLineData).

@@ -7,7 +7,6 @@ class HardwareKeyService {
   VoidCallback? onShutterTriggered;
 
   bool _isListening = false;
-  bool get isListening => _isListening;
 
   void startListening(VoidCallback onTrigger) {
     if (_isListening) return;

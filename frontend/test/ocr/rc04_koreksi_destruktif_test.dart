@@ -1,7 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+
+import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
 import 'package:eye_lens/features/ocr/services/ocr_service.dart';
 
 void main() {
@@ -15,32 +16,21 @@ void main() {
     'terirna clalam welcom',
     'A4 USB3 50kg',
   ]) {
-    test('service preserves ML Kit characters: $text', () async {
+    test('service preserves engine characters: $text', () async {
       const box = Rect.fromLTWH(10, 10, 300, 20);
-      final recognized = RecognizedText(
-        text: text,
+      final page = OcrPage(
         blocks: [
-          TextBlock(
+          OcrBlock(
             text: text,
             boundingBox: box,
-            recognizedLanguages: [],
-            cornerPoints: [],
             lines: [
-              TextLine(
-                text: text,
-                elements: [],
-                boundingBox: box,
-                recognizedLanguages: [],
-                cornerPoints: [],
-                confidence: .9,
-                angle: 0,
-              ),
+              OcrLine(text: text, boundingBox: box, angle: 0, confidence: .9),
             ],
           ),
         ],
       );
       final result = await OcrService.buildOcrResult(
-        recognizedText: recognized,
+        recognizedText: page,
         imageSize: const Size(1000, 1000),
       );
       expect(result.fullText, text);

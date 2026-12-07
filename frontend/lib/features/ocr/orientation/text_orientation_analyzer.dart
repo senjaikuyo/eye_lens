@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:eye_lens/features/ocr/orientation/text_orientation.dart';
 import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 
-/// Mengestimasi orientasi dari bukti geometri dan sudut ML Kit.
+/// Mengestimasi orientasi dari bukti geometri dan sudut baris.
 ///
-/// Sudut ML Kit bukan satu-satunya penentu: arah baseline dari pusat kata,
+/// Sudut baris bukan satu-satunya penentu: arah baseline dari pusat kata,
 /// rasio bounding box baris, dan rasio bounding box kata ikut memberi suara.
 class TextOrientationAnalyzer {
   const TextOrientationAnalyzer._();
@@ -51,7 +51,7 @@ class TextOrientationAnalyzer {
         _ => 1.0 - (angle.abs() - 90) / 90,
       };
       votes[q] = votes[q]! + _angleWeight * strength.clamp(0.2, 1.0);
-      evidence.add('mlKitAngle');
+      evidence.add('lineAngle');
     }
 
     double? skew;

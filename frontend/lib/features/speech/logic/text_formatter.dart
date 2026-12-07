@@ -45,7 +45,7 @@ class TextFormatter {
 
   /// Fungsi murni utama: memformat dokumen OCR menjadi daftar paragraf dan kata berindeks.
   static FormattedTextResult format(OcrDocumentData data) {
-    // Karakter dari ML Kit tidak dikoreksi memakai kamus.
+    // Karakter dari mesin OCR tidak dikoreksi memakai kamus.
     if (data.blocks.isEmpty) {
       return formatRawText(data.rawText);
     }
@@ -64,7 +64,7 @@ class TextFormatter {
       return formatRawText(data.rawText);
     }
 
-    // 3. Pertahankan blok ML Kit sebagai unit baca. Resolver mengurutkan
+    // 3. Pertahankan blok sumber sebagai unit baca. Resolver mengurutkan
     // kolom dan blok, tetapi tidak pernah mencampurkan baris lintas blok.
     final orderedBlocks = OrientationAwareReadingOrder.resolve(data.blocks);
 

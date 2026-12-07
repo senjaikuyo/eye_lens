@@ -9,6 +9,88 @@ import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 class OrientationTransform {
   const OrientationTransform._();
 
+  /// Menskalakan hasil OCR yang dibaca pada citra diperkecil agar koordinatnya
+  /// kembali berada pada ruang citra asli.
+  ///
+  /// Waktu, urutan baca, dan teks tidak diubah; hanya geometri yang diskalakan.
+  /// Bila skala 1, hasil dikembalikan apa adanya.
+  static OcrResult scaleResultToOriginal(
+    OcrResult result,
+    Size original,
+    Size recognized,
+  ) {
+    if (recognized.width <= 0 || recognized.height <= 0) return result;
+    final scaleX = original.width / recognized.width;
+    final scaleY = original.height / recognized.height;
+    if ((scaleX - 1).abs() < 0.001 && (scaleY - 1).abs() < 0.001) {
+      return result;
+    }
+
+    Rect box(Rect value) => Rect.fromLTRB(
+      value.left * scaleX,
+      value.top * scaleY,
+      value.right * scaleX,
+      value.bottom * scaleY,
+    );
+
+    OcrLineData line(OcrLineData value) => OcrLineData(
+      text: value.text,
+      boundingBox: box(value.boundingBox),
+      confidence: value.confidence,
+      angle: value.angle,
+      orientation: value.orientation,
+      blockIndex: value.blockIndex,
+      elements: value.elements
+          .map(
+            (word) => OcrWordData(
+              text: word.text,
+              boundingBox: box(word.boundingBox),
+              confidence: word.confidence,
+            ),
+          )
+          .toList(),
+    );
+
+    final sourceDoc = result.documentData;
+    OcrDocumentData? scaledDoc;
+    if (sourceDoc != null) {
+      scaledDoc = OcrDocumentData(
+        blocks: sourceDoc.blocks
+            .map(
+              (b) => OcrBlockData(
+                text: b.text,
+                boundingBox: box(b.boundingBox),
+                lines: b.lines.map(line).toList(),
+              ),
+            )
+            .toList(),
+        rawText: sourceDoc.rawText,
+        allRawLines: sourceDoc.allRawLines.map(line).toList(),
+      );
+    }
+
+    return OcrResult(
+      fullText: result.fullText,
+      elements: result.elements
+          .map(
+            (e) => OcrElement(
+              id: e.id,
+              text: e.text,
+              boundingBox: box(e.boundingBox),
+            ),
+          )
+          .toList(),
+      imageSize: original,
+      documentData: scaledDoc,
+      formattedResult: result.formattedResult,
+      rawLinesCount: result.rawLinesCount,
+      rawLines: result.rawLines.map(line).toList(),
+      appliedOrientationRotation: result.appliedOrientationRotation,
+      diagnosticJson: result.diagnosticJson,
+      failureType: result.failureType,
+    );
+  }
+
   /// Kebalikan dari rotasi searah jarum jam [degrees] pada citra asli.
   static Rect inverseBox(Rect box, Size original, int degrees) {
     switch (degrees) {

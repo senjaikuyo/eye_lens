@@ -82,7 +82,7 @@ void main() {
       expect(collector.isActive, isFalse);
       expect(
         collector.finalize(
-          imageSentToMlKit: const Size(100, 100),
+          imageSentToEngine: const Size(100, 100),
           passes: const [],
           rejectedLines: const [],
           rawText: '',
@@ -108,7 +108,7 @@ void main() {
       );
 
       final report = collector.finalize(
-        imageSentToMlKit: const Size(1080, 1920),
+        imageSentToEngine: const Size(1080, 1920),
         passes: [
           const OcrPassRecord(
             name: 'pass1_original',
@@ -159,7 +159,7 @@ void main() {
         exifOrientation: null,
         exifPresent: false,
         deviceOrientation: 'portraitUp',
-        imageSentToMlKit: const Size(1080, 1920),
+        imageSentToEngine: const Size(1080, 1920),
         passes: const [],
         rejectedLines: const [
           {'text': 'rahasia ditolak', 'explanation': 'mengandung rahasia'},

@@ -4,9 +4,67 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
-/// Quarter-turn image rotation for OCR recovery and display.
+/// Penyiapan citra sebelum masuk mesin OCR.
 class OcrPreprocessor {
   const OcrPreprocessor._();
+
+  /// Sisi terpanjang maksimum citra yang dikirim ke mesin OCR.
+  ///
+  /// Detektor PP-OCR menormalkan input ke bawah 960 px, sedangkan ML Kit lama
+  /// juga tidak butuh lebih. Citra 12 MP hanya membebani memori dan waktu
+  /// tanpa menambah akurasi, jadi diperkecil lebih dulu di sisi aplikasi.
+  static const int maxOcrDimension = 1600;
+
+  /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension].
+  ///
+  /// Mengembalikan [bytes] apa adanya bila sudah cukup kecil, sehingga citra
+  /// normal tidak dikodekan ulang. Hasil dikembalikan sebagai JPEG kualitas
+  /// tinggi agar teks tetap tajam.
+  static Future<Uint8List> downscaleForOcr(Uint8List bytes) async {
+    final ui.Image decoded;
+    try {
+      decoded = await decodeImageFromList(bytes);
+    } catch (_) {
+      return bytes;
+    }
+
+    final longest = math.max(decoded.width, decoded.height);
+    if (longest <= maxOcrDimension) {
+      decoded.dispose();
+      return bytes;
+    }
+
+    ui.Picture? picture;
+    ui.Image? resized;
+    try {
+      final scale = maxOcrDimension / longest;
+      final targetWidth = math.max(1, (decoded.width * scale).round());
+      final targetHeight = math.max(1, (decoded.height * scale).round());
+
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      canvas.drawImageRect(
+        decoded,
+        Rect.fromLTWH(
+          0,
+          0,
+          decoded.width.toDouble(),
+          decoded.height.toDouble(),
+        ),
+        Rect.fromLTWH(0, 0, targetWidth.toDouble(), targetHeight.toDouble()),
+        ui.Paint()..filterQuality = ui.FilterQuality.high,
+      );
+      picture = recorder.endRecording();
+      resized = await picture.toImage(targetWidth, targetHeight);
+
+      final data = await resized.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) return bytes;
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    } finally {
+      resized?.dispose();
+      picture?.dispose();
+    }
+  }
 
   static Future<Uint8List> rotate(Uint8List bytes, int degrees) async {
     if (![90, 180, 270].contains(degrees)) {

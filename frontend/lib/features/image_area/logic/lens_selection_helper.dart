@@ -547,7 +547,7 @@ class LensSelectionHelper {
         }).toList();
 
         if (selectedWords.isNotEmpty) {
-          // Preserve ML Kit word order; screen-left is not reading-first
+          // Preserve engine word order; screen-left is not reading-first
           // when the recognized image has been rotated.
           // Hitung gabungan bounding box baris baru
           double minL = selectedWords.first.boundingBox.left;

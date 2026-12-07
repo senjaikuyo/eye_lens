@@ -118,7 +118,7 @@ class OcrLineData {
   final Rect boundingBox;
   final double? confidence;
 
-  /// ML Kit angle in the coordinate space of the submitted image; iOS null.
+  /// Sudut baris pada ruang citra yang diserahkan; null bila mesin tidak memberi.
   final double? angle;
 
   /// Orientasi baris hasil analisis geometri + sudut. Null sebelum dianalisis.

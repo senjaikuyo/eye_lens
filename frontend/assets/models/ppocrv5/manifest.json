@@ -1,0 +1,26 @@
+{
+  "version": "pp-ocrv5-202410",
+  "source": "https://models.ente.io/PP-OCRv5/",
+  "files": [
+    {
+      "name": "det.onnx",
+      "size": 4748769,
+      "sha256": "d7fe3ea74652890722c0f4d02458b7261d9f5ae6c92904d05707c9eb155c7924"
+    },
+    {
+      "name": "rec.onnx",
+      "size": 16517247,
+      "sha256": "bf66820f48fa99f779974c4df78e5274a9d8e0458c4137e8c5357e40e2c3faf2"
+    },
+    {
+      "name": "cls.onnx",
+      "size": 582663,
+      "sha256": "f4bb53707100c5f3d59ba834eb05bb400369f20aed35d4b26807b1bfadd2a70e"
+    },
+    {
+      "name": "ppocrv5_dict.txt",
+      "size": 74012,
+      "sha256": "d1979e9f794c464c0d2e0b70a7fe14dd978e9dc644c0e71f14158cdf8342af1b"
+    }
+  ]
+}

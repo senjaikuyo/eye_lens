@@ -51,6 +51,8 @@ frontend/windows/flutter/ephemeral/
 frontend/ios/Flutter/ephemeral/
 frontend/macos/Flutter/ephemeral/
 frontend/.widget_preview/
+frontend/build_log.txt
+frontend/tool_serve_web.sh
 **/doc/api/
 **/ios/Flutter/.last_build_id
 app.*.symbols
@@ -82,3 +84,6 @@ eyelens.tar
 
 # QA artifacts (local only)
 qa-report/
+
+# Local AI agent state
+.mlai/

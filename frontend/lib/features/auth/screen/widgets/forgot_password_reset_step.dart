@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/core/utils/password_validator.dart';
+import 'package:eye_lens/core/utils/form_validators.dart';
 import 'package:eye_lens/core/widgets/custom_auth_field.dart';
 import 'package:eye_lens/core/widgets/eyelash_icon.dart';
+import 'package:eye_lens/core/widgets/password_strength_bar.dart';
 import 'package:eye_lens/features/auth/screen/widgets/forgot_password_header_widgets.dart';
 
 class ForgotPasswordResetStep extends StatelessWidget {
@@ -44,17 +45,6 @@ class ForgotPasswordResetStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final passwordText = passwordController.text;
-    final strength = PasswordValidator.calculateStrength(passwordText);
-    String strengthLabel = strings.passwordStrengthWeak;
-    Color strengthColor = Colors.red;
-
-    if (strength > 0.6) {
-      strengthLabel = strings.passwordStrengthStrong;
-      strengthColor = Colors.green;
-    } else if (strength > 0.3) {
-      strengthLabel = strings.passwordStrengthMedium;
-      strengthColor = Colors.orange;
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,6 +71,12 @@ class ForgotPasswordResetStep extends StatelessWidget {
           label: strings.newPassword,
           controller: passwordController,
           obscureText: obscurePassword,
+          textInputAction: TextInputAction.next,
+          validator: (value) => FormValidators.passwordComplex(
+            value,
+            emptyMessage: strings.passwordRequired,
+            complexityMessage: strings.passwordComplexityRequirements,
+          ),
           errorText: passwordError,
           onChanged: (_) => onPasswordChanged(),
           suffixIcon: EyelashIcon(
@@ -90,31 +86,10 @@ class ForgotPasswordResetStep extends StatelessWidget {
         ),
         if (passwordText.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: strength,
-                    color: strengthColor,
-                    backgroundColor: isDark
-                        ? const Color(0xFF333333)
-                        : const Color(0xFFE5E7EB),
-                    minHeight: 6,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                '${strings.passwordStrengthLabel}: $strengthLabel',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: strengthColor,
-                ),
-              ),
-            ],
+          PasswordStrengthBar(
+            password: passwordText,
+            strings: strings,
+            isDark: isDark,
           ),
         ],
         const SizedBox(height: 18),
@@ -122,6 +97,14 @@ class ForgotPasswordResetStep extends StatelessWidget {
           label: strings.confirmNewPassword,
           controller: confirmPasswordController,
           obscureText: obscureConfirmPassword,
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => onSubmit(),
+          validator: (value) => FormValidators.matches(
+            passwordController,
+            value,
+            emptyMessage: strings.passwordRequired,
+            mismatchMessage: strings.passwordsDoNotMatch,
+          ),
           errorText: confirmPasswordError,
           onChanged: (_) => onConfirmPasswordChanged(),
           suffixIcon: EyelashIcon(

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
 import 'package:eye_lens/core/utils/error_message.dart';
-import 'package:eye_lens/core/utils/password_validator.dart';
 import 'package:eye_lens/features/auth/logic/auth_service.dart';
 import 'package:eye_lens/features/auth/screen/login_screen.dart';
 import 'package:eye_lens/features/auth/screen/widgets/forgot_password_email_step.dart';
@@ -24,6 +23,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final AuthService _authService;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   int _currentStep = 1;
   bool _isLoading = false;
@@ -92,26 +92,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String get _email => _emailController.text.trim().toLowerCase();
 
   // --- Step 1: Kirim Kode ---
-  Future<void> _handleSendCode(AppStrings strings) async {
+  Future<void> _handleSendCode() async {
     if (_isLoading) return;
 
-    final email = _email;
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-
-    if (email.isEmpty || !emailRegex.hasMatch(email)) {
-      setState(() {
-        _emailError = strings.emailInvalid;
-      });
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     setState(() {
-      _emailError = null;
       _isLoading = true;
     });
 
     try {
-      await _authService.requestPasswordReset(email);
+      await _authService.requestPasswordReset(_email);
       if (!mounted) return;
       _startResendTimer();
       setState(() {
@@ -123,10 +114,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(readableError(e)),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(readableError(e)), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -165,10 +153,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(readableError(e)),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(readableError(e)), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -225,44 +210,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // --- Step 3: Simpan Password Baru ---
   Future<void> _handleResetPassword(AppStrings strings) async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_isLoading || _resetToken == null) return;
+
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
-
-    bool isValid = true;
-
-    if (password.isEmpty) {
-      setState(() {
-        _passwordError = strings.passwordRequired;
-      });
-      isValid = false;
-    } else if (!PasswordValidator.isComplex(password)) {
-      setState(() {
-        _passwordError = strings.passwordComplexityRequirements;
-      });
-      isValid = false;
-    } else {
-      setState(() {
-        _passwordError = null;
-      });
-    }
-
-    if (confirmPassword.isEmpty) {
-      setState(() {
-        _confirmPasswordError = strings.passwordRequired;
-      });
-      isValid = false;
-    } else if (confirmPassword != password) {
-      setState(() {
-        _confirmPasswordError = strings.passwordsDoNotMatch;
-      });
-      isValid = false;
-    } else {
-      setState(() {
-        _confirmPasswordError = null;
-      });
-    }
-
-    if (!isValid || _isLoading || _resetToken == null) return;
 
     setState(() {
       _isLoading = true;
@@ -294,10 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(readableError(e)),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(readableError(e)), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -383,6 +332,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final strings = AppStrings.of(context);
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       backgroundColor: isDark ? AppColors.black : AppColors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -394,96 +344,99 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 12),
-              ForgotPasswordStepIndicator(
-                currentStep: _currentStep,
-                isDark: isDark,
-              ),
-              const SizedBox(height: 36),
-              if (_currentStep == 1)
-                ForgotPasswordEmailStep(
-                  strings: strings,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 12),
+                ForgotPasswordStepIndicator(
+                  currentStep: _currentStep,
                   isDark: isDark,
-                  isLoading: _isLoading,
-                  emailController: _emailController,
-                  emailError: _emailError,
-                  onEmailChanged: () {
-                    if (_emailError != null) {
-                      setState(() {
-                        _emailError = null;
-                      });
-                    }
-                  },
-                  onSubmit: () => _handleSendCode(strings),
                 ),
-              if (_currentStep == 2)
-                ForgotPasswordOtpStep(
-                  strings: strings,
-                  isDark: isDark,
-                  isLoading: _isLoading,
-                  email: _email,
-                  otpGeneration: _otpGeneration,
-                  otpError: _otpError,
-                  resendCountdown: _resendCountdown,
-                  onOtpChanged: (code) {
-                    setState(() {
-                      _otpCode = code;
-                      if (_otpError != null) _otpError = null;
-                    });
-                  },
-                  onVerify: () => _handleVerifyCode(strings),
-                  onChangeEmail: () {
-                    _resendTimer?.cancel();
-                    setState(() {
-                      _currentStep = 1;
-                      _resendCountdown = 0;
-                      _otpCode = '';
-                      _otpError = null;
-                      _otpGeneration++;
-                    });
-                  },
-                  onResend: () => _handleResendCode(strings),
-                ),
-              if (_currentStep == 3)
-                ForgotPasswordResetStep(
-                  strings: strings,
-                  isDark: isDark,
-                  isLoading: _isLoading,
-                  passwordController: _passwordController,
-                  confirmPasswordController: _confirmPasswordController,
-                  obscurePassword: _obscurePassword,
-                  obscureConfirmPassword: _obscureConfirmPassword,
-                  passwordError: _passwordError,
-                  confirmPasswordError: _confirmPasswordError,
-                  onPasswordChanged: () {
-                    setState(() {
-                      if (_passwordError != null) _passwordError = null;
-                    });
-                  },
-                  onConfirmPasswordChanged: () {
-                    setState(() {
-                      if (_confirmPasswordError != null) {
-                        _confirmPasswordError = null;
+                const SizedBox(height: 36),
+                if (_currentStep == 1)
+                  ForgotPasswordEmailStep(
+                    strings: strings,
+                    isDark: isDark,
+                    isLoading: _isLoading,
+                    emailController: _emailController,
+                    emailError: _emailError,
+                    onEmailChanged: () {
+                      if (_emailError != null) {
+                        setState(() {
+                          _emailError = null;
+                        });
                       }
-                    });
-                  },
-                  onToggleObscurePassword: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
-                  onToggleObscureConfirmPassword: () {
-                    setState(() {
-                      _obscureConfirmPassword = !_obscureConfirmPassword;
-                    });
-                  },
-                  onSubmit: () => _handleResetPassword(strings),
-                ),
-              const SizedBox(height: 40),
-            ],
+                    },
+                    onSubmit: _handleSendCode,
+                  ),
+                if (_currentStep == 2)
+                  ForgotPasswordOtpStep(
+                    strings: strings,
+                    isDark: isDark,
+                    isLoading: _isLoading,
+                    email: _email,
+                    otpGeneration: _otpGeneration,
+                    otpError: _otpError,
+                    resendCountdown: _resendCountdown,
+                    onOtpChanged: (code) {
+                      setState(() {
+                        _otpCode = code;
+                        if (_otpError != null) _otpError = null;
+                      });
+                    },
+                    onVerify: () => _handleVerifyCode(strings),
+                    onChangeEmail: () {
+                      _resendTimer?.cancel();
+                      setState(() {
+                        _currentStep = 1;
+                        _resendCountdown = 0;
+                        _otpCode = '';
+                        _otpError = null;
+                        _otpGeneration++;
+                      });
+                    },
+                    onResend: () => _handleResendCode(strings),
+                  ),
+                if (_currentStep == 3)
+                  ForgotPasswordResetStep(
+                    strings: strings,
+                    isDark: isDark,
+                    isLoading: _isLoading,
+                    passwordController: _passwordController,
+                    confirmPasswordController: _confirmPasswordController,
+                    obscurePassword: _obscurePassword,
+                    obscureConfirmPassword: _obscureConfirmPassword,
+                    passwordError: _passwordError,
+                    confirmPasswordError: _confirmPasswordError,
+                    onPasswordChanged: () {
+                      setState(() {
+                        if (_passwordError != null) _passwordError = null;
+                      });
+                    },
+                    onConfirmPasswordChanged: () {
+                      setState(() {
+                        if (_confirmPasswordError != null) {
+                          _confirmPasswordError = null;
+                        }
+                      });
+                    },
+                    onToggleObscurePassword: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                    onToggleObscureConfirmPassword: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                    onSubmit: () => _handleResetPassword(strings),
+                  ),
+                const SizedBox(height: 40),
+              ],
+            ),
           ),
         ),
       ),

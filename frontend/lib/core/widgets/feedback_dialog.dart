@@ -158,80 +158,82 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
         ],
       ),
       contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              TextField(
-                controller: _textController,
-                maxLines: 4,
-                maxLength: 5000,
-                enabled: !_isSubmitting,
-                cursorColor: isDark ? Colors.white : Colors.black,
-                style: TextStyle(
-                  color: isDark ? Colors.white : AppColors.black,
-                  fontSize: 18,
-                ),
-                decoration: InputDecoration(
-                  hintText: strings.feedbackHint,
-                  hintStyle: TextStyle(
-                    color: isDark
-                        ? const Color(0xFF777777)
-                        : const Color(0xFFAAAAAA),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                TextField(
+                  controller: _textController,
+                  maxLines: 4,
+                  maxLength: 5000,
+                  enabled: !_isSubmitting,
+                  cursorColor: isDark ? Colors.white : Colors.black,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.black,
                     fontSize: 18,
                   ),
-                  counterText: '',
-                  contentPadding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
+                  decoration: InputDecoration(
+                    hintText: strings.feedbackHint,
+                    hintStyle: TextStyle(
                       color: isDark
-                          ? const Color(0xFF555555)
-                          : const Color(0xFFCCCCCC),
+                          ? const Color(0xFF777777)
+                          : const Color(0xFFAAAAAA),
+                      fontSize: 18,
                     ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: isDark
-                          ? const Color(0xFF555555)
-                          : const Color(0xFFCCCCCC),
+                    counterText: '',
+                    contentPadding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDark
+                            ? const Color(0xFF555555)
+                            : const Color(0xFFCCCCCC),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDark
+                            ? const Color(0xFF555555)
+                            : const Color(0xFFCCCCCC),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 14,
-                bottom: 12,
-                child: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _textController,
-                  builder: (context, value, _) => Text(
-                    '${value.text.length}/5000',
-                    style: TextStyle(
-                      color: isDark
-                          ? const Color(0xFF777777)
-                          : const Color(0xFF999999),
-                      fontSize: 13,
+                Positioned(
+                  right: 14,
+                  bottom: 12,
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _textController,
+                    builder: (context, value, _) => Text(
+                      '${value.text.length}/5000',
+                      style: TextStyle(
+                        color: isDark
+                            ? const Color(0xFF777777)
+                            : const Color(0xFF999999),
+                        fontSize: 13,
+                      ),
                     ),
                   ),
+                ),
+              ],
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage!,
+                style: const TextStyle(
+                  color: Color(0xFFD8224E),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
-          ),
-          if (_errorMessage != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _errorMessage!,
-              style: const TextStyle(
-                color: Color(0xFFD8224E),
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ],
-        ],
+        ),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       actionsAlignment: MainAxisAlignment.center,

@@ -117,6 +117,14 @@ class _SpeechScreenState extends State<SpeechScreen>
       selectionResult: result,
     );
 
+    final previousText = _currentFramedText;
+    final alreadyActiveOnSameText =
+        trigger == FrameChangeTrigger.initialLoad &&
+        result.hasText &&
+        previousText.trim().isNotEmpty &&
+        result.text.trim() == previousText.trim() &&
+        (_player.isPlayingNotifier.value || _player.isPreparingNotifier.value);
+
     setState(() {
       _hasTextInFrame = result.hasText;
       if (result.hasText) {
@@ -135,16 +143,18 @@ class _SpeechScreenState extends State<SpeechScreen>
       _player.cancelAndReset().ignore();
       _triggerNoTextAlert(title: alertTitle, message: alertMessage);
     } else if (result.hasText) {
-      _player
-          .loadDocument(
-            text: _activeText,
-            formattedResult: _currentFramedFormattedResult,
-            languageMode: _toTtsLanguageMode(_selectedLanguage),
-            uiLanguageCode: _currentUiLanguageCode(),
-            autoPlay: decision == AutoPlayDecision.speak,
-            prewarm: true,
-          )
-          .ignore();
+      if (!alreadyActiveOnSameText) {
+        _player
+            .loadDocument(
+              text: _activeText,
+              formattedResult: _currentFramedFormattedResult,
+              languageMode: _toTtsLanguageMode(_selectedLanguage),
+              uiLanguageCode: _currentUiLanguageCode(),
+              autoPlay: decision == AutoPlayDecision.speak,
+              prewarm: true,
+            )
+            .ignore();
+      }
     } else {
       _player.cancelAndReset().ignore();
     }
@@ -427,12 +437,14 @@ class _SpeechScreenState extends State<SpeechScreen>
     try {
       final rotatedBytes = await OcrPreprocessor.rotate(bytes, degrees);
       if (!mounted) return;
+      final rotatedResult = OrientationTransform.rotateResultForDisplay(
+        result,
+        degrees,
+      );
       setState(() {
         _displayImageBytes = rotatedBytes;
-        _displayOcrResult = OrientationTransform.rotateResultForDisplay(
-          result,
-          degrees,
-        );
+        _displayOcrResult = rotatedResult;
+        _lensSelectionController.resetToFullImage(rotatedResult.imageSize);
       });
     } catch (error) {
       debugPrint('[SpeechScreen] Preview rotation failed: $error');

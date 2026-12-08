@@ -85,6 +85,7 @@ class _OcrImageOverlayState extends State<OcrImageOverlay>
   Offset _dragStartGlobal = Offset.zero;
   Rect _dragStartImageRect = Rect.zero;
   bool _isInteractivePanEnabled = true;
+  bool _suppressTransformListener = false;
   FrameChangeTrigger _latestTrigger = FrameChangeTrigger.initialLoad;
 
   @override
@@ -120,7 +121,11 @@ class _OcrImageOverlayState extends State<OcrImageOverlay>
     _initOrRestoreClusters();
   }
 
-  void _initOrRestoreClusters() {
+  bool _canRestoreFromController(LensSelectionController? ctrl) {
+    return ctrl != null && ctrl.matchesImageSize(widget.imageSize);
+  }
+
+  void _initOrRestoreClusters({bool forceResetToFull = false}) {
     List<OcrLineData> linesToUse = widget.rawLines;
     if (linesToUse.isEmpty && widget.elements.isNotEmpty) {
       linesToUse = widget.elements.map((e) {
@@ -142,23 +147,45 @@ class _OcrImageOverlayState extends State<OcrImageOverlay>
     );
 
     final ctrl = widget.controller;
-    if (ctrl != null && ctrl.isInitialized && ctrl.imageCropRect != Rect.zero) {
-      // Pulihkan state yang tersimpan tanpa mengulang deteksi awal
-      _imageCropRectNotifier.value = ctrl.imageCropRect;
+    if (!forceResetToFull && _canRestoreFromController(ctrl)) {
+      // Pulihkan state yang tersimpan bila dimensi gambar masih sama.
+      _imageCropRectNotifier.value = ctrl!.imageCropRect;
     } else {
-      // Mulai dari seluruh gambar, bukan kelompok teks pertama.
+      // Mulai dari seluruh gambar (termasuk setelah rotasi preview landscape).
       final initialRect = Offset.zero & widget.imageSize;
       _imageCropRectNotifier.value = initialRect;
-      ctrl?.markInitialized(initialRect);
+      if (forceResetToFull) {
+        ctrl?.resetToFullImage(widget.imageSize);
+      } else {
+        ctrl?.markInitialized(initialRect, imageSize: widget.imageSize);
+      }
     }
   }
 
   @override
   void didUpdateWidget(covariant OcrImageOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final imageChanged =
+        widget.imageSize != oldWidget.imageSize ||
+        !identical(widget.imageBytes, oldWidget.imageBytes);
+
+    if (imageChanged) {
+      if (!_transformationController.value.isIdentity()) {
+        _suppressTransformListener = true;
+        try {
+          _transformationController.value = Matrix4.identity();
+        } finally {
+          _suppressTransformListener = false;
+        }
+      }
+      _latestTrigger = FrameChangeTrigger.initialLoad;
+      _initOrRestoreClusters(forceResetToFull: true);
+      _scheduleSelectionCompute();
+      return;
+    }
+
     if (widget.rawLines != oldWidget.rawLines ||
-        widget.elements != oldWidget.elements ||
-        widget.imageSize != oldWidget.imageSize) {
+        widget.elements != oldWidget.elements) {
       _initOrRestoreClusters();
       _scheduleSelectionCompute();
     }
@@ -175,6 +202,7 @@ class _OcrImageOverlayState extends State<OcrImageOverlay>
   }
 
   void _onTransformationChanged() {
+    if (_suppressTransformListener) return;
     _latestTrigger = FrameChangeTrigger.zoomPan;
     widget.controller?.setTransformMatrix(_transformationController.value);
     widget.onFrameChanging?.call();
@@ -385,16 +413,13 @@ class _OcrImageOverlayState extends State<OcrImageOverlay>
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             final ctrl = widget.controller;
-            if (ctrl != null &&
-                ctrl.isInitialized &&
-                ctrl.imageCropRect != Rect.zero) {
-              _imageCropRectNotifier.value = ctrl.imageCropRect;
-            } else if (_imageCropRectNotifier.value == Rect.zero &&
-                widget.imageSize.width > 0 &&
+            if (_canRestoreFromController(ctrl)) {
+              _imageCropRectNotifier.value = ctrl!.imageCropRect;
+            } else if (widget.imageSize.width > 0 &&
                 widget.imageSize.height > 0) {
               final initialRect = Offset.zero & widget.imageSize;
               _imageCropRectNotifier.value = initialRect;
-              ctrl?.markInitialized(initialRect);
+              ctrl?.markInitialized(initialRect, imageSize: widget.imageSize);
             }
             _computeAndNotifySelection();
           });
@@ -415,6 +440,7 @@ class _OcrImageOverlayState extends State<OcrImageOverlay>
                 child: Image.memory(
                   widget.imageBytes,
                   fit: BoxFit.contain,
+                  gaplessPlayback: true,
                   filterQuality: FilterQuality.high,
                   width: constraints.maxWidth,
                   height: constraints.maxHeight,

@@ -76,5 +76,43 @@ void main() {
 
       controller.dispose();
     });
+
+    test('4. Rotasi portrait ke landscape mendeteksi ketidaksesuaian ukuran dan reset cache', () {
+      final controller = LensSelectionController();
+      const portraitSize = Size(1080, 1920);
+      const landscapeSize = Size(1920, 1080);
+
+      controller.markInitialized(
+        Offset.zero & portraitSize,
+        imageSize: portraitSize,
+      );
+      expect(controller.matchesImageSize(portraitSize), isTrue);
+      expect(controller.matchesImageSize(landscapeSize), isFalse);
+
+      const dummyResult = LensSelectionResult(
+        text: 'Aspire 7',
+        formattedResult: null,
+        acceptedLines: [],
+        imageCropRect: Rect.fromLTWH(0, 0, 1080, 1920),
+        validation: OcrTextValidationResult(
+          hasText: true,
+          reason: NoTextReason.none,
+          alphanumericCount: 7,
+          text: 'Aspire 7',
+        ),
+        hasText: true,
+      );
+      controller.cacheResult(dummyResult, Offset.zero & portraitSize);
+      expect(controller.cachedResult, isNotNull);
+
+      controller.resetToFullImage(landscapeSize);
+      expect(controller.imageSize, equals(landscapeSize));
+      expect(controller.imageCropRect, equals(Offset.zero & landscapeSize));
+      expect(controller.matchesImageSize(landscapeSize), isTrue);
+      expect(controller.cachedResult, isNull);
+      expect(controller.shouldRecompute(Offset.zero & landscapeSize), isTrue);
+
+      controller.dispose();
+    });
   });
 }

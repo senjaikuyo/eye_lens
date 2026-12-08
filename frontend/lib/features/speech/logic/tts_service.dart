@@ -642,7 +642,9 @@ class TtsService {
     if (_languageMode != TtsLanguageMode.auto) {
       return _preferredFallbackLanguage();
     }
-    var contextLang = _uiLanguageCode;
+    var contextLang =
+        TextLanguageDetector.detect(result.fullText).languageCode ??
+        _uiLanguageCode;
     final limit = paragraphIndex.clamp(0, result.paragraphs.length);
     for (var i = 0; i < limit; i++) {
       final detected = TextLanguageDetector.detect(result.paragraphs[i].text);
@@ -874,10 +876,12 @@ class TtsService {
   }
 
   String _resolveContextLanguageForRawPrefix(String text, int startIndex) {
-    if (_languageMode != TtsLanguageMode.auto || startIndex <= 0) {
+    if (_languageMode != TtsLanguageMode.auto) {
       return _preferredFallbackLanguage();
     }
-    var contextLang = _uiLanguageCode;
+    var contextLang =
+        TextLanguageDetector.detect(text).languageCode ?? _uiLanguageCode;
+    if (startIndex <= 0) return contextLang;
     final prefix = text.substring(0, startIndex.clamp(0, text.length));
     for (final line in prefix.split('\n')) {
       final detected = TextLanguageDetector.detect(line);

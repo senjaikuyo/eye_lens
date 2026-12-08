@@ -74,10 +74,17 @@ class TtsSegmentPlanner {
         ? TextLanguageDetector.englishCode
         : TextLanguageDetector.indonesianCode;
 
+    // Fallback awal memakai bahasa dominan dokumen (bila jelas) agar judul
+    // pendek / angka di awal halaman berbahasa Inggris tidak ikut bahasa UI.
+    // Untuk paragraf berikutnya yang ambigu, tetap mewarisi paragraf sebelumnya.
+    final documentDominantLang = languageMode == TtsLanguageMode.auto
+        ? TextLanguageDetector.detect(text).languageCode
+        : null;
+
     String fallbackLang = switch (languageMode) {
       TtsLanguageMode.indonesian => TextLanguageDetector.indonesianCode,
       TtsLanguageMode.english => TextLanguageDetector.englishCode,
-      TtsLanguageMode.auto => normalizedUiLang,
+      TtsLanguageMode.auto => documentDominantLang ?? normalizedUiLang,
     };
 
     final paragraphs = _extractParagraphSpans(text, formattedResult);

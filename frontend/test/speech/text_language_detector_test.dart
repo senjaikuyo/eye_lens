@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:eye_lens/features/speech/logic/text_language_detector.dart';
+import 'package:eye_lens/features/speech/logic/tts_segment_planner.dart';
+import 'package:eye_lens/features/speech/logic/tts_service.dart';
 
 void main() {
   group('TextLanguageDetector.detect', () {
@@ -83,5 +85,111 @@ void main() {
       expect(segments.first.startOffset, 0);
       expect(segments.first.text, text);
     });
+
+    test('mendeteksi frasa dan judul pendek Bahasa Inggris tanpa stopwords', () {
+      for (final phrase in const [
+        'Software Development',
+        'User Interface',
+        'Privacy Policy',
+        'Cloud Computing',
+        'Customer Service',
+        'Hardware Architecture',
+        'Project Manager',
+      ]) {
+        final result = TextLanguageDetector.detect(phrase);
+        expect(
+          result.languageCode,
+          TextLanguageDetector.englishCode,
+          reason: 'Frasa "$phrase" seharusnya terdeteksi en-US',
+        );
+      }
+    });
+
+    test('tidak salah deteksi kata serapan dan judul Bahasa Indonesia sebagai Inggris', () {
+      for (final phrase in const [
+        'Kantor Pos',
+        'Dokter Spesialis',
+        'Daftar Harga',
+        'Stasiun Gambir',
+        'Klinik Pratama',
+        'Informasi Layanan',
+        'Apotek Utama',
+      ]) {
+        final result = TextLanguageDetector.detect(phrase);
+        expect(
+          result.languageCode,
+          TextLanguageDetector.indonesianCode,
+          reason: 'Frasa "$phrase" seharusnya tetap terdeteksi id-ID',
+        );
+      }
+    });
+
+    test('memecah judul pendek 2 baris bilingual tanpa perlu skor >= 4.0', () {
+      const text = 'Software Development\nPengembangan Aplikasi';
+      final segments = TextLanguageDetector.splitIntoLanguageSegments(
+        text,
+        fallbackLanguageCode: TextLanguageDetector.indonesianCode,
+      );
+
+      expect(segments.length, 2);
+      expect(segments[0].languageCode, TextLanguageDetector.englishCode);
+      expect(segments[1].languageCode, TextLanguageDetector.indonesianCode);
+      expect(segments.map((s) => s.text).join(), text);
+    });
+
+    test('memecah format kurung dan garis miring bilingual secara presisi', () {
+      const parenText = 'Pengembangan Perangkat Lunak (Software Development)';
+      final parenSegs = TextLanguageDetector.splitIntoLanguageSegments(
+        parenText,
+        fallbackLanguageCode: TextLanguageDetector.indonesianCode,
+      );
+      expect(parenSegs.length, 2);
+      expect(parenSegs[0].languageCode, TextLanguageDetector.indonesianCode);
+      expect(parenSegs[1].languageCode, TextLanguageDetector.englishCode);
+      expect(parenSegs.map((s) => s.text).join(), parenText);
+
+      const slashText = 'Aturan Pakai / Directions';
+      final slashSegs = TextLanguageDetector.splitIntoLanguageSegments(
+        slashText,
+        fallbackLanguageCode: TextLanguageDetector.indonesianCode,
+      );
+      expect(slashSegs.length, 2);
+      expect(slashSegs[0].languageCode, TextLanguageDetector.indonesianCode);
+      expect(slashSegs[1].languageCode, TextLanguageDetector.englishCode);
+      expect(slashSegs.map((s) => s.text).join(), slashText);
+    });
+
+    test('tidak memecah tanggal atau keterangan kurung satu bahasa', () {
+      const dateText = 'Tanggal 12/08/2026';
+      final dateSegs = TextLanguageDetector.splitIntoLanguageSegments(
+        dateText,
+        fallbackLanguageCode: TextLanguageDetector.indonesianCode,
+      );
+      expect(dateSegs.length, 1);
+      expect(dateSegs.first.languageCode, TextLanguageDetector.indonesianCode);
+
+      const addressText = 'Jalan Sudirman (Depan Pasar)';
+      final addrSegs = TextLanguageDetector.splitIntoLanguageSegments(
+        addressText,
+        fallbackLanguageCode: TextLanguageDetector.indonesianCode,
+      );
+      expect(addrSegs.length, 1);
+      expect(addrSegs.first.languageCode, TextLanguageDetector.indonesianCode);
+    });
+  });
+
+  test('TtsSegmentPlanner memakai bahasa dominan dokumen untuk judul awal yang ambigu', () {
+    const doc =
+        'ACME-2026\n\n'
+        'Store in a cool and dry place away from direct sunlight.';
+    final segments = TtsSegmentPlanner.plan(
+      text: doc,
+      languageMode: TtsLanguageMode.auto,
+      uiLanguageCode: TextLanguageDetector.indonesianCode,
+    );
+
+    expect(segments, isNotEmpty);
+    expect(segments.first.text.trim(), 'ACME-2026');
+    expect(segments.first.languageCode, TextLanguageDetector.englishCode);
   });
 }

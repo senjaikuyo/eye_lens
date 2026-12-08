@@ -19,18 +19,34 @@ import 'package:eye_lens/features/ocr/services/ocr_model_bootstrap.dart';
 class PaddleOcrEngine implements OcrEngine, TextRegionOcrEngine {
   final MobileOcr _ocr;
   bool _modelsReady = false;
+  Future<void>? _preparingFuture;
 
   PaddleOcrEngine({MobileOcr? ocr}) : _ocr = ocr ?? MobileOcr();
 
   /// Memastikan model tersedia di cache perangkat.
   ///
   /// Model bawaan disalin lebih dulu agar plugin tidak perlu mengunduh apa pun.
-  /// Aman dipanggil berulang; penyalinan hanya terjadi bila cache belum lengkap.
+  /// Aman dipanggil berulang secara paralel; inisialisasi hanya berjalan sekali.
   Future<void> ensureModels() async {
     if (_modelsReady) return;
-    await OcrModelBootstrap.ensureInstalled();
-    await _ocr.prepareModels();
-    _modelsReady = true;
+    final inFlight = _preparingFuture;
+    if (inFlight != null) {
+      await inFlight;
+      return;
+    }
+    final future = () async {
+      await OcrModelBootstrap.ensureInstalled();
+      await _ocr.prepareModels();
+      _modelsReady = true;
+    }();
+    _preparingFuture = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_preparingFuture, future)) {
+        _preparingFuture = null;
+      }
+    }
   }
 
   @override

@@ -56,8 +56,8 @@ class _ScanningScreenState extends State<ScanningScreen>
   String _noTextMessage = '';
   Timer? _noTextAlertTimer;
 
-  static const double _minZoom = 1.0;
-  static const double _maxZoom = 10.0;
+  double _minZoom = 1.0;
+  double _maxZoom = 10.0;
 
   @override
   void initState() {
@@ -105,8 +105,9 @@ class _ScanningScreenState extends State<ScanningScreen>
       _cameraService.stop();
     } else if (state == AppLifecycleState.resumed) {
       // Hanya nyalakan kamera jika ScanningScreen adalah rute teratas yang sedang aktif
+      // dan tidak sedang memproses OCR / import galeri.
       final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? false;
-      if (isCurrentRoute) {
+      if (isCurrentRoute && !_isProcessingOcr) {
         _cameraService.start();
       }
     }
@@ -115,6 +116,8 @@ class _ScanningScreenState extends State<ScanningScreen>
   void _onCameraLifecycleChanged() {
     if (!mounted) return;
     setState(() {
+      _minZoom = _cameraService.minZoom;
+      _maxZoom = _cameraService.maxZoom;
       _currentZoom = _cameraService.currentZoom;
       _isFlashOn = _cameraService.isFlashOn;
     });
@@ -124,6 +127,8 @@ class _ScanningScreenState extends State<ScanningScreen>
     final success = await _cameraService.initialize();
     if (success && mounted) {
       setState(() {
+        _minZoom = _cameraService.minZoom;
+        _maxZoom = _cameraService.maxZoom;
         _currentZoom = _cameraService.currentZoom;
       });
     }
@@ -139,6 +144,7 @@ class _ScanningScreenState extends State<ScanningScreen>
 
     _hardwareKeyService.stopListening();
     _noTextAlertTimer?.cancel();
+    _ttsService.stop();
     _cameraService.dispose();
     _ocrService.dispose();
     super.dispose();
@@ -219,7 +225,8 @@ class _ScanningScreenState extends State<ScanningScreen>
 
       try {
         final bytes = await _cameraService.captureFrameToRAM();
-        if (bytes == null || !mounted) {
+        if (!mounted) return;
+        if (bytes == null) {
           setState(() {
             _isProcessingOcr = false;
           });
@@ -452,6 +459,7 @@ class _ScanningScreenState extends State<ScanningScreen>
             isFlashOn: _isFlashOn,
             onToggleFlash: () async {
               final status = await _cameraService.toggleFlash();
+              if (!mounted) return;
               setState(() {
                 _isFlashOn = status;
               });

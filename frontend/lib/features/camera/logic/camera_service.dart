@@ -60,10 +60,12 @@ class CameraService {
 
   /// Mematikan dan membebaskan sensor kamera sementara (misal saat di halaman gambar/teks).
   Future<void> stop() async {
+    if (_isDisposed) return;
     await _lifecycle.stop();
   }
 
   Future<bool> _internalStart() async {
+    CameraController? newController;
     try {
       _cameras = await availableCameras();
       if (_cameras.isEmpty) {
@@ -77,7 +79,7 @@ class CameraService {
         orElse: () => _cameras.first,
       );
 
-      final newController = CameraController(
+      newController = CameraController(
         backCamera,
         resolutionPreset,
         enableAudio: false,
@@ -120,6 +122,11 @@ class CameraService {
       return true;
     } catch (e) {
       debugPrint('[CameraService] Inisialisasi kamera gagal: $e');
+      if (newController != null && !identical(_controller, newController)) {
+        try {
+          await newController.dispose();
+        } catch (_) {}
+      }
       _controller = null;
       return false;
     }

@@ -28,6 +28,45 @@ class OcrPreprocessor {
     final hasExifTransform =
         exifOrientation != null && exifOrientation >= 2 && exifOrientation <= 8;
 
+    // Subsample langsung saat decode jika ukuran header melebihi batas agar
+    // foto 12–48 MP tidak membengkak di RAM (48–192 MB RGBA mentah).
+    final headerSize = ImageDimensionHelper.parseHeaderSize(bytes);
+    if (headerSize != null) {
+      final headerLongest = math.max(headerSize.width, headerSize.height);
+      if (headerLongest <= maxOcrDimension && !hasExifTransform) {
+        return bytes;
+      }
+      if (headerLongest > maxOcrDimension) {
+        ui.Codec? codec;
+        ui.FrameInfo? frame;
+        try {
+          final scale = maxOcrDimension / headerLongest;
+          final targetW = math.max(1, (headerSize.width * scale).round());
+          final targetH = math.max(1, (headerSize.height * scale).round());
+          codec = await ui.instantiateImageCodec(
+            bytes,
+            targetWidth: targetW,
+            targetHeight: targetH,
+          );
+          frame = await codec.getNextFrame();
+          final data = await frame.image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          if (data != null) {
+            return data.buffer.asUint8List(
+              data.offsetInBytes,
+              data.lengthInBytes,
+            );
+          }
+        } catch (_) {
+          // Lanjut ke jalur fallback decode standar di bawah.
+        } finally {
+          frame?.image.dispose();
+          codec?.dispose();
+        }
+      }
+    }
+
     final ui.Image decoded;
     try {
       decoded = await decodeImageFromList(bytes);

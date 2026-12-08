@@ -232,6 +232,7 @@ class DocumentAudioPlayer {
 
     final sessionId = ++_sessionId;
     await _cancelActiveOperations(sessionId: sessionId);
+    if (_disposed || sessionId != _sessionId) return;
 
     _text = text;
     _formattedResult = formattedResult;
@@ -279,6 +280,7 @@ class DocumentAudioPlayer {
     final sessionId = ++_sessionId;
     _playWhenPrepared = false;
     await _cancelActiveOperations(sessionId: sessionId);
+    if (_disposed || sessionId != _sessionId) return;
 
     _isPreparedForCurrentDoc = false;
     _timeline = null;
@@ -304,6 +306,7 @@ class DocumentAudioPlayer {
     }
     if (isPlayingNotifier.value) {
       await _audioAdapter.pause();
+      if (_disposed) return;
       isPlayingNotifier.value = false;
     }
   }
@@ -330,7 +333,9 @@ class DocumentAudioPlayer {
         await _seekInternal(Duration.zero);
       }
       await _audioAdapter.setSpeed(_speed);
+      if (_disposed) return;
       await _audioAdapter.play();
+      if (_disposed) return;
       isPlayingNotifier.value = true;
       return;
     }
@@ -350,11 +355,13 @@ class DocumentAudioPlayer {
 
     if (_usingFallbackStreaming) {
       await _fallbackTts.pause();
+      if (_disposed) return;
       isPlayingNotifier.value = false;
       return;
     }
 
     await _audioAdapter.pause();
+    if (_disposed) return;
     isPlayingNotifier.value = false;
   }
 

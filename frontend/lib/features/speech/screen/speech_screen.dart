@@ -733,6 +733,7 @@ class _SpeechScreenState extends State<SpeechScreen>
                             _showMissingVoiceBanner = false;
                           });
                           await _saveSpeechLanguageMode(lang);
+                          if (!mounted) return;
                           final mode = _toTtsLanguageMode(lang);
                           _ttsService.setLanguageMode(mode);
                           _ttsService.resetDocumentLanguageContext(

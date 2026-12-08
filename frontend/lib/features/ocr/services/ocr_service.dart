@@ -320,6 +320,9 @@ class OcrService {
   /// sehat, fungsi ini mengembalikan `false` sehingga tidak ada biaya ekstra.
   static bool _shouldAttemptStackedVerticalRecovery(List<OcrLineData> lines) {
     if (lines.isEmpty || lines.length <= 3) return true;
+    if (StackedVerticalOcrHelper.looksLikeFragmentedVerticalColumn(lines)) {
+      return true;
+    }
     final avgConf = _averageLineConfidence(lines);
     if (avgConf != null && avgConf < 0.75) return true;
     return lines.any((line) {

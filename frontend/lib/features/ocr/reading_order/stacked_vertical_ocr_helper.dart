@@ -89,6 +89,38 @@ class StackedVerticalOcrHelper {
   /// Padding latar bersih di sekeliling strip agar DBNet tidak memotong tepi huruf.
   static const double canvasPaddingX = 48.0;
   static const double canvasPaddingY = 32.0;
+  static final RegExp _shortAlphaFragmentRegex = RegExp(r'^[A-Za-z]{1,4}$');
+
+  /// Mengecek apakah seluruh hasil pass 1 merupakan pecahan pendek (1–4 huruf
+  /// alfabet murni, kotak tidak melebar horizontal) yang kemungkinan berasal
+  /// dari satu papan huruf vertikal bertumpuk (mis. `DO / RON / N / G`).
+  ///
+  /// Empat pagar ketat mencegah false positive pada struk angka (`10`, `2x`),
+  /// nomor urut (`1.`, `2.`), tabel hari (`Sen`, `Sel`, `Rab`), maupun soal
+  /// pilihan ganda yang berdampingan dengan teks kalimat normal.
+  static bool looksLikeFragmentedVerticalColumn(List<OcrLineData> pass1Lines) {
+    if (pass1Lines.length < 2 || pass1Lines.length > 8) return false;
+
+    var hasMultiCharFragment = false;
+    var tallOrSquareCount = 0;
+
+    for (final line in pass1Lines) {
+      final trimmed = line.text.trim();
+      if (!_shortAlphaFragmentRegex.hasMatch(trimmed)) {
+        return false;
+      }
+      if (trimmed.length >= 2) {
+        hasMultiCharFragment = true;
+      }
+      final box = line.boundingBox;
+      if (box.width > 0 && box.height / box.width >= 0.85) {
+        tallOrSquareCount++;
+      }
+    }
+
+    if (!hasMultiCharFragment) return false;
+    return tallOrSquareCount * 2 >= pass1Lines.length;
+  }
 
   /// Memilih kandidat strip vertikal dari daftar region detektor dan hasil pass 1.
   ///
@@ -146,6 +178,33 @@ class StackedVerticalOcrHelper {
         if (merged.height / math.max(1.0, merged.width) >=
             verticalAspectThreshold) {
           candidates.add(merged);
+        }
+      }
+    }
+
+    // 3. Jika pass 1 memecah papan huruf vertikal menjadi beberapa potongan
+    // pendek tumpang tindih (mis. DO / RON / N / G) yang lolos 4 pagar ketat,
+    // gabungkan kotak potongan sejajar menjadi 1 strip kandidat untuk di-segment ulang.
+    if (candidates.isEmpty && looksLikeFragmentedVerticalColumn(pass1Lines)) {
+      final fragmentRects = [
+        for (final line in pass1Lines) _clampRect(line.boundingBox, imageSize),
+      ].where((r) => r.width >= 6 && r.height >= 8).toList();
+      if (fragmentRects.length >= 2) {
+        for (final merged in _groupVerticallyAlignedRegions(fragmentRects)) {
+          if (merged.height / math.max(1.0, merged.width) >=
+              verticalAspectThreshold) {
+            final padY = merged.height * 0.04;
+            final padded = _clampRect(
+              Rect.fromLTRB(
+                merged.left,
+                merged.top - padY,
+                merged.right,
+                merged.bottom + padY,
+              ),
+              imageSize,
+            );
+            candidates.add(padded);
+          }
         }
       }
     }

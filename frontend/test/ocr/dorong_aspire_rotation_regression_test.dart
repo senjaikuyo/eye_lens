@@ -343,6 +343,38 @@ void main() {
         );
       },
     );
+
+    test(
+      'caption 2-baris rata tengah dengan kotak DBNet tumpang tindih tipis tetap dibaca atas dulu baru bawah',
+      () {
+        // Simulasi unclip DBNet: tepi bawah "Multi Color Backlit" (522) dan
+        // "Dual SSD" (522) tumpang tindih 6px dengan tepi atas baris bawahnya
+        // (516), sementara baris bawah lebih lebar sehingga left-nya lebih kecil.
+        final blocks = [
+          _singleLineBlock('Refresh rate:144Hz', const Rect.fromLTWH(95, 506, 145, 22)),
+          _singleLineBlock('Copilot Key', const Rect.fromLTWH(290, 506, 95, 22)),
+          _singleLineBlock('With 15ColorOption', const Rect.fromLTWH(425, 516, 165, 22)),
+          _singleLineBlock('Multi Color Backlit', const Rect.fromLTWH(445, 498, 130, 24)),
+          _singleLineBlock('HDMI1.4', const Rect.fromLTWH(640, 506, 75, 22)),
+          _singleLineBlock('Dual Memory', const Rect.fromLTWH(785, 516, 115, 22)),
+          _singleLineBlock('Dual SSD', const Rect.fromLTWH(800, 498, 80, 24)),
+        ];
+
+        final resolved = OrientationAwareReadingOrder.resolve(blocks);
+        expect(
+          resolved.expand((b) => b.lines).map((l) => l.text).toList(),
+          [
+            'Refresh rate:144Hz',
+            'Copilot Key',
+            'Multi Color Backlit',
+            'With 15ColorOption',
+            'HDMI1.4',
+            'Dual SSD',
+            'Dual Memory',
+          ],
+        );
+      },
+    );
   });
 
   group('Kasus 3: Anti bug rotasi landscape (tidak pernah salah baca dari bawah)', () {

@@ -249,7 +249,7 @@ class OrientationAwareReadingOrder {
       });
 
     final medianLineHeight = _medianLineCrossExtent(sorted);
-    final bandThreshold = math.max(8.0, medianLineHeight * 0.65);
+    final bandThreshold = math.max(6.0, medianLineHeight * 0.5);
 
     final bands = <List<_BlockGeometry>>[];
     for (final item in sorted) {
@@ -258,6 +258,22 @@ class OrientationAwareReadingOrder {
         continue;
       }
       final lastBand = bands.last;
+      // Dua blok yang tumpang tindih kuat pada sumbu baca (horizontal) pasti
+      // bertumpuk atas-bawah (mis. caption 2 baris rata tengah seperti
+      // "Multi Color Backlit" di atas "With 15 Color Option"), bukan
+      // berdampingan kiri-kanan pada satu baris yang sama.
+      final stacksVerticallyWithBand = lastBand.any((existing) {
+        final readOverlap =
+            math.min(existing.readMax, item.readMax) -
+            math.max(existing.readMin, item.readMin);
+        final smallerWidth = math.min(existing.readWidth, item.readWidth);
+        return smallerWidth > 0 && readOverlap >= smallerWidth * 0.35;
+      });
+      if (stacksVerticallyWithBand) {
+        bands.add([item]);
+        continue;
+      }
+
       final bandCrossMin = lastBand
           .map((e) => e.crossMin)
           .reduce(math.min);
@@ -267,8 +283,14 @@ class OrientationAwareReadingOrder {
       final verticalOverlap =
           math.min(bandCrossMax, item.crossMax) -
           math.max(bandCrossMin, item.crossMin);
+      final minItemHeight = math.min(
+        lastBand.map((e) => e.crossHeight).reduce(math.min),
+        item.crossHeight,
+      );
+      final substantialVerticalOverlap =
+          minItemHeight > 0 && verticalOverlap >= minItemHeight * 0.5;
       final centerDiff = (item.crossCenter - lastBand.first.crossCenter).abs();
-      if (verticalOverlap > 0 || centerDiff <= bandThreshold) {
+      if (substantialVerticalOverlap || centerDiff <= bandThreshold) {
         lastBand.add(item);
       } else {
         bands.add([item]);
@@ -381,7 +403,19 @@ class OrientationAwareReadingOrder {
 
     final bands = <List<_LineGeometry>>[];
     for (final geom in sorted) {
+      final stacksVertically =
+          bands.isNotEmpty &&
+          bands.last.any((existing) {
+            final aMin = existing.readPosition - existing.readExtent / 2;
+            final aMax = existing.readPosition + existing.readExtent / 2;
+            final bMin = geom.readPosition - geom.readExtent / 2;
+            final bMax = geom.readPosition + geom.readExtent / 2;
+            final overlap = math.min(aMax, bMax) - math.max(aMin, bMin);
+            final smallerWidth = math.min(existing.readExtent, geom.readExtent);
+            return smallerWidth > 0 && overlap >= smallerWidth * 0.35;
+          });
       if (bands.isEmpty ||
+          stacksVertically ||
           geom.crossPosition - bands.last.first.crossPosition > threshold) {
         bands.add([geom]);
       } else {

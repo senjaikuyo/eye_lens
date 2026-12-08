@@ -461,6 +461,12 @@ class AuthService {
           )
           .timeout(const Duration(seconds: 10));
 
+      // Pastikan akun tidak berganti saat request GET /me sedang berjalan.
+      final activeToken = await getToken();
+      if (activeToken != token) {
+        return SessionValidation.offline;
+      }
+
       if (response.statusCode == 200) {
         final data = _decodeResponse(response);
         final user = data["user"];

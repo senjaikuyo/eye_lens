@@ -659,6 +659,7 @@ class DatabaseHelper extends ChangeNotifier {
     Map<String, dynamic> data, {
     int? userId,
     bool markSynced = true,
+    String? expectedLocalTimestamp,
   }) async {
     final db = await database;
     final scope = _scope(userId);
@@ -703,7 +704,12 @@ class DatabaseHelper extends ChangeNotifier {
 
       values['field_timestamps'] = jsonEncode(mergedTimestamps);
       values['terakhir_diperbarui'] = maxTimestamp(mergedTimestamps.values);
-      if (markSynced) {
+      // Cek atomik di dalam transaksi agar edit lokal yang terjadi saat
+      // request berlangsung tidak ikut ditandai tersinkron.
+      final localUnchanged =
+          expectedLocalTimestamp == null ||
+          current['terakhir_diperbarui'] == expectedLocalTimestamp;
+      if (markSynced && localUnchanged) {
         values['is_synch'] = 1;
       }
 

@@ -13,6 +13,7 @@ class HistoryProvider extends ChangeNotifier {
   List<HistoryModel> _items = [];
   bool _isLoading = false;
   bool _isSyncing = false;
+  bool _disposed = false;
   String? _errorMessage;
 
   List<HistoryModel> get items => List.unmodifiable(_items);
@@ -22,10 +23,24 @@ class HistoryProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   HistoryProvider() {
+    _dbHelper.addListener(_onDatabaseScopeChanged);
     loadRiwayat();
   }
 
+  void _onDatabaseScopeChanged() {
+    if (_disposed) return;
+    loadRiwayat();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _dbHelper.removeListener(_onDatabaseScopeChanged);
+    super.dispose();
+  }
+
   Future<void> loadRiwayat() async {
+    if (_disposed) return;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -37,7 +52,9 @@ class HistoryProvider extends ChangeNotifier {
       _items = [];
     } finally {
       _isLoading = false;
-      notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+      }
     }
   }
 

@@ -39,18 +39,25 @@ class ImageCacheCleanup {
       final cache = await getTemporaryDirectory();
       if (!await cache.exists()) return;
       await for (final entry in cache.list(followLinks: false)) {
-        final relative = p.relative(entry.path, from: cache.path);
-        if (entry is File && isOwnedImage(relative)) {
-          await delete(entry.path);
-        } else if (entry is Directory &&
-            isOwnedImage(p.join(relative, 'image.jpg'))) {
-          await for (final child in entry.list(followLinks: false)) {
-            if (child is File &&
-                isOwnedImage(p.relative(child.path, from: cache.path))) {
-              await delete(child.path);
+        try {
+          final relative = p.relative(entry.path, from: cache.path);
+          if (entry is File && isOwnedImage(relative)) {
+            await delete(entry.path);
+          } else if (entry is Directory &&
+              isOwnedImage(p.join(relative, 'image.jpg'))) {
+            await for (final child in entry.list(followLinks: false)) {
+              try {
+                if (child is File &&
+                    isOwnedImage(p.relative(child.path, from: cache.path))) {
+                  await delete(child.path);
+                }
+              } catch (_) {}
+            }
+            if (await entry.list(followLinks: false).isEmpty) {
+              await entry.delete();
             }
           }
-        }
+        } catch (_) {}
       }
     } catch (e) {
       debugPrint('[ImageCacheCleanup] Cleanup failed: ${e.runtimeType}');

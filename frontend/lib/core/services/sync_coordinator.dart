@@ -42,8 +42,16 @@ class SyncCoordinator with WidgetsBindingObserver {
   }
 
   void _triggerSync() {
-    unawaited(onConnectivityRestored?.call());
-    unawaited(_syncService.syncPending());
+    unawaited(_runSerializedSync());
+  }
+
+  Future<void> _runSerializedSync() async {
+    try {
+      await onConnectivityRestored?.call();
+    } catch (_) {
+      // Tetap lanjutkan percobaan sync bila validasi sesi gagal sementara.
+    }
+    await _syncService.syncPending();
   }
 
   void stop() {

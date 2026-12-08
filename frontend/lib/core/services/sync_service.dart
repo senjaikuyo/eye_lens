@@ -51,6 +51,7 @@ class SyncService {
   /// instance SyncService, sehingga flag harus bersifat statis agar dua instance
   /// tidak pernah menjalankan sinkronisasi bersamaan di dalam isolate yang sama.
   static bool _isSyncing = false;
+  static bool _resyncRequested = false;
   bool get isSyncing => _isSyncing;
 
   SyncService({
@@ -81,12 +82,14 @@ class SyncService {
       );
     }
     if (_isSyncing) {
+      _resyncRequested = true;
       return const SyncResult(
         success: false,
         message: 'Sinkronisasi sedang berlangsung',
       );
     }
     _isSyncing = true;
+    _resyncRequested = false;
 
     try {
       // Snapshot tunggal: token dan user_id selalu berasal dari sesi yang sama.
@@ -149,9 +152,10 @@ class SyncService {
             .toList(),
       };
 
+      final baseUrl = await AuthService.getBaseUrl();
       final response = await _client
           .post(
-            Uri.parse('${AuthService.baseUrl}/sync'),
+            Uri.parse('$baseUrl/sync'),
             headers: <String, String>{
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -228,6 +232,10 @@ class SyncService {
       return const SyncResult(success: false, message: 'Sinkronisasi gagal');
     } finally {
       _isSyncing = false;
+      if (_resyncRequested) {
+        _resyncRequested = false;
+        unawaited(syncPending());
+      }
     }
   }
 
@@ -236,9 +244,10 @@ class SyncService {
     Map<String, dynamic> pending,
   ) async {
     try {
+      final baseUrl = await AuthService.getBaseUrl();
       final response = await _client
           .put(
-            Uri.parse('${AuthService.baseUrl}/pengaturan'),
+            Uri.parse('$baseUrl/pengaturan'),
             headers: <String, String>{
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -295,7 +304,16 @@ class SyncService {
     required Map<String, dynamic>? pendingPengaturan,
     required int userId,
   }) async {
-    if (serverPengaturan == null) return;
+    if (serverPengaturan == null) {
+      final snapshotTime = pendingPengaturan?['terakhir_diperbarui'] as String?;
+      if (snapshotTime != null) {
+        await _dbHelper.confirmPengaturanSynced(
+          snapshotTime,
+          userId: userId,
+        );
+      }
+      return;
+    }
 
     // Baca ulang lokal untuk mendeteksi perubahan yang terjadi saat request.
     final latestLocal = await _dbHelper.getPengaturan(userId: userId);
@@ -312,6 +330,7 @@ class SyncService {
       serverPengaturan,
       userId: userId,
       markSynced: unchangedSinceSend,
+      expectedLocalTimestamp: snapshotTime,
     );
   }
 }

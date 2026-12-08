@@ -224,32 +224,38 @@ class _LoginScreenState extends State<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GestureDetector(
-                      onTap: _onForgotPasswordTap,
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(
-                          strings.forgotPasswordQuestion,
-                          style: const TextStyle(
-                            color: AppColors.linkBlue,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: _onForgotPasswordTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            strings.forgotPasswordQuestion,
+                            style: const TextStyle(
+                              color: AppColors.linkBlue,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    GestureDetector(
-                      onTap: _onRegisterTap,
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(
-                          strings.haventRegistered,
-                          style: const TextStyle(
-                            color: AppColors.linkBlue,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: _onRegisterTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            strings.haventRegistered,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              color: AppColors.linkBlue,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),

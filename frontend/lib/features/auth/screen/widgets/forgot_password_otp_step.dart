@@ -84,23 +84,27 @@ class ForgotPasswordOtpStep extends StatelessWidget {
                 'Ubah Email',
                 style: TextStyle(
                   color: AppColors.linkBlue,
-                  fontSize: 17,
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
-            GestureDetector(
-              onTap: resendCountdown == 0 ? onResend : null,
-              child: Text(
-                resendCountdown > 0
-                    ? strings.resendInSeconds(resendCountdown)
-                    : strings.resendCode,
-                style: TextStyle(
-                  color: resendCountdown == 0
-                      ? AppColors.linkBlue
-                      : Colors.grey,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
+            const SizedBox(width: 12),
+            Flexible(
+              child: GestureDetector(
+                onTap: resendCountdown == 0 ? onResend : null,
+                child: Text(
+                  resendCountdown > 0
+                      ? strings.resendInSeconds(resendCountdown)
+                      : strings.resendCode,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: resendCountdown == 0
+                        ? AppColors.linkBlue
+                        : Colors.grey,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),

@@ -34,10 +34,10 @@ class SyncController extends Controller
             'riwayat' => ['present', 'array', 'max:100'],
             'riwayat.*.client_uuid' => ['required', 'string', 'max:64'],
             'riwayat.*.judul' => ['required', 'string', 'max:255'],
-            'riwayat.*.isi_teks' => ['required', 'string'],
+            'riwayat.*.isi_teks' => ['required', 'string', 'max:200000'],
             'riwayat.*.jumlah_kata' => ['required', 'integer', 'min:0'],
             'riwayat.*.sumber' => ['required', 'string', 'max:100'],
-            'riwayat.*.waktu' => ['required', 'date'],
+            'riwayat.*.waktu' => ['required', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'pengaturan' => ['sometimes', 'array'],
             'pengaturan.tema' => ['required_with:pengaturan', 'string', 'max:50'],
             'pengaturan.ukuran_teks' => ['required_with:pengaturan', 'integer', 'min:12', 'max:72'],
@@ -47,9 +47,9 @@ class SyncController extends Controller
             'pengaturan.kecepatan_suara' => ['required_with:pengaturan', 'numeric', 'min:0.5', 'max:3'],
             'pengaturan.bahasa_suara' => ['required_with:pengaturan', 'string', 'max:20'],
             'pengaturan.bahasa_aplikasi' => ['required_with:pengaturan', 'string', 'max:20'],
-            'pengaturan.terakhir_diperbarui' => ['required_with:pengaturan', 'date'],
+            'pengaturan.terakhir_diperbarui' => ['required_with:pengaturan', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'pengaturan.field_timestamps' => ['sometimes', 'array'],
-            'pengaturan.field_timestamps.*' => ['date'],
+            'pengaturan.field_timestamps.*' => ['date', 'after:1970-01-01', 'before:2038-01-19'],
         ]);
 
         $user = $request->user();
@@ -58,6 +58,7 @@ class SyncController extends Controller
 
         try {
             DB::transaction(function () use ($request, $validated, $user, &$syncedIds, &$serverPengaturanPayload) {
+                $syncedIds = [];
                 foreach ($validated['riwayat'] as $item) {
                     // Kunci baris yang sudah ada agar dua request bersamaan
                     // tidak saling menimpa. Unique (user_id, client_uuid)

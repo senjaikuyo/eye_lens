@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Masukan;
 
 class AdminDashboardController extends Controller
 {
@@ -19,10 +20,17 @@ class AdminDashboardController extends Controller
             ->take(3)
             ->get();
 
+        $totalFeedback = Masukan::count();
+        $recentFeedbacks = Masukan::orderByDesc('waktu')
+            ->take(3)
+            ->get();
+
         return view('Admin.dashboardAdmin', compact(
             'totalActivity',
             'todayActivity',
-            'recentLogs'
+            'recentLogs',
+            'totalFeedback',
+            'recentFeedbacks'
         ));
     }
 }

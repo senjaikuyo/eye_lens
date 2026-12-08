@@ -25,19 +25,25 @@ class AuditLogService
         string $result = 'SUCCESS',
         array $context = [],
     ): void {
+        $rawRequestId = $context['request_id']
+            ?? $request->header('X-Request-Id')
+            ?? (string) Str::uuid();
+        $safeRequestId = Str::limit((string) $rawRequestId, 100, '');
+        if ($safeRequestId === '') {
+            $safeRequestId = (string) Str::uuid();
+        }
+
         AuditLog::create([
-            'audit_id' => $context['audit_id'] ?? (string) Str::uuid(),
+            'audit_id' => Str::limit((string) ($context['audit_id'] ?? (string) Str::uuid()), 100, ''),
             'user_id' => $user?->id,
-            'who' => $user?->name ?? 'unknown',
-            'what' => $aksi,
+            'who' => Str::limit((string) ($user?->name ?? 'unknown'), 100, ''),
+            'what' => Str::limit($aksi, 100, ''),
             'event_time' => now(),
-            'endpoint' => $context['endpoint'] ?? $request->path(),
-            'object_name' => $objek,
-            'result' => $result,
-            'db_user' => $context['db_user'] ?? $this->databaseUser(),
-            'request_id' => $context['request_id']
-                ?? $request->header('X-Request-Id')
-                ?? (string) Str::uuid(),
+            'endpoint' => Str::limit((string) ($context['endpoint'] ?? $request->path()), 100, ''),
+            'object_name' => Str::limit($objek, 100, ''),
+            'result' => Str::limit($result, 50, ''),
+            'db_user' => Str::limit((string) ($context['db_user'] ?? $this->databaseUser()), 100, ''),
+            'request_id' => $safeRequestId,
         ]);
     }
 

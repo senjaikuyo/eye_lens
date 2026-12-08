@@ -32,9 +32,9 @@ class PengaturanController extends Controller
             'kecepatan_suara' => ['required', 'numeric', 'min:0.5', 'max:3'],
             'bahasa_suara' => ['required', 'string', 'max:20'],
             'bahasa_aplikasi' => ['required', 'string', 'max:20'],
-            'terakhir_diperbarui' => ['required', 'date'],
+            'terakhir_diperbarui' => ['required', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'field_timestamps' => ['sometimes', 'array'],
-            'field_timestamps.*' => ['date'],
+            'field_timestamps.*' => ['date', 'after:1970-01-01', 'before:2038-01-19'],
         ]);
 
         $user = $request->user();

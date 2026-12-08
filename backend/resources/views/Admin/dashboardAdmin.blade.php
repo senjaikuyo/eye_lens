@@ -63,7 +63,7 @@
                     </div>
                     <span>Total Feedback</span>
                 </div>
-                <h2>120</h2>
+                <h2>{{ $totalFeedback ?? 0 }}</h2>
             </div>
 
         </section>
@@ -163,58 +163,36 @@
             </div>
 
             <div class="card-list">
+                @forelse ($recentFeedbacks ?? [] as $feedback)
+                    <div class="list-item">
+                        <div class="list-icon">
+                            <i data-lucide="message-square-text"></i>
+                        </div>
 
-                <div class="list-item">
-                    <div class="list-icon">
-                        <i data-lucide="message-square-text"></i>
+                        <div class="list-content">
+                            <p class="list-title">
+                                {{ \Illuminate\Support\Str::limit($feedback->komentar ?: 'Masukan dari pengguna', 80) }}
+                            </p>
+                            <p class="list-description">
+                                Rating {{ $feedback->rating ?? '-' }}/5 · Feedback dari pengguna
+                            </p>
+                        </div>
+
+                        <span class="time-badge">
+                            {{ optional($feedback->waktu)->diffForHumans() ?? '-' }}
+                        </span>
                     </div>
-
-                    <div class="list-content">
-                        <p class="list-title">
-                            Akurasi pembacaan teksnya tepat
-                        </p>
-                        <p class="list-description">
-                            Feedback dari pengguna
-                        </p>
+                @empty
+                    <div class="list-item">
+                        <div class="list-icon">
+                            <i data-lucide="message-square-text"></i>
+                        </div>
+                        <div class="list-content">
+                            <p class="list-title">Belum ada masukan</p>
+                            <p class="list-description">Feedback terbaru pengguna akan tampil di sini</p>
+                        </div>
                     </div>
-
-                    <span class="time-badge">Hari ini</span>
-                </div>
-
-                <div class="list-item">
-                    <div class="list-icon">
-                        <i data-lucide="message-square-text"></i>
-                    </div>
-
-                    <div class="list-content">
-                        <p class="list-title">
-                            Teks hasil pembacaan cukup jelas
-                        </p>
-                        <p class="list-description">
-                            Feedback dari pengguna
-                        </p>
-                    </div>
-
-                    <span class="time-badge">Kemarin</span>
-                </div>
-
-                <div class="list-item">
-                    <div class="list-icon">
-                        <i data-lucide="message-square-text"></i>
-                    </div>
-
-                    <div class="list-content">
-                        <p class="list-title">
-                            Tambahkan menu dari dokumen
-                        </p>
-                        <p class="list-description">
-                            Feedback dari pengguna
-                        </p>
-                    </div>
-
-                    <span class="time-badge">3 hari lalu</span>
-                </div>
-
+                @endforelse
             </div>
 
         </section>

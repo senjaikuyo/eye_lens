@@ -8,8 +8,10 @@ use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
 
 // Rute Publik (Autentikasi & Reset Password)
-Route::post('/register', [UsersController::class, 'register']);
-Route::post('/login', [UsersController::class, 'login']);
+Route::post('/register', [UsersController::class, 'register'])
+    ->middleware('throttle:10,1');
+Route::post('/login', [UsersController::class, 'login'])
+    ->middleware('throttle:10,1');
 
 // Password Reset Routes
 Route::post('/forgot-password/send-otp', [ChangePasswordController::class, 'sendResetCode'])
@@ -23,7 +25,8 @@ Route::post('/forgot-password/reset', [ChangePasswordController::class, 'resetPa
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [UsersController::class, 'logout']);
     Route::get('/me', [UsersController::class, 'getProfile']);
-    Route::put('/change-password', [ChangePasswordController::class, 'changePassword']);
+    Route::put('/change-password', [ChangePasswordController::class, 'changePassword'])
+        ->middleware('throttle:10,1');
 
     // Route Sinkronisasi
     Route::post('/sync', [SyncController::class, 'sync']);

@@ -35,18 +35,21 @@ class AdminAuthController extends Controller
         string $result,
         ?int $userId = null
     ): void {
+        $connection = config('database.default');
+        $dbUser = (string) (config("database.connections.{$connection}.username") ?? 'unknown');
+        $rawRequestId = $request->attributes->get('request_id') ?? (string) Str::uuid();
+
         AuditLog::create([
             'audit_id' => (string) Str::uuid(),
             'user_id' => $userId,
-            'who' => $who,
-            'what' => $what,
+            'who' => Str::limit($who, 100, ''),
+            'what' => Str::limit($what, 100, ''),
             'event_time' => now(),
-            'endpoint' => '/' . $request->path(),
-            'object_name' => $object,
-            'result' => $result,
-            'db_user' => config('database.connections.mysql.username') ?? 'unknown',
-            'request_id' => $request->attributes->get('request_id')
-                ?? (string) Str::uuid(),
+            'endpoint' => Str::limit('/' . $request->path(), 100, ''),
+            'object_name' => Str::limit($object, 100, ''),
+            'result' => Str::limit($result, 50, ''),
+            'db_user' => Str::limit($dbUser, 100, ''),
+            'request_id' => Str::limit((string) $rawRequestId, 100, ''),
         ]);
     }
 
@@ -100,7 +103,7 @@ class AdminAuthController extends Controller
 
             return back()
                 ->withErrors([
-                    'email' => 'Akses ditolak. Akun ini tidak memiliki hak akses administrator.',
+                    'email' => 'Email atau password salah.',
                 ])
                 ->withInput($request->only('email'));
         }

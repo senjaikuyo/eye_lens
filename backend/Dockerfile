@@ -35,7 +35,8 @@ COPY --from=assets /app/public/build /var/www/html/public/build
 RUN composer install --no-interaction --optimize-autoloader --no-dev
 
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache \
-    && chmod -R 777 storage bootstrap/cache
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
 
 EXPOSE 9000
 CMD ["php-fpm"]

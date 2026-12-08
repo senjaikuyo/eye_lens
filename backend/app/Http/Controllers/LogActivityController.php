@@ -24,9 +24,10 @@ class LogActivityController extends Controller
         // Query utama
         $query = AuditLog::query();
 
-        // Pencarian
-        if ($request->filled('search')) {
-            $search = $request->search;
+        // Pencarian (pastikan berupa string agar ?search[]=foo tidak memicu 500)
+        $search = $request->query('search');
+        if (is_string($search) && trim($search) !== '') {
+            $search = trim($search);
 
             $query->where(function ($q) use ($search) {
                 $q->where('audit_id', 'like', "%{$search}%")
@@ -41,31 +42,41 @@ class LogActivityController extends Controller
         }
 
         // Filter aktivitas
-        if ($request->filled('activity')) {
-            $query->where('what', $request->activity);
+        $activity = $request->query('activity');
+        if (is_string($activity) && $activity !== '') {
+            $query->where('what', $activity);
         }
 
         // Filter hasil aktivitas
-        if ($request->filled('result')) {
-            $query->where('result', $request->result);
+        $resultFilter = $request->query('result');
+        if (is_string($resultFilter) && $resultFilter !== '') {
+            $query->where('result', $resultFilter);
         }
 
         // Filter rentang tanggal
-        if ($request->date_range === 'today') {
+        $dateRange = $request->query('date_range');
+        if ($dateRange === 'today') {
             $query->whereDate('event_time', today());
-        } elseif ($request->date_range === '7days') {
+        } elseif ($dateRange === '7days') {
             $query->where(
                 'event_time',
                 '>=',
                 now()->subDays(6)->startOfDay()
             );
-        } elseif ($request->date_range === '30days') {
+        } elseif ($dateRange === '30days') {
             $query->where(
                 'event_time',
                 '>=',
                 now()->subDays(29)->startOfDay()
             );
         }
+
+        $activityOptions = AuditLog::query()
+            ->whereNotNull('what')
+            ->where('what', '!=', '')
+            ->distinct()
+            ->orderBy('what')
+            ->pluck('what');
 
         // Data terbaru
         $logs = $query
@@ -77,7 +88,8 @@ class LogActivityController extends Controller
             'logs',
             'totalActivity',
             'totalUser',
-            'todayActivity'
+            'todayActivity',
+            'activityOptions'
         ));
     }
 }

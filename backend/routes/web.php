@@ -12,6 +12,7 @@ Route::get('/', [AdminAuthController::class, 'showLoginForm'])
     ->name('login');
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
+    ->middleware('throttle:10,1')
     ->name('admin.login.submit');
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])

@@ -60,6 +60,12 @@ class ChangePasswordController extends Controller
                 'password' => Hash::make($request->password),
             ]);
 
+            // Cabut token perangkat lain sambil mempertahankan sesi perangkat aktif.
+            $currentTokenId = $user->currentAccessToken()?->id;
+            $user->tokens()
+                ->when($currentTokenId !== null, fn ($q) => $q->where('id', '!=', $currentTokenId))
+                ->delete();
+
             $this->auditService->logActivity($request, $user, 'CHANGE_PASSWORD');
         });
 

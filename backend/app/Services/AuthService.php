@@ -78,38 +78,28 @@ class AuthService
     public function verifyOtp(string $email, string $code): string
     {
         $cacheKey = $this->otpKey($email);
-        $cacheData = Cache::get($cacheKey);
 
-        if (! is_array($cacheData) || ! isset($cacheData['otp_hash'])) {
-            throw ValidationException::withMessages([
-                'code' => ['Kode verifikasi tidak valid atau telah kedaluwarsa.'],
-            ]);
-        }
+        return Cache::lock($cacheKey.':lock', 5)->block(3, function () use ($email, $code, $cacheKey): string {
+            $cacheData = Cache::get($cacheKey);
 
-        if ((int) ($cacheData['expires_at'] ?? 0) <= now()->getTimestamp()) {
-            Cache::forget($cacheKey);
+            if (! is_array($cacheData) || ! isset($cacheData['otp_hash'])) {
+                throw ValidationException::withMessages([
+                    'code' => ['Kode verifikasi tidak valid atau telah kedaluwarsa.'],
+                ]);
+            }
 
-            throw ValidationException::withMessages([
-                'code' => ['Kode verifikasi tidak valid atau telah kedaluwarsa.'],
-            ]);
-        }
+            if ((int) ($cacheData['expires_at'] ?? 0) <= now()->getTimestamp()) {
+                Cache::forget($cacheKey);
 
-        $maxAttempts = max(1, (int) config('eyelens.otp.max_attempts', 5));
-        $attempts = (int) ($cacheData['attempts'] ?? 0);
+                throw ValidationException::withMessages([
+                    'code' => ['Kode verifikasi tidak valid atau telah kedaluwarsa.'],
+                ]);
+            }
 
-        if ($attempts >= $maxAttempts) {
-            Cache::forget($cacheKey);
+            $maxAttempts = max(1, (int) config('eyelens.otp.max_attempts', 5));
+            $attempts = (int) ($cacheData['attempts'] ?? 0);
 
-            throw ValidationException::withMessages([
-                'code' => ['Batas percobaan telah habis. Silakan minta kode baru.'],
-            ]);
-        }
-
-        if (! Hash::check($code, (string) $cacheData['otp_hash'])) {
-            $attempts++;
-            $remaining = $maxAttempts - $attempts;
-
-            if ($remaining <= 0) {
+            if ($attempts >= $maxAttempts) {
                 Cache::forget($cacheKey);
 
                 throw ValidationException::withMessages([
@@ -117,34 +107,47 @@ class AuthService
                 ]);
             }
 
-            $remainingSeconds = max(
-                1,
-                (int) $cacheData['expires_at'] - now()->getTimestamp()
+            if (! Hash::check($code, (string) $cacheData['otp_hash'])) {
+                $attempts++;
+                $remaining = $maxAttempts - $attempts;
+
+                if ($remaining <= 0) {
+                    Cache::forget($cacheKey);
+
+                    throw ValidationException::withMessages([
+                        'code' => ['Batas percobaan telah habis. Silakan minta kode baru.'],
+                    ]);
+                }
+
+                $remainingSeconds = max(
+                    1,
+                    (int) $cacheData['expires_at'] - now()->getTimestamp()
+                );
+
+                Cache::put($cacheKey, [
+                    'otp_hash' => $cacheData['otp_hash'],
+                    'attempts' => $attempts,
+                    'expires_at' => $cacheData['expires_at'],
+                ], $remainingSeconds);
+
+                throw ValidationException::withMessages([
+                    'code' => ["Kode verifikasi salah. Sisa percobaan: {$remaining}."],
+                ]);
+            }
+
+            // OTP valid. Hapus OTP terlebih dahulu agar tidak dapat dipakai dua kali.
+            Cache::forget($cacheKey);
+
+            $plainResetToken = Str::random(64);
+
+            Cache::put(
+                $this->resetTokenKey($email),
+                hash('sha256', $plainResetToken),
+                now()->addMinutes($this->resetTokenTtlMinutes())
             );
 
-            Cache::put($cacheKey, [
-                'otp_hash' => $cacheData['otp_hash'],
-                'attempts' => $attempts,
-                'expires_at' => $cacheData['expires_at'],
-            ], $remainingSeconds);
-
-            throw ValidationException::withMessages([
-                'code' => ["Kode verifikasi salah. Sisa percobaan: {$remaining}."],
-            ]);
-        }
-
-        // OTP valid. Hapus OTP terlebih dahulu agar tidak dapat dipakai dua kali.
-        Cache::forget($cacheKey);
-
-        $plainResetToken = Str::random(64);
-
-        Cache::put(
-            $this->resetTokenKey($email),
-            hash('sha256', $plainResetToken),
-            now()->addMinutes($this->resetTokenTtlMinutes())
-        );
-
-        return $plainResetToken;
+            return $plainResetToken;
+        });
     }
 
     public function assertValidResetToken(string $email, string $plainToken): void

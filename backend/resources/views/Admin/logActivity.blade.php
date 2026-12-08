@@ -112,14 +112,7 @@
                             <select name="activity" id="activityFilter">
                                 <option value="">All Activities</option>
 
-                                @foreach ([
-                                    'LOGIN',
-                                    'LOGOUT',
-                                    'UPDATE_PROFILE',
-                                    'CREATE',
-                                    'UPDATE',
-                                    'DELETE'
-                                ] as $activity)
+                                @foreach (($activityOptions ?? []) as $activity)
                                     <option value="{{ $activity }}"
                                         {{ request('activity') === $activity ? 'selected' : '' }}>
                                         {{ $activity }}

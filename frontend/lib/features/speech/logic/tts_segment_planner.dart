@@ -54,10 +54,10 @@ class PlannedTtsSegment {
 ///    sinkronisasi kata terkunci akurat dari WAV asli dan drift tidak menumpuk;
 /// 3. Offset karakter `charStart..charEnd` 100% persis terhadap teks penuh.
 class TtsSegmentPlanner {
-  static const int maxSentenceWords = 15;
-  static const int maxSentenceChars = 120;
-  static const int maxHardWords = 18;
-  static const int maxHardChars = 160;
+  static const int maxSentenceWords = 10;
+  static const int maxSentenceChars = 85;
+  static const int maxHardWords = 13;
+  static const int maxHardChars = 115;
 
   static final RegExp _wordRegex = RegExp(r'\S+');
 

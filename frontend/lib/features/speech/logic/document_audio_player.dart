@@ -59,8 +59,8 @@ class JustAudioPlayerAdapter implements AudioPlayerAdapter {
     _positionSub = created
         .createPositionStream(
           steps: 1000,
-          minPeriod: const Duration(milliseconds: 50),
-          maxPeriod: const Duration(milliseconds: 100),
+          minPeriod: const Duration(milliseconds: 30),
+          maxPeriod: const Duration(milliseconds: 50),
         )
         .listen((pos) {
           if (!_disposed) _positionController.add(pos);
@@ -808,9 +808,15 @@ class DocumentAudioPlayer {
 
     positionNotifier.value = clampedPos;
     progressNotifier.value = tl.progressForPosition(clampedPos);
-    currentCharIndexNotifier.value = tl.charIndexForPosition(clampedPos);
 
-    final lang = tl.languageCodeAtPosition(clampedPos);
+    // Kompensasi latensi polling + render UI saat sedang memutar agar sorotan
+    // kata tidak terasa tertinggal di belakang suara (diskalakan dengan speed).
+    final leadMs = isPlayingNotifier.value ? (110 * _speed).round() : 0;
+    final rawHighlightPos = clampedPos + Duration(milliseconds: leadMs);
+    final highlightPos = rawHighlightPos > total ? total : rawHighlightPos;
+    currentCharIndexNotifier.value = tl.charIndexForPosition(highlightPos);
+
+    final lang = tl.languageCodeAtPosition(highlightPos);
     if (lang != null && activeLanguageCodeNotifier.value != lang) {
       activeLanguageCodeNotifier.value = lang;
     }

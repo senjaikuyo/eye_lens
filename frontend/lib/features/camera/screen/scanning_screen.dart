@@ -131,6 +131,9 @@ class _ScanningScreenState extends State<ScanningScreen>
         _maxZoom = _cameraService.maxZoom;
         _currentZoom = _cameraService.currentZoom;
       });
+      // Prewarm model OCR di background setelah kamera tampil agar scan
+      // pertama tidak menunggu cold-start model ONNX.
+      unawaited(_ocrService.prewarm());
     }
   }
 
@@ -233,14 +236,15 @@ class _ScanningScreenState extends State<ScanningScreen>
           return;
         }
 
-        // Matikan sensor kamera secepatnya setelah citra aman di RAM
-        // agar lampu indikator kamera padam dan baterai terlindungi
-        await _cameraService.stop();
+        // Matikan sensor kamera secara paralel dengan OCR agar tidak
+        // menambah waktu tunggu, lalu tunggu selesai sebelum lanjut.
+        final stopFuture = _cameraService.stop();
 
         final ocrResult = await _ocrService.processImageWithCoordinates(
           bytes,
           captureMetadata: _cameraService.lastCaptureMetadata,
         );
+        await stopFuture;
         final check = OcrTextValidator.validateResult(ocrResult);
 
         if (!mounted) return;

@@ -44,6 +44,20 @@ class OcrService {
   /// untuk pengujian atau bila kelak ada kebutuhan lain.
   static OcrEngine defaultEngine() => PaddleOcrEngine();
 
+  /// Menyiapkan model PP-OCRv5 di background agar scan pertama langsung cepat
+  /// tanpa cold-start delay saat pengguna menekan tombol foto.
+  Future<void> prewarm() async {
+    if (_isDisposed) return;
+    final engine = _engine;
+    if (engine is PaddleOcrEngine) {
+      try {
+        await engine.ensureModels();
+      } catch (e) {
+        debugPrint('[OcrService] Model prewarm failed: ${e.runtimeType}');
+      }
+    }
+  }
+
   /// Helper untuk membangun OcrResult lengkap dari [OcrPage] dan imageSize.
   /// Semua baris nonkosong diteruskan tanpa filter noise atau karantina.
   @visibleForTesting
@@ -229,7 +243,7 @@ class OcrService {
       final tempPath =
           '${tempDir.path}/ocr_ephemeral_${DateTime.now().microsecondsSinceEpoch}.jpg';
       tempFile = File(tempPath);
-      await tempFile.writeAsBytes(imageBytes, flush: true);
+      await tempFile.writeAsBytes(imageBytes);
 
       var page = fillMissingWordBoxes(
         await _engine.recognize(tempPath).timeout(_passTimeout),
@@ -449,7 +463,7 @@ class OcrService {
       final tempPath =
           '${tempDir.path}/ocr_ephemeral_strip_${DateTime.now().microsecondsSinceEpoch}.png';
       tempFile = File(tempPath);
-      await tempFile.writeAsBytes(imageBytes, flush: true);
+      await tempFile.writeAsBytes(imageBytes);
       return await _engine.recognize(tempPath).timeout(_passTimeout);
     } finally {
       if (tempFile != null) {
@@ -665,16 +679,17 @@ class OcrService {
       final pass1Analysis = TextOrientationAnalyzer.analyze(
         pass1Result.rawLines,
       );
-      final hasStackedVerticalColumn = await compute(
-        VerticalTextDetector.hasStrongCandidate,
-        pass1Result.rawLines,
-      );
+      if (kDebugMode && DebugOcrConfig.enableDiagnostics) {
+        inputMetrics['verticalCandidate'] = await compute(
+          VerticalTextDetector.hasStrongCandidate,
+          pass1Result.rawLines,
+        );
+      }
       final pass1AvgConf = _averageLineConfidence(pass1Result.rawLines);
       final lowRecognitionQuality =
           pass1Result.rawLines.isNotEmpty &&
           pass1AvgConf != null &&
           pass1AvgConf < 0.65;
-      inputMetrics['verticalCandidate'] = hasStackedVerticalColumn;
       inputMetrics['lowRecognitionQuality'] = lowRecognitionQuality;
       inputMetrics['orientationAnalysis'] = pass1Analysis.toJson();
 
@@ -700,9 +715,14 @@ class OcrService {
       OcrResult bestResult = pass1Result;
 
       // Kandidat rotasi berasal dari bukti orientasi teks, bukan rasio citra.
-      // Hasil diterima hanya jika kualitas bacaan & orientasi benar-benar membaik.
+      // Urutan diprioritaskan berdasarkan orientasi perangkat bila tersedia
+      // agar sudut yang paling mungkin dicoba duluan tanpa menghapus fallback.
       if (orientationPlan.needsRecognition) {
-        for (final degrees in orientationPlan.candidateRotations) {
+        final orderedCandidates = _prioritizeRotationCandidates(
+          orientationPlan.candidateRotations,
+          captureMetadata['deviceOrientation'] as String?,
+        );
+        for (final degrees in orderedCandidates) {
           if (_isDisposed) break;
           final timer = Stopwatch()..start();
           try {
@@ -788,6 +808,30 @@ class OcrService {
     );
     if (report == null) return result;
     return result.copyWith(diagnosticJson: report.toJsonString());
+  }
+
+  /// Mengurutkan kandidat rotasi agar sudut yang sesuai orientasi perangkat
+  /// dicoba terlebih dahulu tanpa menghapus kandidat fallback lainnya.
+  static List<int> _prioritizeRotationCandidates(
+    List<int> candidates,
+    String? deviceOrientation,
+  ) {
+    if (candidates.length <= 1 || deviceOrientation == null) {
+      return candidates;
+    }
+    final normalized = deviceOrientation.toLowerCase();
+    int? preferred;
+    if (normalized.contains('landscapeleft')) {
+      preferred = 90;
+    } else if (normalized.contains('landscaperight')) {
+      preferred = 270;
+    } else if (normalized.contains('portraitdown')) {
+      preferred = 180;
+    }
+    if (preferred == null || !candidates.contains(preferred)) {
+      return candidates;
+    }
+    return [preferred, ...candidates.where((d) => d != preferred)];
   }
 
   /// Membebaskan memori native milik mesin OCR aktif.

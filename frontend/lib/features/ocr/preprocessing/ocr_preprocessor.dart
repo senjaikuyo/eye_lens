@@ -15,7 +15,7 @@ class OcrPreprocessor {
   /// Detektor PP-OCR menormalkan input ke bawah 960 px, sedangkan ML Kit lama
   /// juga tidak butuh lebih. Citra 12 MP hanya membebani memori dan waktu
   /// tanpa menambah akurasi, jadi diperkecil lebih dulu di sisi aplikasi.
-  static const int maxOcrDimension = 1600;
+  static const int maxOcrDimension = 1280;
 
   /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension], dan
   /// terapkan tag EXIF Orientation (2..8) ke piksel bila ada agar ruang

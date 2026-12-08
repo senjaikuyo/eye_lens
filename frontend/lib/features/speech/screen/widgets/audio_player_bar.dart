@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/app/theme/app_colors.dart';
-import 'package:eye_lens/features/speech/logic/tts_timeline_mapper.dart';
+import 'package:eye_lens/features/speech/logic/audio_word_timeline.dart';
 
 class AudioPlayerBar extends StatelessWidget {
   final bool isTextView;
@@ -15,9 +15,12 @@ class AudioPlayerBar extends StatelessWidget {
   final ValueChanged<double> onSeekChanged;
   final ValueChanged<double>? onSeekEnd;
   final String selectedLanguage;
+  final String? activeLanguageCode;
   final VoidCallback onLanguageTap;
   final VoidCallback onRewind;
   final bool isPlaying;
+  final bool isPreparing;
+  final double? prepareProgress;
   final VoidCallback onPlayPause;
   final VoidCallback onForward;
   final double speed;
@@ -37,9 +40,12 @@ class AudioPlayerBar extends StatelessWidget {
     required this.onSeekChanged,
     this.onSeekEnd,
     required this.selectedLanguage,
+    this.activeLanguageCode,
     required this.onLanguageTap,
     required this.onRewind,
     required this.isPlaying,
+    this.isPreparing = false,
+    this.prepareProgress,
     required this.onPlayPause,
     required this.onForward,
     required this.speed,
@@ -57,9 +63,14 @@ class AudioPlayerBar extends StatelessWidget {
         ? const Color(0xFFD0D7DE)
         : Colors.white.withValues(alpha: 0.35);
     final timeTextColor = isLightContainer ? AppColors.black : Colors.white;
-    final currentLabel = TtsTimelineMapper.formatDuration(currentPosition);
-    final totalLabel = TtsTimelineMapper.formatDuration(totalDuration);
-    final clampedProgress = progress.clamp(0.0, 1.0);
+    final currentLabel = AudioWordTimeline.formatDuration(currentPosition);
+    final hasKnownDuration = totalDuration > Duration.zero;
+    final totalLabel = isPreparing && !hasKnownDuration
+        ? '--:--'
+        : AudioWordTimeline.formatDuration(totalDuration);
+    final clampedProgress = isPreparing
+        ? (prepareProgress ?? 0.0).clamp(0.0, 1.0)
+        : progress.clamp(0.0, 1.0);
 
     return Container(
       padding: EdgeInsets.only(
@@ -94,24 +105,40 @@ class AudioPlayerBar extends StatelessWidget {
               ),
               Expanded(
                 child: Semantics(
-                  label: 'Posisi audio',
-                  value: '$currentLabel dari $totalLabel',
+                  label: isPreparing ? 'Menyiapkan audio' : 'Posisi audio',
+                  value: isPreparing
+                      ? (prepareProgress != null
+                            ? '${(prepareProgress! * 100).round()} persen'
+                            : 'Memuat')
+                      : '$currentLabel dari $totalLabel',
                   child: SliderTheme(
                     data: SliderThemeData(
-                      thumbColor: sliderActiveColor,
-                      activeTrackColor: sliderActiveColor,
+                      thumbColor: isPreparing
+                          ? sliderActiveColor.withValues(alpha: 0.5)
+                          : sliderActiveColor,
+                      activeTrackColor: isPreparing
+                          ? sliderActiveColor.withValues(alpha: 0.5)
+                          : sliderActiveColor,
                       inactiveTrackColor: sliderInactiveColor,
+                      disabledThumbColor: sliderActiveColor.withValues(
+                        alpha: 0.5,
+                      ),
+                      disabledActiveTrackColor: sliderActiveColor.withValues(
+                        alpha: 0.5,
+                      ),
+                      disabledInactiveTrackColor: sliderInactiveColor,
                       trackHeight: 4.0,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 7,
+                      thumbShape: RoundSliderThumbShape(
+                        enabledThumbRadius: isPreparing ? 4 : 7,
+                        disabledThumbRadius: 4,
                       ),
                       overlayShape: SliderComponentShape.noOverlay,
                     ),
                     child: Slider(
                       value: clampedProgress,
-                      onChangeStart: onSeekStart,
-                      onChanged: onSeekChanged,
-                      onChangeEnd: onSeekEnd,
+                      onChangeStart: isPreparing ? null : onSeekStart,
+                      onChanged: isPreparing ? null : onSeekChanged,
+                      onChangeEnd: isPreparing ? null : onSeekEnd,
                     ),
                   ),
                 ),
@@ -137,33 +164,63 @@ class AudioPlayerBar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              // Flag Button
-              GestureDetector(
-                onTap: onLanguageTap,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: ClipOval(
-                      child: Image.asset(
-                        selectedLanguage == 'English'
-                            ? 'assets/images/flag_usa.png'
-                            : 'assets/images/flag_indonesia.png',
-                        width: 36,
-                        height: 36,
-                        fit: BoxFit.cover,
-                      ),
+              // Flag / Language Mode Button
+              Semantics(
+                button: true,
+                label: selectedLanguage == 'Auto'
+                    ? 'Bahasa bacaan otomatis'
+                    : 'Bahasa bacaan $selectedLanguage',
+                child: GestureDetector(
+                  onTap: onLanguageTap,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ClipOval(
+                          child: Image.asset(
+                            _resolveFlagAsset(),
+                            width: 36,
+                            height: 36,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        if (selectedLanguage == 'Auto')
+                          Positioned(
+                            bottom: 2,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.black.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'AUTO',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -197,29 +254,49 @@ class AudioPlayerBar extends StatelessWidget {
               ),
 
               // Play / Pause Button
-              GestureDetector(
-                onTap: onPlayPause,
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 6,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Icon(
-                      isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      color: Colors.black,
-                      size: 38,
+              Semantics(
+                button: true,
+                label: isPreparing
+                    ? 'Menyiapkan audio'
+                    : (isPlaying ? 'Jeda audio' : 'Putar audio'),
+                child: GestureDetector(
+                  onTap: onPlayPause,
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 6,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: isPreparing
+                          ? SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(
+                                value: (prepareProgress != null &&
+                                        prepareProgress! > 0.0 &&
+                                        prepareProgress! < 1.0)
+                                    ? prepareProgress
+                                    : null,
+                                strokeWidth: 3.2,
+                                color: Colors.black,
+                              ),
+                            )
+                          : Icon(
+                              isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: Colors.black,
+                              size: 38,
+                            ),
                     ),
                   ),
                 ),
@@ -285,5 +362,19 @@ class AudioPlayerBar extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _resolveFlagAsset() {
+    if (selectedLanguage == 'English') {
+      return 'assets/images/flag_usa.png';
+    }
+    if (selectedLanguage == 'Indonesia') {
+      return 'assets/images/flag_indonesia.png';
+    }
+    final isActiveEnglish =
+        activeLanguageCode?.toLowerCase().startsWith('en') ?? false;
+    return isActiveEnglish
+        ? 'assets/images/flag_usa.png'
+        : 'assets/images/flag_indonesia.png';
   }
 }

@@ -17,6 +17,7 @@ class HighlightedTextView extends StatefulWidget {
   final double progress;
   final ValueChanged<double> onProgressChanged;
   final ValueChanged<int>? onCharIndexChanged;
+  final ValueChanged<int>? onWordTap;
 
   const HighlightedTextView({
     super.key,
@@ -31,6 +32,7 @@ class HighlightedTextView extends StatefulWidget {
     required this.progress,
     required this.onProgressChanged,
     this.onCharIndexChanged,
+    this.onWordTap,
   });
 
   @override
@@ -127,7 +129,10 @@ class _HighlightedTextViewState extends State<HighlightedTextView> {
 
   int _findActiveParagraphIndex(FormattedTextResult result) {
     final charIndex = widget.currentCharIndex;
-    if (charIndex > 0) {
+    if (charIndex >= result.fullText.length && result.paragraphs.isNotEmpty) {
+      return result.paragraphs.length - 1;
+    }
+    if (charIndex >= 0) {
       for (int i = 0; i < result.paragraphs.length; i++) {
         final p = result.paragraphs[i];
         if (charIndex >= p.startIndex && charIndex <= p.endIndex) {
@@ -258,6 +263,10 @@ class _HighlightedTextViewState extends State<HighlightedTextView> {
       baseline: TextBaseline.alphabetic,
       child: GestureDetector(
         onTap: () {
+          if (widget.onWordTap != null) {
+            widget.onWordTap!(word.startIndex);
+            return;
+          }
           if (widget.onCharIndexChanged != null) {
             widget.onCharIndexChanged!(word.startIndex);
           }
@@ -334,7 +343,12 @@ class _HighlightedTextViewState extends State<HighlightedTextView> {
           return GestureDetector(
             key: _fallbackLineKeys[index],
             onTap: () {
-              widget.onProgressChanged(index / _fallbackLines.length);
+              if (widget.onWordTap != null) {
+                final lineOffset = widget.text.indexOf(line);
+                widget.onWordTap!(lineOffset >= 0 ? lineOffset : 0);
+              } else {
+                widget.onProgressChanged(index / _fallbackLines.length);
+              }
               _scrollToKey(_fallbackLineKeys, index);
             },
             child: AnimatedContainer(

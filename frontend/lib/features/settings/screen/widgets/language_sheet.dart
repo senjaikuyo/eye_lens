@@ -10,6 +10,9 @@ class LanguageBottomSheet {
     required bool isDark,
     required String selectedLanguage,
     required ValueChanged<String> onLanguageSelected,
+    bool indonesianVoiceAvailable = true,
+    bool englishVoiceAvailable = true,
+    VoidCallback? onDownloadVoiceTap,
   }) {
     showModalBottomSheet(
       context: context,
@@ -54,12 +57,46 @@ class LanguageBottomSheet {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
-              // Option 1: Indonesia
+              // Option 1: Auto (ID / EN)
+              _buildLanguageOption(
+                title: strings.speechLanguageAuto,
+                subtitle: strings.speechLanguageAutoSubtitle,
+                leading: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark
+                        ? const Color(0xFF3B82F6).withValues(alpha: 0.22)
+                        : const Color(0xFFDBEAFE),
+                  ),
+                  child: Icon(
+                    Icons.translate_rounded,
+                    size: 20,
+                    color: isDark
+                        ? const Color(0xFF93C5FD)
+                        : const Color(0xFF1D4ED8),
+                  ),
+                ),
+                isSelected: selectedLanguage == 'Auto',
+                isDark: isDark,
+                onTap: () {
+                  onLanguageSelected('Auto');
+                  Navigator.of(bottomSheetContext).pop();
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Option 2: Indonesia
               _buildLanguageOption(
                 title: 'Indonesia',
-                flagAsset: 'assets/images/flag_indonesia.png',
+                subtitle: indonesianVoiceAvailable
+                    ? null
+                    : strings.voicePackMissingBadge,
+                subtitleIsWarning: !indonesianVoiceAvailable,
+                leading: _buildFlagIcon('assets/images/flag_indonesia.png'),
                 isSelected: selectedLanguage == 'Indonesia',
                 isDark: isDark,
                 onTap: () {
@@ -67,12 +104,16 @@ class LanguageBottomSheet {
                   Navigator.of(bottomSheetContext).pop();
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              // Option 2: English
+              // Option 3: English
               _buildLanguageOption(
                 title: 'English',
-                flagAsset: 'assets/images/flag_usa.png',
+                subtitle: englishVoiceAvailable
+                    ? null
+                    : strings.voicePackMissingBadge,
+                subtitleIsWarning: !englishVoiceAvailable,
+                leading: _buildFlagIcon('assets/images/flag_usa.png'),
                 isSelected: selectedLanguage == 'English',
                 isDark: isDark,
                 onTap: () {
@@ -80,7 +121,39 @@ class LanguageBottomSheet {
                   Navigator.of(bottomSheetContext).pop();
                 },
               ),
-              const SizedBox(height: 32),
+
+              if ((!indonesianVoiceAvailable || !englishVoiceAvailable) &&
+                  onDownloadVoiceTap != null) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(bottomSheetContext).pop();
+                    onDownloadVoiceTap();
+                  },
+                  icon: const Icon(Icons.download_rounded),
+                  label: Text(
+                    strings.downloadVoicePack,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    foregroundColor: isDark ? Colors.white : AppColors.black,
+                    side: BorderSide(
+                      color: isDark
+                          ? const Color(0xFF60A5FA)
+                          : AppColors.black,
+                      width: 1.4,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
             ],
           ),
         );
@@ -88,20 +161,42 @@ class LanguageBottomSheet {
     );
   }
 
+  static Widget _buildFlagIcon(String flagAsset) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: const BoxDecoration(shape: BoxShape.circle),
+      child: ClipOval(
+        child: Image.asset(
+          flagAsset,
+          width: 36,
+          height: 36,
+          fit: BoxFit.cover,
+        ),
+      ),
+    );
+  }
+
   static Widget _buildLanguageOption({
     required String title,
-    required String flagAsset,
+    String? subtitle,
+    bool subtitleIsWarning = false,
+    required Widget leading,
     required bool isSelected,
     required bool isDark,
     required VoidCallback onTap,
   }) {
+    final subtitleColor = subtitleIsWarning
+        ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309))
+        : (isDark ? const Color(0xFFB0B8C4) : const Color(0xFF4B5563));
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: isSelected
                 ? (isDark ? const Color(0xFF2A3444) : const Color(0xFFEDF4FC))
@@ -118,28 +213,36 @@ class LanguageBottomSheet {
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(shape: BoxShape.circle),
-                child: ClipOval(
-                  child: Image.asset(
-                    flagAsset,
-                    width: 36,
-                    height: 36,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
+              leading,
               const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : AppColors.black,
-                    fontSize: 20,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : AppColors.black,
+                        fontSize: 19,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: subtitleColor,
+                          fontSize: 13,
+                          fontWeight: subtitleIsWarning
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               Container(

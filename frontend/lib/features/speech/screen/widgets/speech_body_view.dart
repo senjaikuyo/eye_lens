@@ -30,6 +30,7 @@ class SpeechBodyView extends StatelessWidget {
   final ValueNotifier<int> currentCharIndexNotifier;
   final ValueChanged<double> onProgressChanged;
   final ValueChanged<int> onCharIndexChanged;
+  final ValueChanged<int>? onWordTap;
 
   const SpeechBodyView({
     super.key,
@@ -52,6 +53,7 @@ class SpeechBodyView extends StatelessWidget {
     required this.currentCharIndexNotifier,
     required this.onProgressChanged,
     required this.onCharIndexChanged,
+    this.onWordTap,
   });
 
   @override
@@ -110,6 +112,7 @@ class SpeechBodyView extends StatelessWidget {
                       progress: progress,
                       onProgressChanged: onProgressChanged,
                       onCharIndexChanged: onCharIndexChanged,
+                      onWordTap: onWordTap,
                     );
                   },
                 );

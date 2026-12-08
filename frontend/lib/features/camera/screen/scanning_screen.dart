@@ -170,8 +170,10 @@ class _ScanningScreenState extends State<ScanningScreen>
 
     try {
       await _ttsService.stop();
-      await _ttsService.setLanguage(isIndo ? 'id-ID' : 'en-US');
-      await _ttsService.speakAlert(fullSpokenText);
+      await _ttsService.speakAlert(
+        fullSpokenText,
+        languageCode: isIndo ? 'id-ID' : 'en-US',
+      );
     } catch (e) {
       debugPrint('[ScanningScreen] TTS no-text alert failed: $e');
     }

@@ -297,4 +297,52 @@ class AppStrings {
   String get name => isIndonesian ? 'Nama' : 'Name';
   String get nameRequired =>
       isIndonesian ? 'Nama wajib diisi' : 'Name is required';
+
+  // Auto TTS Language & Offline Voice Pack
+  String get speechLanguageAuto =>
+      isIndonesian ? 'Otomatis (ID / EN)' : 'Auto (ID / EN)';
+  String get speechLanguageAutoSubtitle => isIndonesian
+      ? 'Deteksi Bahasa Indonesia & Inggris otomatis'
+      : 'Automatically detect Indonesian & English';
+  String get voicePackMissingBadge => isIndonesian
+      ? 'Suara offline belum terpasang'
+      : 'Offline voice not installed';
+  String get downloadVoicePack =>
+      isIndonesian ? 'Unduh Suara' : 'Download Voice';
+  String get closeLabel => isIndonesian ? 'Tutup' : 'Close';
+
+  String ttsLanguageDisplayName(String languageCode) {
+    final isEn = languageCode.toLowerCase().startsWith('en');
+    if (isIndonesian) {
+      return isEn ? 'Bahasa Inggris' : 'Bahasa Indonesia';
+    }
+    return isEn ? 'English' : 'Indonesian';
+  }
+
+  String missingVoicePackTitle(String missingCode) {
+    final name = ttsLanguageDisplayName(missingCode);
+    return isIndonesian
+        ? 'Suara $name belum terpasang offline'
+        : '$name offline voice not installed';
+  }
+
+  String missingVoicePackMessage(String missingCode, String fallbackCode) {
+    final fallbackName = ttsLanguageDisplayName(fallbackCode);
+    return isIndonesian
+        ? 'Sementara dibacakan dengan $fallbackName. Unduh paket suara agar pengucapan tepat.'
+        : 'Reading with $fallbackName for now. Download the voice pack for accurate speech.';
+  }
+
+  String get voiceDownloadOfflineTitle =>
+      isIndonesian ? 'Butuh Internet Sekali' : 'Internet Needed Once';
+  String get voiceDownloadOfflineMessage => isIndonesian
+      ? 'Mengunduh paket suara membutuhkan internet sekali saja (Wi-Fi atau data seluler). Setelah terunduh, suara dapat dipakai offline selamanya.'
+      : 'Downloading a voice pack needs internet once (Wi-Fi or mobile data). Once installed, it works offline forever.';
+  String get openSettingsAnyway =>
+      isIndonesian ? 'Buka Pengaturan' : 'Open Settings';
+  String get voiceDownloadManualTitle =>
+      isIndonesian ? 'Unduh Paket Suara Manual' : 'Download Voice Manually';
+  String get voiceDownloadManualMessage => isIndonesian
+      ? 'Buka Pengaturan HP → Aksesibilitas atau Bahasa → Text-to-Speech, lalu unduh data suara Bahasa Indonesia dan Bahasa Inggris.'
+      : 'Open Phone Settings → Accessibility or Language → Text-to-Speech, then download Indonesian and English voice data.';
 }

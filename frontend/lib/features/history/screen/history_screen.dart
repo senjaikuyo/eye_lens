@@ -190,42 +190,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                         itemBuilder: (context, index) {
                           final item = historyList[index];
-                          final isSynced = item.statusSinkron == 1;
 
-                          return Stack(
-                            children: [
-                              HistoryTile(
-                                item: item,
-                                isDark: isDark,
-                                isHighContrast: isHighContrast,
-                                onTap: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (context) => SpeechScreen(
-                                        text: item.isiTeks,
-                                        hasImage: false,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                onDelete: () =>
-                                    _handleDeleteSingle(item, strings, isDark),
-                              ),
-                              // Indikator Status Sinkronisasi di pojok kanan bawah item
-                              Positioned(
-                                right: 16,
-                                bottom: 12,
-                                child: Icon(
-                                  isSynced
-                                      ? Icons.cloud_done_rounded
-                                      : Icons.cloud_upload_rounded,
-                                  size: 16,
-                                  color: isSynced
-                                      ? const Color(0xFF10B981) // Hijau
-                                      : const Color(0xFFF59E0B), // Oranye
+                          return HistoryTile(
+                            item: item,
+                            isDark: isDark,
+                            isHighContrast: isHighContrast,
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => SpeechScreen(
+                                    text: item.isiTeks,
+                                    hasImage: false,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              );
+                            },
+                            onDelete: () =>
+                                _handleDeleteSingle(item, strings, isDark),
                           );
                         },
                       ),

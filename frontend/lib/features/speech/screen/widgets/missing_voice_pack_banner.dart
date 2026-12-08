@@ -112,48 +112,53 @@ class MissingVoicePackBanner extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: onDismiss,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 40),
-                        foregroundColor: bodyColor,
-                      ),
-                      child: Text(
-                        strings.closeLabel,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      TextButton(
+                        onPressed: onDismiss,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 40),
+                          foregroundColor: bodyColor,
+                        ),
+                        child: Text(
+                          strings.closeLabel,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: onDownloadTap,
-                      icon: const Icon(Icons.download_rounded, size: 18),
-                      label: Text(
-                        strings.downloadVoicePack,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                      ElevatedButton.icon(
+                        onPressed: onDownloadTap,
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: Text(
+                          strings.downloadVoicePack,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(48, 40),
+                          backgroundColor: isHighContrast
+                              ? (isDark ? Colors.yellowAccent : AppColors.black)
+                              : const Color(0xFFD97706),
+                          foregroundColor: isHighContrast && isDark
+                              ? AppColors.black
+                              : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(48, 40),
-                        backgroundColor: isHighContrast
-                            ? (isDark ? Colors.yellowAccent : AppColors.black)
-                            : const Color(0xFFD97706),
-                        foregroundColor: isHighContrast && isDark
-                            ? AppColors.black
-                            : Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

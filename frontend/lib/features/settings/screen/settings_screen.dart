@@ -95,13 +95,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Text(
-                      strings.settings,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 29,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                    Expanded(
+                      child: Text(
+                        strings.settings,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : AppColors.black,
+                          fontSize: 29,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ),
                   ],

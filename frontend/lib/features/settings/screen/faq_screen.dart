@@ -11,7 +11,7 @@ class FaqScreen extends StatefulWidget {
 }
 
 class _FaqScreenState extends State<FaqScreen> {
-  int? _expandedIndex;
+  final Set<int> _expandedIndices = {};
 
   @override
   Widget build(BuildContext context) {
@@ -52,13 +52,17 @@ class _FaqScreenState extends State<FaqScreen> {
                     ),
                   ),
                   const SizedBox(width: 14),
-                  Text(
-                    strings.faq,
-                    style: TextStyle(
-                      color: isDark ? Colors.white : AppColors.black,
-                      fontSize: 29,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
+                  Expanded(
+                    child: Text(
+                      strings.faq,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : AppColors.black,
+                        fontSize: 29,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
                     ),
                   ),
                 ],
@@ -80,7 +84,7 @@ class _FaqScreenState extends State<FaqScreen> {
                 ),
                 itemBuilder: (context, index) {
                   final item = faqList[index];
-                  final isExpanded = _expandedIndex == index;
+                  final isExpanded = _expandedIndices.contains(index);
 
                   return Theme(
                     data: Theme.of(context)
@@ -92,7 +96,11 @@ class _FaqScreenState extends State<FaqScreen> {
                       ),
                       onExpansionChanged: (expanded) {
                         setState(() {
-                          _expandedIndex = expanded ? index : null;
+                          if (expanded) {
+                            _expandedIndices.add(index);
+                          } else {
+                            _expandedIndices.remove(index);
+                          }
                         });
                       },
                       trailing: Icon(

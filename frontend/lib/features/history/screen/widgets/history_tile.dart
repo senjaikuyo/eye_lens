@@ -61,15 +61,33 @@ class HistoryTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        item.formattedDate,
-                        style: TextStyle(
-                          color: isDark
-                              ? const Color(0xFF999999)
-                              : const Color(0xFF718096),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.formattedDate,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: isDark
+                                    ? const Color(0xFF999999)
+                                    : const Color(0xFF718096),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            item.statusSinkron == 1
+                                ? Icons.cloud_done_rounded
+                                : Icons.cloud_upload_rounded,
+                            size: 16,
+                            color: item.statusSinkron == 1
+                                ? const Color(0xFF10B981)
+                                : const Color(0xFFF59E0B),
+                          ),
+                        ],
                       ),
                     ],
                   ),

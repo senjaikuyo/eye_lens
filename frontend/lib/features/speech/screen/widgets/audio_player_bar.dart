@@ -92,14 +92,20 @@ class AudioPlayerBar extends StatelessWidget {
           Row(
             children: [
               SizedBox(
-                width: 44,
-                child: Text(
-                  currentLabel,
-                  style: TextStyle(
-                    color: timeTextColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                width: 48,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    currentLabel,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: timeTextColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
@@ -144,15 +150,21 @@ class AudioPlayerBar extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                width: 44,
-                child: Text(
-                  totalLabel,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: timeTextColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                width: 48,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    totalLabel,
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      color: timeTextColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),

@@ -41,24 +41,29 @@ class AppearanceBottomSheet {
                   horizontal: 20,
                   vertical: 20,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Header: Title & Close Button
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          strings.appearance,
-                          style: TextStyle(
-                            color: currentIsDark
-                                ? Colors.white
-                                : AppColors.black,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Header: Title & Close Button
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              strings.appearance,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: currentIsDark
+                                    ? Colors.white
+                                    : AppColors.black,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                        ),
                         IconButton(
                           constraints: const BoxConstraints(
                             minWidth: 48,
@@ -128,7 +133,8 @@ class AppearanceBottomSheet {
                     ),
 
                     const SizedBox(height: 12),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );

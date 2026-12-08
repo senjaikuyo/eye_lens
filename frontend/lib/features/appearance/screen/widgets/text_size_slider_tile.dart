@@ -53,24 +53,31 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.format_size_rounded,
-                    color: widget.isDark ? Colors.white : Colors.black,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    widget.label,
-                    style: TextStyle(
-                      color: widget.isDark ? Colors.white : AppColors.black,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.format_size_rounded,
+                      color: widget.isDark ? Colors.white : Colors.black,
+                      size: 26,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        widget.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: widget.isDark ? Colors.white : AppColors.black,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
                 padding: const EdgeInsets.symmetric(

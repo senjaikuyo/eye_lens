@@ -143,8 +143,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       onTap: () => _onNextPressed(items.length),
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        width: 100,
-                        height: 42,
+                        constraints: const BoxConstraints(
+                          minWidth: 100,
+                          minHeight: 42,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
                         alignment: Alignment.center,
                         child: Text(
                           items[_currentPage].buttonText,

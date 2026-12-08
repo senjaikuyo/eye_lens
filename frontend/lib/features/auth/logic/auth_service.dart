@@ -26,6 +26,11 @@ class AuthSession {
 }
 
 class AuthService {
+  /// Diaktifkan saat build dengan `--dart-define=STATIC_LOGIN=true`.
+  /// Seluruh halaman UI auth tetap tampil, namun tombol bekerja statis lokal
+  /// tanpa menghubungi backend Laravel.
+  static const bool isStaticLogin = bool.fromEnvironment('STATIC_LOGIN');
+
   static const String tokenKey = "auth_token";
   static const String userKey = "auth_user";
   static const String sessionKey = "auth_session";
@@ -35,8 +40,27 @@ class AuthService {
   static String? _cachedBaseUrl;
 
   final http.Client _client;
+  final bool _staticLogin;
 
-  AuthService({http.Client? client}) : _client = client ?? http.Client();
+  AuthService({http.Client? client, bool? staticLogin})
+    : _client = client ?? http.Client(),
+      _staticLogin = staticLogin ?? isStaticLogin;
+
+  Map<String, dynamic> _buildStaticAuthPayload({
+    String? name,
+    String? email,
+  }) {
+    final cleanEmail = (email ?? '').trim();
+    final cleanName = (name ?? '').trim();
+    return {
+      'access_token': 'static-local-token',
+      'user': {
+        'id': 1,
+        'name': cleanName.isNotEmpty ? cleanName : 'Pengguna EyeLens',
+        'email': cleanEmail.isNotEmpty ? cleanEmail : 'user@eyelens.local',
+      },
+    };
+  }
 
   /// Base URL efektif (dari preferensi server kustom bila ada).
   ///
@@ -97,6 +121,12 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
+    if (_staticLogin) {
+      final data = _buildStaticAuthPayload(name: name, email: email);
+      await _saveSessionFromResponse(data);
+      return data;
+    }
+
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
@@ -128,6 +158,12 @@ class AuthService {
     required String email,
     required String password,
   }) async {
+    if (_staticLogin) {
+      final data = _buildStaticAuthPayload(email: email);
+      await _saveSessionFromResponse(data);
+      return data;
+    }
+
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
@@ -152,6 +188,10 @@ class AuthService {
 
   /// Meminta kode OTP 6-digit untuk lupa kata sandi
   Future<String> requestPasswordReset(String email) async {
+    if (_staticLogin) {
+      return "Kode verifikasi telah dikirim.";
+    }
+
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
@@ -184,6 +224,10 @@ class AuthService {
     required String email,
     required String code,
   }) async {
+    if (_staticLogin) {
+      return "static-reset-token";
+    }
+
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
@@ -221,6 +265,11 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
+    if (_staticLogin) {
+      await clearSession();
+      return "Kata sandi berhasil diperbarui.";
+    }
+
     final currentBaseUrl = await getBaseUrl();
     final response = await _client
         .post(
@@ -261,6 +310,10 @@ class AuthService {
     required String password,
     required String passwordConfirmation,
   }) async {
+    if (_staticLogin) {
+      return "Kata sandi berhasil diperbarui.";
+    }
+
     final token = await getToken();
     if (token == null || token.isEmpty) {
       throw Exception("Sesi Anda telah berakhir. Silakan masuk kembali.");
@@ -304,6 +357,11 @@ class AuthService {
   }
 
   Future<void> logout() async {
+    if (_staticLogin) {
+      await clearSession();
+      return;
+    }
+
     final token = await getToken();
 
     if (token != null && token.isNotEmpty) {
@@ -389,6 +447,7 @@ class AuthService {
   Future<SessionValidation> validateSession() async {
     final token = await getToken();
     if (token == null || token.isEmpty) return SessionValidation.noSession;
+    if (_staticLogin) return SessionValidation.valid;
 
     try {
       final currentBaseUrl = await getBaseUrl();

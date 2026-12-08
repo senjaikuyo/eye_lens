@@ -45,7 +45,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     super.dispose();
   }
 
-  bool _validate() => _formKey.currentState?.validate() ?? false;
+  bool _validate() {
+    if (AuthService.isStaticLogin) return true;
+    return _formKey.currentState?.validate() ?? false;
+  }
 
   Future<void> _onUpdatePressed(AppStrings strings, bool isDark) async {
     if (_isLoading) return;

@@ -46,7 +46,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  bool _validate() => _formKey.currentState?.validate() ?? false;
+  bool _validate() {
+    if (AuthService.isStaticLogin) return true;
+    return _formKey.currentState?.validate() ?? false;
+  }
 
   Future<void> _onRegisterPressed(AppStrings strings) async {
     if (!_validate() || _isLoading) return;

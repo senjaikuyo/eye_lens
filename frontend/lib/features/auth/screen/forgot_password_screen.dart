@@ -95,7 +95,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _handleSendCode() async {
     if (_isLoading) return;
 
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!AuthService.isStaticLogin &&
+        !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -168,7 +171,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _handleVerifyCode(AppStrings strings) async {
     if (_isLoading) return;
 
-    if (_otpCode.length != 6) {
+    if (!AuthService.isStaticLogin && _otpCode.length != 6) {
       setState(() {
         _otpError = 'Harap isi 6 digit kode verifikasi';
       });
@@ -210,7 +213,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // --- Step 3: Simpan Password Baru ---
   Future<void> _handleResetPassword(AppStrings strings) async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!AuthService.isStaticLogin &&
+        !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
     if (_isLoading || _resetToken == null) return;
 
     final password = _passwordController.text;

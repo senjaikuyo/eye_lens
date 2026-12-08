@@ -39,7 +39,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  bool _validate() => _formKey.currentState?.validate() ?? false;
+  bool _validate() {
+    if (AuthService.isStaticLogin) return true;
+    return _formKey.currentState?.validate() ?? false;
+  }
 
   Future<void> _onLoginPressed() async {
     if (!_validate() || _isLoading) return;

@@ -74,6 +74,12 @@ class SyncService {
 
   /// Satu siklus sinkronisasi: pengaturan (PUT) lalu riwayat (POST).
   Future<SyncResult> syncPending() async {
+    if (AuthService.isStaticLogin) {
+      return const SyncResult(
+        success: true,
+        message: 'Mode statis offline aktif',
+      );
+    }
     if (_isSyncing) {
       return const SyncResult(
         success: false,

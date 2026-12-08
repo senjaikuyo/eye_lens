@@ -68,7 +68,20 @@ class TextOrientationAnalyzer {
       );
       if (distance >= minDistance) {
         final q = orientationFromVector(dx, dy);
-        votes[q] = votes[q]! + _baselineWeight;
+        // Pada baris confidence rendah (< 0.65), classifier 180° bawaan
+        // mobile_ocr bisa keliru membalik crop dan membalik urutan koordinat X
+        // karakter. Turunkan bobot vote upsideDown agar 1-2 teks kecil buram
+        // tidak membalik seluruh dokumen landscape menjadi terbaca dari bawah.
+        final double baselineVote;
+        if (q == TextOrientation.upsideDown &&
+            line.confidence != null &&
+            line.confidence! < 0.65) {
+          final confScale = (line.confidence!.clamp(0.1, 0.65)) / 0.65;
+          baselineVote = _baselineWeight * 0.45 * confScale;
+        } else {
+          baselineVote = _baselineWeight;
+        }
+        votes[q] = votes[q]! + baselineVote;
         skew = skewFromVector(dx, dy, q);
         evidence.add('wordBaseline');
       }
@@ -162,7 +175,8 @@ class TextOrientationAnalyzer {
       total += weight;
     }
 
-    if (total <= 0 || shares.values.every((v) => v <= 0)) {
+    final shareTotal = shares.values.fold<double>(0, (sum, v) => sum + v);
+    if (total <= 0 || shareTotal <= 0) {
       return ImageOrientationAnalysis(
         dominantOrientation: TextOrientation.up,
         confidence: 0,
@@ -174,7 +188,12 @@ class TextOrientationAnalyzer {
       );
     }
 
-    final normalized = shares.map((key, value) => MapEntry(key, value / total));
+    // Normalisasi terhadap total suara berbobot agar uprightShare benar-benar
+    // mencerminkan proporsi orientasi tegak (bukan turun palsu karena banyak
+    // baris 1-kata/kotak pendek yang confidence geometrinya sedang).
+    final normalized = shares.map(
+      (key, value) => MapEntry(key, value / shareTotal),
+    );
     var dominant = TextOrientation.up;
     for (final entry in normalized.entries) {
       if (entry.value > normalized[dominant]! ||

@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
+import 'package:eye_lens/core/utils/image_dimension_helper.dart';
+
 /// Penyiapan citra sebelum masuk mesin OCR.
 class OcrPreprocessor {
   const OcrPreprocessor._();
@@ -15,12 +17,17 @@ class OcrPreprocessor {
   /// tanpa menambah akurasi, jadi diperkecil lebih dulu di sisi aplikasi.
   static const int maxOcrDimension = 1600;
 
-  /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension].
+  /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension], dan
+  /// terapkan tag EXIF Orientation (2..8) ke piksel bila ada agar ruang
+  /// koordinat OCR selalu konsisten dengan tampilan pratinjau.
   ///
-  /// Mengembalikan [bytes] apa adanya bila sudah cukup kecil, sehingga citra
-  /// normal tidak dikodekan ulang. Hasil dikembalikan sebagai JPEG kualitas
-  /// tinggi agar teks tetap tajam.
+  /// Mengembalikan [bytes] apa adanya bila sudah cukup kecil dan tidak memiliki
+  /// transformasi EXIF, sehingga citra normal tidak dikodekan ulang.
   static Future<Uint8List> downscaleForOcr(Uint8List bytes) async {
+    final exifOrientation = ImageDimensionHelper.getExifOrientation(bytes);
+    final hasExifTransform =
+        exifOrientation != null && exifOrientation >= 2 && exifOrientation <= 8;
+
     final ui.Image decoded;
     try {
       decoded = await decodeImageFromList(bytes);
@@ -29,7 +36,7 @@ class OcrPreprocessor {
     }
 
     final longest = math.max(decoded.width, decoded.height);
-    if (longest <= maxOcrDimension) {
+    if (longest <= maxOcrDimension && !hasExifTransform) {
       decoded.dispose();
       return bytes;
     }
@@ -37,7 +44,7 @@ class OcrPreprocessor {
     ui.Picture? picture;
     ui.Image? resized;
     try {
-      final scale = maxOcrDimension / longest;
+      final scale = longest > maxOcrDimension ? maxOcrDimension / longest : 1.0;
       final targetWidth = math.max(1, (decoded.width * scale).round());
       final targetHeight = math.max(1, (decoded.height * scale).round());
 
@@ -63,6 +70,7 @@ class OcrPreprocessor {
     } finally {
       resized?.dispose();
       picture?.dispose();
+      decoded.dispose();
     }
   }
 

@@ -10,6 +10,7 @@ class ImageOrientationAnalyzer {
   static ImageOrientationPlan plan(
     ImageOrientationAnalysis analysis, {
     bool verticalCandidate = false,
+    bool lowRecognitionQuality = false,
     int maxCandidates = 3,
   }) {
     if (analysis.analyzedLines == 0) return ImageOrientationPlan.none;
@@ -18,7 +19,7 @@ class ImageOrientationAnalyzer {
     final mixed = analysis.hasMixedOrientation || verticalCandidate;
     final uprightIsClear =
         dominant == TextOrientation.up && analysis.uprightShare >= 0.55;
-    if (uprightIsClear && !verticalCandidate) {
+    if (uprightIsClear && !verticalCandidate && !lowRecognitionQuality) {
       // Blok berorientasi berbeda ditangani di reading order, bukan dengan
       // memutar seluruh gambar.
       return ImageOrientationPlan(
@@ -46,7 +47,11 @@ class ImageOrientationAnalyzer {
     if (second != null && second != dominant && second != TextOrientation.up) {
       add(second.correctionDegrees);
     }
-    if (candidates.isEmpty && dominant == TextOrientation.up) {
+    // Rotasi 180° hanya dicoba ketika dominan memang upsideDown atau kualitas
+    // pengenalan pass 1 rendah (bukan buta pada foto landscape tegak yang sehat).
+    if (candidates.isEmpty &&
+        dominant == TextOrientation.up &&
+        lowRecognitionQuality) {
       add(180);
     }
 

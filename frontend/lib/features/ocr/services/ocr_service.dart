@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show decodeImageFromList;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
@@ -14,9 +16,11 @@ import 'package:eye_lens/core/utils/image_dimension_helper.dart';
 import 'package:eye_lens/features/ocr/services/ocr_diagnostic_collector.dart';
 import 'package:eye_lens/features/camera/logic/image_blur_detector.dart';
 import 'package:eye_lens/features/ocr/preprocessing/ocr_preprocessor.dart';
+import 'package:eye_lens/features/ocr/reading_order/stacked_vertical_ocr_helper.dart';
 import 'package:eye_lens/features/ocr/reading_order/vertical_text_detector.dart';
 import 'package:eye_lens/features/ocr/orientation/image_orientation_analyzer.dart';
 import 'package:eye_lens/features/ocr/orientation/orientation_transform.dart';
+import 'package:eye_lens/features/ocr/orientation/text_orientation.dart';
 import 'package:eye_lens/features/ocr/orientation/text_orientation_analyzer.dart';
 import 'package:eye_lens/features/speech/logic/text_formatter.dart';
 
@@ -216,6 +220,7 @@ class OcrService {
     List<OcrPassRecord>? passRecords,
     Stopwatch? passStopwatch,
     int rotationDegrees = 0,
+    bool enableStackedVerticalRecovery = false,
   }) async {
     File? tempFile;
     final localStopwatch = passStopwatch ?? Stopwatch();
@@ -226,14 +231,34 @@ class OcrService {
       tempFile = File(tempPath);
       await tempFile.writeAsBytes(imageBytes, flush: true);
 
-      final page = fillMissingWordBoxes(
+      var page = fillMissingWordBoxes(
         await _engine.recognize(tempPath).timeout(_passTimeout),
       );
 
-      final raw = await buildOcrResult(
+      var raw = await buildOcrResult(
         recognizedText: page,
         imageSize: recognizedSize,
       );
+
+      if (enableStackedVerticalRecovery &&
+          _shouldAttemptStackedVerticalRecovery(raw.rawLines)) {
+        final recoveredPage = await _recoverStackedVerticalStrips(
+          basePage: page,
+          pass1Lines: raw.rawLines,
+          imageBytes: imageBytes,
+          recognizedSize: recognizedSize,
+          sourceTempPath: tempPath,
+          tempDir: tempDir,
+        );
+        if (!identical(recoveredPage, page)) {
+          page = fillMissingWordBoxes(recoveredPage);
+          raw = await buildOcrResult(
+            recognizedText: page,
+            imageSize: recognizedSize,
+          );
+        }
+      }
+
       final result = OrientationTransform.scaleResultToOriginal(
         raw,
         imageSize,
@@ -272,6 +297,275 @@ class OcrService {
         } catch (_) {}
       }
     }
+  }
+
+  /// Menentukan apakah perlu mengecek strip teks vertikal bertumpuk (seperti
+  /// papan `D/O/R/O/N/G`) yang gagal dikenali pada pass standar.
+  ///
+  /// Pada dokumen/stiker horizontal normal dengan banyak baris ber-confidence
+  /// sehat, fungsi ini mengembalikan `false` sehingga tidak ada biaya ekstra.
+  static bool _shouldAttemptStackedVerticalRecovery(List<OcrLineData> lines) {
+    if (lines.isEmpty || lines.length <= 3) return true;
+    final avgConf = _averageLineConfidence(lines);
+    if (avgConf != null && avgConf < 0.75) return true;
+    return lines.any((line) {
+      final box = line.boundingBox;
+      if (box.width <= 0) return false;
+      final isTall =
+          box.height / box.width >=
+          StackedVerticalOcrHelper.verticalAspectThreshold;
+      final isWeak = line.confidence == null || line.confidence! < 0.78;
+      return isTall && isWeak;
+    });
+  }
+
+  /// Memulihkan teks vertikal bertumpuk (`D/O/R/O/N/G`) yang gagal dibaca di
+  /// pass 1 karena plugin memutar kotak vertikal tinggi 90°.
+  Future<OcrPage> _recoverStackedVerticalStrips({
+    required OcrPage basePage,
+    required List<OcrLineData> pass1Lines,
+    required Uint8List imageBytes,
+    required Size recognizedSize,
+    required String sourceTempPath,
+    required Directory tempDir,
+  }) async {
+    List<Rect> detectedRegions = const [];
+    final engine = _engine;
+    if (engine is TextRegionOcrEngine) {
+      final TextRegionOcrEngine regionEngine = engine as TextRegionOcrEngine;
+      try {
+        detectedRegions = await regionEngine
+            .detectRegions(sourceTempPath)
+            .timeout(_passTimeout);
+      } catch (e) {
+        debugPrint(
+          '[OcrService] Deteksi region vertikal dilewati: ${e.runtimeType}',
+        );
+      }
+    }
+
+    var candidateStrips = StackedVerticalOcrHelper.selectCandidateStrips(
+      detectedRegions: detectedRegions,
+      pass1Lines: pass1Lines,
+      imageSize: recognizedSize,
+    );
+
+    if (candidateStrips.isEmpty && pass1Lines.isNotEmpty) {
+      return basePage;
+    }
+
+    ui.Image? decoded;
+    try {
+      decoded = await decodeImageFromList(imageBytes);
+      final rgbaData = await decoded.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      if (rgbaData == null) return basePage;
+      final rgba = rgbaData.buffer.asUint8List(
+        rgbaData.offsetInBytes,
+        rgbaData.lengthInBytes,
+      );
+
+      // Fallback seluruh citra hanya jika pass 1 benar-benar kosong dan detektor
+      // belum mengembalikan kotak vertikal tinggi.
+      if (candidateStrips.isEmpty && pass1Lines.isEmpty) {
+        candidateStrips = StackedVerticalOcrHelper.findWholeImageVerticalStrips(
+          rgba: rgba,
+          width: decoded.width,
+          height: decoded.height,
+        );
+      }
+      if (candidateStrips.isEmpty) return basePage;
+
+      final replacedStrips = <Rect>[];
+      final recoveredLines = <OcrLine>[];
+
+      for (final stripRect in candidateStrips) {
+        if (_isDisposed) break;
+        final segmentation = StackedVerticalOcrHelper.segmentVerticalStrip(
+          rgba: rgba,
+          imageWidth: decoded.width,
+          imageHeight: decoded.height,
+          stripRect: stripRect,
+        );
+        if (segmentation == null) continue;
+
+        final canvas = await StackedVerticalOcrHelper.buildHorizontalCanvas(
+          sourceImage: decoded,
+          segmentation: segmentation,
+        );
+        if (canvas == null) continue;
+
+        final recognizedCanvas = await _recognizeEphemeralBytes(
+          canvas.pngBytes,
+          tempDir: tempDir,
+        );
+        final mappedLines =
+            StackedVerticalOcrHelper.mapHorizontalRecognitionToVerticalLines(
+              recognizedCanvas: recognizedCanvas,
+              canvas: canvas,
+            );
+
+        final existingInStrip = pass1Lines
+            .where(
+              (line) =>
+                  segmentation.stripRect.inflate(4).contains(line.boundingBox.center),
+            )
+            .toList(growable: false);
+
+        if (StackedVerticalOcrHelper.shouldAcceptRecovery(
+          recoveredLines: mappedLines,
+          existingLinesInStrip: existingInStrip,
+        )) {
+          replacedStrips.add(segmentation.stripRect);
+          recoveredLines.addAll(mappedLines);
+        }
+      }
+
+      if (recoveredLines.isEmpty) return basePage;
+      return StackedVerticalOcrHelper.mergeIntoPage(
+        basePage: basePage,
+        replacedStrips: replacedStrips,
+        recoveredLines: recoveredLines,
+      );
+    } catch (e) {
+      debugPrint(
+        '[OcrService] Pemulihan teks vertikal bertumpuk gagal: ${e.runtimeType}',
+      );
+      return basePage;
+    } finally {
+      decoded?.dispose();
+    }
+  }
+
+  /// Menjalankan [_engine.recognize] pada byte sementara yang langsung dihapus
+  /// di blok `finally` (zero persistent storage).
+  Future<OcrPage> _recognizeEphemeralBytes(
+    Uint8List imageBytes, {
+    required Directory tempDir,
+  }) async {
+    File? tempFile;
+    try {
+      final tempPath =
+          '${tempDir.path}/ocr_ephemeral_strip_${DateTime.now().microsecondsSinceEpoch}.png';
+      tempFile = File(tempPath);
+      await tempFile.writeAsBytes(imageBytes, flush: true);
+      return await _engine.recognize(tempPath).timeout(_passTimeout);
+    } finally {
+      if (tempFile != null) {
+        try {
+          if (await tempFile.exists()) {
+            await tempFile.delete();
+          }
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Membandingkan hasil kandidat rotasi terhadap pass 1 dengan sinyal kualitas
+  /// bacaan nyata, sehingga rotasi 180° tidak pernah menang palsu pada foto
+  /// landscape yang sudah tegak.
+  @visibleForTesting
+  static bool isRotatedCandidateBetter({
+    required OcrResult pass1,
+    required ImageOrientationAnalysis pass1Analysis,
+    required OcrResult candidate,
+    required ImageOrientationAnalysis candidateAnalysis,
+    required int degrees,
+  }) {
+    if (candidate.fullText.trim().isEmpty) return false;
+    if (candidateAnalysis.confidence < 0.4) return false;
+
+    final pass1Chars = _nonSpaceCharCount(pass1.rawLines);
+    final candidateChars = _nonSpaceCharCount(candidate.rawLines);
+    if (candidateChars == 0) return false;
+    if (pass1Chars == 0) return true;
+
+    final pass1Conf = _averageLineConfidence(pass1.rawLines);
+    final candidateConf = _averageLineConfidence(candidate.rawLines);
+
+    if (degrees == 180) {
+      // Sudut quad dari detektor tidak bisa membedakan 0° vs 180° secara
+      // terpisah, sehingga rotasi 180° wajib didukung sinyal nyata:
+      // 1) Pass 1 dominan upsideDown dan kandidat menjadi tegak tanpa hilang
+      //    banyak teks / confidence anjlok; ATAU
+      // 2) Confidence recognizer naik signifikan; ATAU
+      // 3) Jumlah karakter terbaca naik drastis dengan confidence sehat.
+      final pass1IsUpsideDown =
+          pass1Analysis.dominantOrientation == TextOrientation.upsideDown;
+      final candidateIsUp =
+          candidateAnalysis.dominantOrientation == TextOrientation.up;
+      if (pass1IsUpsideDown && candidateIsUp) {
+        final keepsText = candidateChars >= (pass1Chars * 0.75).floor();
+        final keepsConf =
+            pass1Conf == null ||
+            candidateConf == null ||
+            candidateConf >= pass1Conf - 0.08;
+        if (keepsText && keepsConf) return true;
+      }
+
+      if (pass1Conf != null && candidateConf != null) {
+        if (candidateConf > pass1Conf + 0.08 &&
+            candidateChars >= (pass1Chars * 0.85).floor()) {
+          return true;
+        }
+        if (candidateChars > (pass1Chars * 1.35).ceil() &&
+            candidateConf >= 0.70 &&
+            candidateConf >= pass1Conf - 0.03) {
+          return true;
+        }
+        return false;
+      }
+
+      return candidateAnalysis.uprightShare > pass1Analysis.uprightShare + 0.15 &&
+          candidateChars >= pass1Chars;
+    }
+
+    // Rotasi 90° / 270°: orientasi tegak harus menguat dan kualitas bacaan
+    // tidak boleh turun tajam.
+    final uprightImproved =
+        candidateAnalysis.uprightShare > pass1Analysis.uprightShare + 0.05;
+    if (!uprightImproved) {
+      // Tetap izinkan jika confidence naik tajam (mis. teks miring gagal baca
+      // di pass 1 namun terbaca sangat yakin setelah diputar 90°/270°).
+      if (pass1Conf != null &&
+          candidateConf != null &&
+          candidateConf > pass1Conf + 0.15 &&
+          candidateChars >= pass1Chars) {
+        return true;
+      }
+      return false;
+    }
+
+    if (pass1Conf != null && candidateConf != null) {
+      if (candidateConf < pass1Conf - 0.08) return false;
+      if (candidateChars < (pass1Chars * 0.7).floor() &&
+          candidateConf <= pass1Conf + 0.05) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static int _nonSpaceCharCount(List<OcrLineData> lines) {
+    var count = 0;
+    for (final line in lines) {
+      count += line.text.replaceAll(RegExp(r'\s+'), '').length;
+    }
+    return count;
+  }
+
+  static double? _averageLineConfidence(List<OcrLineData> lines) {
+    var sum = 0.0;
+    var count = 0;
+    for (final line in lines) {
+      final c = line.confidence;
+      if (c != null && c.isFinite) {
+        sum += c;
+        count++;
+      }
+    }
+    return count == 0 ? null : sum / count;
   }
 
   /// Hasil pass pertama disimpan di sini agar tetap bisa dipakai ketika pass
@@ -356,7 +650,7 @@ class OcrService {
         'height': recognizedSize.height,
       };
 
-      // Pass 1: Citra asli (tanpa preprocessing apa pun)
+      // Pass 1: Citra asli (plus pemulihan strip vertikal bertumpuk bila perlu)
       final pass1Result = await _recognizeSinglePass(
         imageBytes: ocrBytes,
         imageSize: imageSize,
@@ -364,22 +658,32 @@ class OcrService {
         tempDir: tempDir,
         passName: 'pass1_original',
         passRecords: passRecords,
+        enableStackedVerticalRecovery: true,
       );
       checkpoint.pass1 = pass1Result;
 
       final pass1Analysis = TextOrientationAnalyzer.analyze(
         pass1Result.rawLines,
       );
-      final verticalCandidate = await compute(
+      final hasStackedVerticalColumn = await compute(
         VerticalTextDetector.hasStrongCandidate,
         pass1Result.rawLines,
       );
-      inputMetrics['verticalCandidate'] = verticalCandidate;
+      final pass1AvgConf = _averageLineConfidence(pass1Result.rawLines);
+      final lowRecognitionQuality =
+          pass1Result.rawLines.isNotEmpty &&
+          pass1AvgConf != null &&
+          pass1AvgConf < 0.65;
+      inputMetrics['verticalCandidate'] = hasStackedVerticalColumn;
+      inputMetrics['lowRecognitionQuality'] = lowRecognitionQuality;
       inputMetrics['orientationAnalysis'] = pass1Analysis.toJson();
 
+      // Kolom vertikal bertumpuk yang sudah terbaca tegak (seperti D/O/R/O/N/G)
+      // tidak boleh memicu rotasi 90°/270° pada seluruh citra.
       final orientationPlan = ImageOrientationAnalyzer.plan(
         pass1Analysis,
-        verticalCandidate: verticalCandidate,
+        verticalCandidate: false,
+        lowRecognitionQuality: lowRecognitionQuality,
       );
       inputMetrics['orientationPlan'] = orientationPlan.toJson();
 
@@ -396,7 +700,7 @@ class OcrService {
       OcrResult bestResult = pass1Result;
 
       // Kandidat rotasi berasal dari bukti orientasi teks, bukan rasio citra.
-      // Hasil diterima hanya jika bukti orientasi tegak menguat.
+      // Hasil diterima hanya jika kualitas bacaan & orientasi benar-benar membaik.
       if (orientationPlan.needsRecognition) {
         for (final degrees in orientationPlan.candidateRotations) {
           if (_isDisposed) break;
@@ -422,11 +726,13 @@ class OcrService {
             final candidateAnalysis = TextOrientationAnalyzer.analyze(
               candidate.rawLines,
             );
-            final candidateBetter =
-                candidate.fullText.trim().isNotEmpty &&
-                candidateAnalysis.uprightShare >
-                    pass1Analysis.uprightShare + 0.05 &&
-                candidateAnalysis.confidence >= 0.4;
+            final candidateBetter = isRotatedCandidateBetter(
+              pass1: pass1Result,
+              pass1Analysis: pass1Analysis,
+              candidate: candidate,
+              candidateAnalysis: candidateAnalysis,
+              degrees: degrees,
+            );
             if (candidateBetter) {
               bestResult = OrientationTransform.mapResultBack(
                 candidate,

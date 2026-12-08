@@ -17,6 +17,15 @@ abstract interface class OcrEngine {
   Future<void> dispose();
 }
 
+/// Kemampuan opsional mesin OCR untuk melaporkan wilayah deteksi teks mentah
+/// sebelum penyaringan confidence recognizer.
+///
+/// Dipakai sebagai sinyal untuk mendeteksi kotak vertikal tinggi (seperti
+/// teks bertumpuk `D/O/R/O/N/G`) yang gagal dikenali pada pass standar.
+abstract interface class TextRegionOcrEngine {
+  Future<List<Rect>> detectRegions(String tempFilePath);
+}
+
 /// Satu halaman hasil OCR.
 class OcrPage {
   final List<OcrBlock> blocks;

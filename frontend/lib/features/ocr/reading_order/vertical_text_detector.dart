@@ -9,7 +9,8 @@ class VerticalTextDetector {
   static const maxCenterSpreadFactor = .6;
   static const minStepHeightFactor = .7;
   static const maxStepHeightFactor = 2.5;
-  static const maxStepDeviationRatio = .25;
+  static const maxStepDeviationRatio = .35;
+  static final _singleGlyph = RegExp(r'^[A-Za-z0]$');
   static final _letter = RegExp(r'^[A-Za-z]$');
 
   static bool hasStrongCandidate(List<OcrLineData> lines) {
@@ -25,7 +26,7 @@ class VerticalTextDetector {
         lines
             .where(
               (l) =>
-                  _letter.hasMatch(l.text.trim()) &&
+                  _singleGlyph.hasMatch(l.text.trim()) &&
                   l.boundingBox.width > 0 &&
                   l.boundingBox.height > 0 &&
                   l.boundingBox.center.dx.isFinite &&
@@ -59,6 +60,9 @@ class VerticalTextDetector {
                   a.boundingBox.center.dy.compareTo(b.boundingBox.center.dy),
             );
       if (group.length < minimumCharacters) continue;
+      // Tolak serial angka murni (misal 000/12345); kolom vertikal harus
+      // memuat minimal satu huruf alfabet.
+      if (!group.any((l) => _letter.hasMatch(l.text.trim()))) continue;
       // Reject list labels next to longer text or numeric serials on same row.
       final hasRowContent = group.any(
         (l) => lines.any(

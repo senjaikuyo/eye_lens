@@ -16,7 +16,7 @@ import 'package:eye_lens/features/ocr/services/ocr_model_bootstrap.dart';
 /// Detektor mengembalikan satu kotak per baris, tetapi pengenal juga melaporkan
 /// kotak per karakter. Kotak karakter itu dipakai untuk menyusun batas kata
 /// secara presisi, menggantikan perkiraan lebar karakter.
-class PaddleOcrEngine implements OcrEngine {
+class PaddleOcrEngine implements OcrEngine, TextRegionOcrEngine {
   final MobileOcr _ocr;
   bool _modelsReady = false;
 
@@ -36,8 +36,21 @@ class PaddleOcrEngine implements OcrEngine {
   @override
   Future<OcrPage> recognize(String tempFilePath) async {
     await ensureModels();
-    final result = await _ocr.detectText(imagePath: tempFilePath);
+    final result = await _ocr.detectText(
+      imagePath: tempFilePath,
+      includeAllConfidenceScores: true,
+    );
     return toPage(result);
+  }
+
+  @override
+  Future<List<Rect>> detectRegions(String tempFilePath) async {
+    await ensureModels();
+    final result = await _ocr.detectTextRegions(imagePath: tempFilePath);
+    return result.regions
+        .map((region) => region.boundingBox)
+        .where((box) => !box.isEmpty)
+        .toList(growable: false);
   }
 
   /// Menerjemahkan hasil plugin ke kontrak netral.

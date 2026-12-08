@@ -31,92 +31,284 @@ class OrientationAwareReadingOrder {
       (block) =>
           _blockOrientation(block, documentOrientation) == documentOrientation,
     );
-    final columnOrdered = columnsAllowed
-        ? _tryColumns(ordered, documentOrientation, documentAxis, documentCross)
-        : null;
-    if (columnOrdered == null) {
-      ordered.sort(
-        (a, b) => _compareBlocks(
-          a,
-          b,
-          documentOrientation,
-          documentAxis,
-          documentCross,
-        ),
-      );
+    if (columnsAllowed && ordered.length >= 2) {
+      final items = [
+        for (final block in ordered)
+          _BlockGeometry.from(block, documentAxis, documentCross),
+      ];
+      final xyOrdered = _orderBlocksRecursiveXY(items);
+      return List.unmodifiable(xyOrdered.map((item) => item.block));
     }
-    return List.unmodifiable(columnOrdered ?? ordered);
+
+    ordered.sort(
+      (a, b) => _compareBlocks(
+        a,
+        b,
+        documentOrientation,
+        documentAxis,
+        documentCross,
+      ),
+    );
+    return List.unmodifiable(ordered);
   }
 
-  /// Kolom lintas blok hanya diterima bila ada gutter nyata dan baris berulang.
-  /// Pendekatan ini menggantikan pengurutan top/left lama.
-  static List<OcrBlockData>? _tryColumns(
-    List<OcrBlockData> blocks,
-    TextOrientation documentOrientation,
-    Offset axis,
-    Offset cross,
-  ) {
-    if (blocks.length < 2) return null;
-    final items = [
-      for (final block in blocks) _BlockGeometry.from(block, axis, cross),
-    ];
-    if (items.any((item) => item.orientation != documentOrientation)) {
-      return null;
+  /// Mengurutkan blok secara rekursif dengan algoritma XY-Cut pada koordinat
+  /// dokumen `(readAxis, crossAxis)`:
+  /// - Untuk layout grid/stiker/poster (mis. judul di atas, lalu beberapa pita
+  ///   baris berisi ikon/label kiri-ke-kanan), potongan horizontal penuh
+  ///   memisahkan tiap pita baris dulu, lalu potongan vertikal di dalam tiap
+  ///   pita membaca tiap sel/kolom (termasuk caption 2 baris) dari kiri ke kanan.
+  /// - Untuk dokumen multi-kolom sejati (koran/artikel/sidebar), di mana tidak
+  ///   ada pita baris multi-item yang terpisah penuh, potongan vertikal
+  ///   membaca kolom kiri tuntas sebelum kolom kanan.
+  /// - Bila tidak ada potongan bersih (mis. miring/bertumpuk), jatuh ke
+  ///   pengelompokan pita baris (row-band) dengan toleransi tinggi baris.
+  static List<_BlockGeometry> _orderBlocksRecursiveXY(
+    List<_BlockGeometry> items, {
+    int depth = 0,
+  }) {
+    if (items.length <= 1) return items;
+    if (depth >= 12) return _orderBlockItemsByBands(items);
+
+    final medianLineHeight = _medianLineCrossExtent(items);
+    final horizontalGapThreshold = math.max(6.0, medianLineHeight * 0.75);
+
+    final horizontalBands = _splitAlongCrossAxis(
+      items,
+      minGap: horizontalGapThreshold,
+    );
+    final verticalColumns = _splitAlongReadAxis(
+      items,
+      medianLineHeight: medianLineHeight,
+    );
+
+    final hasHorizontalSplit = horizontalBands.length >= 2;
+    final hasVerticalSplit = verticalColumns.length >= 2;
+
+    if (hasHorizontalSplit && hasVerticalSplit) {
+      // Pilih potongan horizontal dulu jika ada pita baris yang benar-benar
+      // memiliki beberapa kolom/elemen berdampingan (grid/stiker seperti
+      // Aspire 7), ATAU jika kolom-kolom vertikal tidak saling tumpang tindih
+      // secara vertikal (bukan kolom sejajar, melainkan blok terpisah atas-bawah).
+      final horizontalHasMultiItemRow = horizontalBands.any(
+        (band) => _splitAlongReadAxis(
+          band,
+          medianLineHeight: medianLineHeight,
+        ).length >= 2,
+      );
+      final verticalIsTrueMultiColumn = _isTrueMultiColumnSplit(
+        verticalColumns,
+      );
+
+      if (horizontalHasMultiItemRow || !verticalIsTrueMultiColumn) {
+        return [
+          for (final band in horizontalBands)
+            ..._orderBlocksRecursiveXY(band, depth: depth + 1),
+        ];
+      }
+      return [
+        for (final column in verticalColumns)
+          ..._orderBlocksRecursiveXY(column, depth: depth + 1),
+      ];
     }
 
-    final byRead = [...items]..sort((a, b) => a.readMin.compareTo(b.readMin));
-    final columns = <_ColumnGeometry>[];
-    for (final item in byRead) {
-      _ColumnGeometry? match;
-      for (final column in columns) {
-        final overlap =
-            math.min(column.readMax, item.readMax) -
-            math.max(column.readMin, item.readMin);
-        if (overlap > 0) {
-          match = column;
-          break;
+    if (hasHorizontalSplit) {
+      return [
+        for (final band in horizontalBands)
+          ..._orderBlocksRecursiveXY(band, depth: depth + 1),
+      ];
+    }
+
+    if (hasVerticalSplit) {
+      return [
+        for (final column in verticalColumns)
+          ..._orderBlocksRecursiveXY(column, depth: depth + 1),
+      ];
+    }
+
+    return _orderBlockItemsByBands(items);
+  }
+
+  /// Memotong daftar blok sepanjang sumbu cross (atas ke bawah dalam koordinat
+  /// dokumen) pada setiap celah penuh dengan lebar >= [minGap].
+  static List<List<_BlockGeometry>> _splitAlongCrossAxis(
+    List<_BlockGeometry> items, {
+    required double minGap,
+  }) {
+    final sorted = [...items]
+      ..sort((a, b) {
+        final cross = a.crossMin.compareTo(b.crossMin);
+        return cross != 0 ? cross : a.readMin.compareTo(b.readMin);
+      });
+
+    final bands = <List<_BlockGeometry>>[];
+    var currentBand = <_BlockGeometry>[sorted.first];
+    var currentCrossMax = sorted.first.crossMax;
+
+    for (final item in sorted.skip(1)) {
+      final gap = item.crossMin - currentCrossMax;
+      if (gap >= minGap) {
+        bands.add(currentBand);
+        currentBand = [item];
+        currentCrossMax = item.crossMax;
+      } else {
+        currentBand.add(item);
+        if (item.crossMax > currentCrossMax) {
+          currentCrossMax = item.crossMax;
         }
       }
-      if (match == null) {
-        columns.add(_ColumnGeometry([item]));
+    }
+    bands.add(currentBand);
+    return bands;
+  }
+
+  /// Memotong daftar blok sepanjang sumbu baca (kiri ke kanan dalam koordinat
+  /// dokumen) pada setiap celah vertikal bersih antar kolom/sel.
+  static List<List<_BlockGeometry>> _splitAlongReadAxis(
+    List<_BlockGeometry> items, {
+    required double medianLineHeight,
+  }) {
+    final sorted = [...items]
+      ..sort((a, b) {
+        final read = a.readMin.compareTo(b.readMin);
+        return read != 0 ? read : a.crossMin.compareTo(b.crossMin);
+      });
+
+    final columns = <List<_BlockGeometry>>[];
+    var currentColumn = <_BlockGeometry>[sorted.first];
+    var currentReadMin = sorted.first.readMin;
+    var currentReadMax = sorted.first.readMax;
+
+    for (final item in sorted.skip(1)) {
+      final gap = item.readMin - currentReadMax;
+      final prevWidth = currentReadMax - currentReadMin;
+      final smallerWidth = math.min(prevWidth, item.readWidth);
+      final minGap = math.max(
+        2.0,
+        math.min(smallerWidth * 0.08, medianLineHeight * 0.45),
+      );
+      if (gap >= minGap) {
+        columns.add(currentColumn);
+        currentColumn = [item];
+        currentReadMin = item.readMin;
+        currentReadMax = item.readMax;
       } else {
-        match.items.add(item);
+        currentColumn.add(item);
+        if (item.readMax > currentReadMax) {
+          currentReadMax = item.readMax;
+        }
       }
     }
-    if (columns.length < 2) return null;
+    columns.add(currentColumn);
+    return columns;
+  }
 
-    columns.sort((a, b) => a.readMin.compareTo(b.readMin));
+  /// Menilai apakah potongan vertikal benar-benar membentuk kolom sejajar
+  /// (memiliki minimal satu kolom multi-baris dan tumpang tindih vertikal
+  /// antar kolom bersebelahan), seperti artikel 2 kolom atau sidebar.
+  static bool _isTrueMultiColumnSplit(List<List<_BlockGeometry>> columns) {
+    if (columns.length < 2) return false;
+    final geometries = [for (final col in columns) _ColumnGeometry(col)];
     var repeatedColumn = false;
-    for (var i = 0; i < columns.length; i++) {
-      final column = columns[i];
-      final lineCount = column.items.fold<int>(
+    for (var i = 0; i < geometries.length; i++) {
+      final col = geometries[i];
+      final lineCount = col.items.fold<int>(
         0,
         (sum, item) => sum + item.block.lines.length,
       );
       if (lineCount >= 2) repeatedColumn = true;
       if (i == 0) continue;
-      final previous = columns[i - 1];
-      final gap = column.readMin - previous.readMax;
-      final smallerWidth = math.min(column.readWidth, previous.readWidth);
+      final prev = geometries[i - 1];
+      final gap = col.readMin - prev.readMax;
+      final smallerWidth = math.min(col.readWidth, prev.readWidth);
       final overlap =
-          math.min(column.crossMax, previous.crossMax) -
-          math.max(column.crossMin, previous.crossMin);
-      final smallerHeight = math.min(column.crossHeight, previous.crossHeight);
+          math.min(col.crossMax, prev.crossMax) -
+          math.max(col.crossMin, prev.crossMin);
+      final smallerHeight = math.min(col.crossHeight, prev.crossHeight);
       if (smallerWidth <= 0 ||
           smallerHeight <= 0 ||
           gap < smallerWidth * 0.1 ||
           overlap < smallerHeight * 0.25) {
-        return null;
+        return false;
       }
     }
-    if (!repeatedColumn) return null;
+    return repeatedColumn;
+  }
 
-    final ordered = <OcrBlockData>[];
-    for (final column in columns) {
-      column.items.sort((a, b) => a.crossMin.compareTo(b.crossMin));
-      ordered.addAll(column.items.map((item) => item.block));
+  /// Pengurutan fallback berbasis pita baris (row-band) untuk blok-blok yang
+  /// tidak memiliki potongan bersih (misal sedikit miring/tumpang tindih).
+  static List<_BlockGeometry> _orderBlockItemsByBands(
+    List<_BlockGeometry> items,
+  ) {
+    if (items.length <= 1) return items;
+
+    final sorted = [...items]
+      ..sort((a, b) {
+        final cross = a.crossCenter.compareTo(b.crossCenter);
+        return cross != 0 ? cross : a.readMin.compareTo(b.readMin);
+      });
+
+    final medianLineHeight = _medianLineCrossExtent(sorted);
+    final bandThreshold = math.max(8.0, medianLineHeight * 0.65);
+
+    final bands = <List<_BlockGeometry>>[];
+    for (final item in sorted) {
+      if (bands.isEmpty) {
+        bands.add([item]);
+        continue;
+      }
+      final lastBand = bands.last;
+      final bandCrossMin = lastBand
+          .map((e) => e.crossMin)
+          .reduce(math.min);
+      final bandCrossMax = lastBand
+          .map((e) => e.crossMax)
+          .reduce(math.max);
+      final verticalOverlap =
+          math.min(bandCrossMax, item.crossMax) -
+          math.max(bandCrossMin, item.crossMin);
+      final centerDiff = (item.crossCenter - lastBand.first.crossCenter).abs();
+      if (verticalOverlap > 0 || centerDiff <= bandThreshold) {
+        lastBand.add(item);
+      } else {
+        bands.add([item]);
+      }
     }
-    return ordered;
+
+    final result = <_BlockGeometry>[];
+    for (final band in bands) {
+      band.sort((a, b) {
+        final read = a.readMin.compareTo(b.readMin);
+        return read != 0 ? read : a.crossMin.compareTo(b.crossMin);
+      });
+      result.addAll(band);
+    }
+    return result;
+  }
+
+  static double _medianLineCrossExtent(List<_BlockGeometry> items) {
+    final sizes = <double>[];
+    for (final item in items) {
+      for (final line in item.block.lines) {
+        final g = _LineGeometry.from(line);
+        if (g.crossExtent.isFinite && g.crossExtent > 0) {
+          sizes.add(g.crossExtent);
+        }
+      }
+    }
+    if (sizes.isEmpty) {
+      for (final item in items) {
+        if (item.crossHeight.isFinite && item.crossHeight > 0) {
+          sizes.add(item.crossHeight);
+        }
+      }
+    }
+    if (sizes.isEmpty) return 12.0;
+    sizes.sort();
+    final mid = sizes.length ~/ 2;
+    return sizes.length.isOdd
+        ? sizes[mid]
+        : (sizes[mid - 1] + sizes[mid]) / 2;
   }
 
   static OcrBlockData _orderBlock(
@@ -388,6 +580,7 @@ class _BlockGeometry {
 
   double get readWidth => readMax - readMin;
   double get crossHeight => crossMax - crossMin;
+  double get crossCenter => (crossMin + crossMax) / 2;
 
   const _BlockGeometry({
     required this.block,

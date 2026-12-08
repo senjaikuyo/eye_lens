@@ -106,6 +106,10 @@ class TextFormatter {
     required double safeMedianHeight,
     required List<_RawParagraphAccumulator> outputParagraphs,
   }) {
+    final isVerticalSingleCharColumn =
+        block.lines.length >= 2 &&
+        block.lines.every((l) => l.text.trim().length == 1);
+
     _RawParagraphAccumulator? currentPara;
     OcrLineData? prevLine;
 
@@ -120,6 +124,10 @@ class TextFormatter {
 
       if (currentPara == null || prevLine == null) {
         startNewParagraph = true;
+      } else if (isVerticalSingleCharColumn) {
+        // Kolom karakter vertikal (mis. D/O/R/O/N/G) dipertahankan satu karakter
+        // per baris dengan pemisah newline tunggal tanpa pemecahan paragraf acak.
+        startNewParagraph = false;
       } else {
         final prevLineIsListItem = currentPara.isListItem;
 

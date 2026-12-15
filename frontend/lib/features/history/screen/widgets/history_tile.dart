@@ -54,7 +54,7 @@ class HistoryTile extends StatelessWidget {
                         item.judul,
                         style: TextStyle(
                           color: isDark ? Colors.white : AppColors.black,
-                          fontSize: 19,
+                          fontSize: 16,
                           fontWeight: isHighContrast
                               ? FontWeight.w800
                               : FontWeight.w600,
@@ -72,7 +72,7 @@ class HistoryTile extends StatelessWidget {
                                 color: isDark
                                     ? const Color(0xFF999999)
                                     : const Color(0xFF718096),
-                                fontSize: 16,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -82,7 +82,7 @@ class HistoryTile extends StatelessWidget {
                             item.statusSinkron == 1
                                 ? Icons.cloud_done_rounded
                                 : Icons.cloud_upload_rounded,
-                            size: 16,
+                            size: 15,
                             color: item.statusSinkron == 1
                                 ? const Color(0xFF10B981)
                                 : const Color(0xFFF59E0B),

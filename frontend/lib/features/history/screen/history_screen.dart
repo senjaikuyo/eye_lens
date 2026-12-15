@@ -112,9 +112,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Expanded(
                     child: Text(
                       strings.history,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 29,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
                       ),
@@ -150,7 +152,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         strings.clearAll,
                         style: const TextStyle(
                           color: Color(0xFFEF4444),
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

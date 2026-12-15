@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:eye_lens/features/image_area/logic/lens_selection_helper.dart';
+import 'package:eye_lens/features/ocr/engines/ocr_engine.dart';
 import 'package:eye_lens/features/ocr/reading_order/stacked_vertical_ocr_helper.dart';
 import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 
@@ -130,5 +132,140 @@ void main() {
         isFalse,
       );
     });
+  });
+
+  group('Regresi DORONG + PUSH (deduplikasi & pemisahan paragraf)', () {
+    test(
+      'mergeIntoPage tidak menduplikasi huruf Pass 1 yang bertumpuk dengan recovery',
+      () {
+        final basePage = OcrPage(
+          blocks: [
+            // Pass 1 mendeteksi D (tepi sedikit di atas strip) dan O, serta PUSH
+            const OcrBlock(
+              text: 'D',
+              boundingBox: Rect.fromLTWH(200, 90, 60, 70),
+              lines: [
+                OcrLine(
+                  text: 'D',
+                  boundingBox: Rect.fromLTWH(200, 90, 60, 70),
+                  confidence: 0.72,
+                ),
+              ],
+            ),
+            const OcrBlock(
+              text: 'O',
+              boundingBox: Rect.fromLTWH(204, 175, 60, 70),
+              lines: [
+                OcrLine(
+                  text: 'O',
+                  boundingBox: Rect.fromLTWH(204, 175, 60, 70),
+                  confidence: 0.75,
+                ),
+              ],
+            ),
+            const OcrBlock(
+              text: 'PUSH',
+              boundingBox: Rect.fromLTWH(215, 620, 100, 36),
+              lines: [
+                OcrLine(
+                  text: 'PUSH',
+                  boundingBox: Rect.fromLTWH(215, 620, 100, 36),
+                  confidence: 0.96,
+                ),
+              ],
+            ),
+          ],
+        );
+
+        final recovered = [
+          const OcrLine(
+            text: 'D',
+            boundingBox: Rect.fromLTWH(202, 95, 58, 66),
+            confidence: 0.95,
+          ),
+          // Simulasi duplikat dari strip kedua yang bertumpuk
+          const OcrLine(
+            text: 'D',
+            boundingBox: Rect.fromLTWH(204, 98, 56, 64),
+            confidence: 0.80,
+          ),
+          const OcrLine(
+            text: 'O',
+            boundingBox: Rect.fromLTWH(206, 178, 58, 66),
+            confidence: 0.96,
+          ),
+          const OcrLine(
+            text: 'R',
+            boundingBox: Rect.fromLTWH(210, 260, 58, 66),
+            confidence: 0.95,
+          ),
+          const OcrLine(
+            text: 'O',
+            boundingBox: Rect.fromLTWH(214, 342, 58, 66),
+            confidence: 0.96,
+          ),
+          const OcrLine(
+            text: 'N',
+            boundingBox: Rect.fromLTWH(218, 424, 58, 66),
+            confidence: 0.95,
+          ),
+          const OcrLine(
+            text: 'G',
+            boundingBox: Rect.fromLTWH(222, 506, 58, 66),
+            confidence: 0.94,
+          ),
+        ];
+
+        final merged = StackedVerticalOcrHelper.mergeIntoPage(
+          basePage: basePage,
+          replacedStrips: const [Rect.fromLTWH(195, 130, 95, 450)],
+          recoveredLines: recovered,
+        );
+
+        final texts = merged.blocks
+            .expand((b) => b.lines)
+            .map((l) => l.text)
+            .toList();
+        expect(texts, ['PUSH', 'D', 'O', 'R', 'O', 'N', 'G']);
+      },
+    );
+
+    test(
+      'LensSelectionHelper memisahkan kolom vertikal DORONG dari PUSH menjadi 2 paragraf bersih',
+      () {
+        final chars = 'DORONG';
+        final lines = <OcrLineData>[
+          for (var i = 0; i < chars.length; i++)
+            OcrLineData(
+              text: chars[i],
+              boundingBox: Rect.fromLTWH(
+                200 + i * 8.0,
+                100 + i * 76.0,
+                56,
+                64,
+              ),
+              blockIndex: i,
+            ),
+          const OcrLineData(
+            text: 'PUSH',
+            boundingBox: Rect.fromLTWH(235, 575, 100, 36),
+            blockIndex: 6,
+          ),
+        ];
+
+        final result = LensSelectionHelper.selectTextInCrop(
+          rawLines: lines,
+          imageCropRect: const Rect.fromLTWH(150, 50, 250, 620),
+          originalImageSize: imageSize,
+        );
+
+        expect(result.hasText, isTrue);
+        expect(result.formattedResult, isNotNull);
+        expect(
+          result.formattedResult!.paragraphs.map((p) => p.text).toList(),
+          ['D\nO\nR\nO\nN\nG', 'PUSH'],
+        );
+      },
+    );
   });
 }

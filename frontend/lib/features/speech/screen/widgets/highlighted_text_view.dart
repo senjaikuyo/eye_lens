@@ -233,7 +233,14 @@ class _HighlightedTextViewState extends State<HighlightedTextView> {
             ),
             children: [
               for (int wIdx = 0; wIdx < paragraph.words.length; wIdx++) ...[
-                if (wIdx > 0) const TextSpan(text: ' '),
+                if (wIdx > 0)
+                  TextSpan(
+                    text: _separatorBetweenWords(
+                      paragraph,
+                      paragraph.words[wIdx - 1],
+                      paragraph.words[wIdx],
+                    ),
+                  ),
                 _buildWordSpan(
                   word: paragraph.words[wIdx],
                   isActive:
@@ -249,6 +256,22 @@ class _HighlightedTextViewState extends State<HighlightedTextView> {
         ),
       ),
     );
+  }
+
+  String _separatorBetweenWords(
+    FormattedParagraph paragraph,
+    FormattedWord prevWord,
+    FormattedWord word,
+  ) {
+    final localStart = prevWord.endIndex - paragraph.startIndex;
+    final localEnd = word.startIndex - paragraph.startIndex;
+    if (localStart >= 0 &&
+        localEnd >= localStart &&
+        localEnd <= paragraph.text.length) {
+      final gap = paragraph.text.substring(localStart, localEnd);
+      if (gap.contains('\n')) return '\n';
+    }
+    return ' ';
   }
 
   InlineSpan _buildWordSpan({

@@ -96,9 +96,9 @@ class OrientationAwareReadingOrder {
           medianLineHeight: medianLineHeight,
         ).length >= 2,
       );
-      final verticalIsTrueMultiColumn = _isTrueMultiColumnSplit(
-        verticalColumns,
-      );
+      final verticalIsTrueMultiColumn =
+          _isTrueMultiColumnSplit(verticalColumns) &&
+          !_isTabularNumericColumns(verticalColumns);
 
       if (horizontalHasMultiItemRow || !verticalIsTrueMultiColumn) {
         return [
@@ -120,6 +120,9 @@ class OrientationAwareReadingOrder {
     }
 
     if (hasVerticalSplit) {
+      if (_isTabularNumericColumns(verticalColumns)) {
+        return _orderBlockItemsByBands(items);
+      }
       return [
         for (final column in verticalColumns)
           ..._orderBlocksRecursiveXY(column, depth: depth + 1),
@@ -233,6 +236,34 @@ class OrientationAwareReadingOrder {
       }
     }
     return repeatedColumn;
+  }
+
+  static final RegExp _numericOrCurrencyRegex = RegExp(
+    r'^(?:(?:rp|idr|usd|eur|sgd|myr|rm|\$|€|£|¥)\.?\s*)?[-+]?\d[\d.,/\s:%xX]*(?:%|x|X|k|K)?$',
+    caseSensitive: false,
+  );
+
+  /// Mendeteksi layout tabular/struk (mis. kolom qty atau kolom harga di sisi
+  /// kiri/kanan nama item) yang harus dibaca baris demi baris kiri-ke-kanan,
+  /// bukan kolom kiri sampai habis lalu kolom kanan seperti artikel 2 kolom.
+  static bool _isTabularNumericColumns(List<List<_BlockGeometry>> columns) {
+    if (columns.length < 2) return false;
+
+    var hasNumericColumn = false;
+    for (final col in columns) {
+      if (col.isEmpty) continue;
+      if (col.any((item) => item.block.lines.length != 1)) {
+        return false;
+      }
+      final allNumeric = col.every((item) {
+        final text = item.block.lines.single.text.trim();
+        return text.isNotEmpty && _numericOrCurrencyRegex.hasMatch(text);
+      });
+      if (allNumeric) {
+        hasNumericColumn = true;
+      }
+    }
+    return hasNumericColumn;
   }
 
   /// Pengurutan fallback berbasis pita baris (row-band) untuk blok-blok yang

@@ -1,9 +1,12 @@
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 import 'package:eye_lens/features/ocr/orientation/orientation_aware_reading_order.dart';
+import 'package:eye_lens/features/ocr/orientation/text_orientation.dart';
+import 'package:eye_lens/features/ocr/orientation/text_orientation_analyzer.dart';
+import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 
 /// Konfigurasi dan ambang batas aturan perapian teks OCR.
 class TextFormatterConfig {
@@ -70,26 +73,45 @@ class TextFormatter {
 
     final List<_RawParagraphAccumulator> rawParagraphs = [];
 
-    // 4. Proses blok demi blok supaya kartu/paragraf terpisah tetap utuh.
-    for (final block in orderedBlocks) {
-      // Paragraph geometry belongs to this block, not a distant title/card.
-      final heights =
-          block.lines
-              .map((l) => l.boundingBox.height)
-              .where((h) => h > 0 && h.isFinite)
-              .toList()
-            ..sort();
-      final middle = heights.length ~/ 2;
-      final median = heights.isEmpty
-          ? 12.0
-          : heights.length.isOdd
-          ? heights[middle]
-          : (heights[middle - 1] + heights[middle]) / 2;
-      _processBlockLines(
-        block: block,
-        safeMedianHeight: max(12.0, median),
-        outputParagraphs: rawParagraphs,
-      );
+    // 4. Proses blok demi blok; gabungkan run blok satu-baris dari detektor
+    // per-baris (mis. PaddleOCR) agar fragmen pada baris horizontal yang sama
+    // menyatu (mis. "2 AIR TAHU Rp 24,000") dan jeda paragraf mengikuti celah
+    // vertikal di citra asli.
+    int index = 0;
+    while (index < orderedBlocks.length) {
+      final block = orderedBlocks[index];
+      if (block.lines.length == 1) {
+        final run = <OcrLineData>[];
+        while (index < orderedBlocks.length &&
+            orderedBlocks[index].lines.length == 1) {
+          run.add(orderedBlocks[index].lines.single);
+          index++;
+        }
+        _processSingleLineBlockRun(
+          lines: run,
+          outputParagraphs: rawParagraphs,
+        );
+      } else {
+        // Paragraph geometry belongs to this block, not a distant title/card.
+        final heights =
+            block.lines
+                .map((l) => l.boundingBox.height)
+                .where((h) => h > 0 && h.isFinite)
+                .toList()
+              ..sort();
+        final middle = heights.length ~/ 2;
+        final median = heights.isEmpty
+            ? 12.0
+            : heights.length.isOdd
+            ? heights[middle]
+            : (heights[middle - 1] + heights[middle]) / 2;
+        _processBlockLines(
+          block: block,
+          safeMedianHeight: max(12.0, median),
+          outputParagraphs: rawParagraphs,
+        );
+        index++;
+      }
     }
 
     if (rawParagraphs.isEmpty) {
@@ -184,6 +206,120 @@ class TextFormatter {
     }
   }
 
+  /// Memproses rangkaian blok satu-baris yang sudah berurutan:
+  /// 1. Menggabungkan fragmen yang berada pada satu baris visual (kiri->kanan)
+  ///    dengan pemisah spasi tunggal (mis. "2" + "AIR TAHU" + "Rp 24,000").
+  /// 2. Mengelompokkan baris-baris yang rapat secara vertikal ke dalam satu
+  ///    paragraf (`\n`), dan memulai paragraf baru (`\n\n`) saat terdapat celah
+  ///    vertikal lebar, perpindahan kolom, perubahan orientasi, atau item daftar.
+  static void _processSingleLineBlockRun({
+    required List<OcrLineData> lines,
+    required List<_RawParagraphAccumulator> outputParagraphs,
+  }) {
+    if (lines.isEmpty) return;
+
+    final dominantOrientation = TextOrientationAnalyzer.analyze(
+      lines,
+    ).dominantOrientation;
+    final readAxis = readingAxisFor(dominantOrientation);
+    final crossAxis = crossAxisFor(readAxis);
+
+    final segments = [
+      for (final line in lines)
+        _ProjectedSegment.from(
+          line: line,
+          fallbackOrientation: dominantOrientation,
+          readAxis: readAxis,
+          crossAxis: crossAxis,
+        ),
+    ];
+
+    // 1. Gabungkan fragmen sejajar pada baris visual yang sama.
+    final rows = <_VisualRow>[];
+    for (final segment in segments) {
+      if (rows.isNotEmpty && _isSameVisualRow(rows.last.lastSegment, segment)) {
+        rows.last.append(segment);
+      } else {
+        rows.add(_VisualRow(segment));
+      }
+    }
+
+    // 2. Kelompokkan baris visual ke dalam paragraf berdasarkan jarak vertikal.
+    _RawParagraphAccumulator? currentPara;
+    _VisualRow? prevRow;
+
+    for (final row in rows) {
+      final lineText = row.text;
+      final isCurrentListItem = TextFormatterConfig.listPrefixRegex.hasMatch(
+        lineText,
+      );
+
+      bool startNewParagraph = false;
+      if (currentPara == null || prevRow == null) {
+        startNewParagraph = true;
+      } else if (isCurrentListItem || currentPara.isListItem) {
+        startNewParagraph = true;
+      } else if (row.orientation != prevRow.orientation) {
+        startNewParagraph = true;
+      } else {
+        final refHeight = max(
+          12.0,
+          (prevRow.crossHeight + row.crossHeight) / 2.0,
+        );
+        final crossGap = row.crossMin - prevRow.crossMax;
+        final isColumnJumpBack = crossGap < -(refHeight * 0.5);
+        final isLargeVerticalGap =
+            crossGap > (TextFormatterConfig.verticalGapFactor * refHeight);
+        final readOverlap =
+            min(prevRow.readMax, row.readMax) -
+            max(prevRow.readMin, row.readMin);
+        final isHorizontallyDisjoint = readOverlap < -(refHeight * 2.0);
+
+        if (isColumnJumpBack || isLargeVerticalGap || isHorizontallyDisjoint) {
+          startNewParagraph = true;
+        }
+      }
+
+      if (startNewParagraph) {
+        if (currentPara != null && currentPara.hasContent) {
+          outputParagraphs.add(currentPara);
+        }
+        currentPara = _RawParagraphAccumulator(isListItem: isCurrentListItem);
+        currentPara.appendLine(lineText, isFirstLine: true);
+      } else {
+        currentPara!.appendLine(lineText, isFirstLine: false);
+      }
+
+      prevRow = row;
+    }
+
+    if (currentPara != null && currentPara.hasContent) {
+      outputParagraphs.add(currentPara);
+    }
+  }
+
+  /// Menilai apakah dua fragmen berurutan berada pada baris visual yang sama.
+  static bool _isSameVisualRow(
+    _ProjectedSegment prev,
+    _ProjectedSegment curr,
+  ) {
+    if (prev.orientation != curr.orientation) return false;
+
+    final minCrossHeight = max(1.0, min(prev.crossHeight, curr.crossHeight));
+    // Fragmen berikutnya harus berada di kanan/maju sepanjang sumbu baca.
+    if (curr.readCenter <= prev.readCenter) return false;
+    if (curr.readMin < prev.readMax - minCrossHeight * 0.5) return false;
+
+    final crossOverlap =
+        min(prev.crossMax, curr.crossMax) - max(prev.crossMin, curr.crossMin);
+    if (crossOverlap >= minCrossHeight * 0.4) {
+      return true;
+    }
+
+    final centerDelta = (curr.crossCenter - prev.crossCenter).abs();
+    return centerDelta <= minCrossHeight * 0.55;
+  }
+
   /// Fallback untuk memformat teks mentah jika tidak ada data posisi/koordinat.
   static FormattedTextResult formatRawText(String rawText) {
     if (rawText.isEmpty) return FormattedTextResult.empty;
@@ -271,4 +407,96 @@ class _RawParagraphAccumulator {
 
   @override
   String toString() => _buffer.toString();
+}
+
+/// Proyeksi koordinat satu baris OCR pada sumbu baca dan sumbu cross dokumen.
+class _ProjectedSegment {
+  final String text;
+  final TextOrientation orientation;
+  final double readMin;
+  final double readMax;
+  final double crossMin;
+  final double crossMax;
+
+  const _ProjectedSegment({
+    required this.text,
+    required this.orientation,
+    required this.readMin,
+    required this.readMax,
+    required this.crossMin,
+    required this.crossMax,
+  });
+
+  double get readCenter => (readMin + readMax) / 2.0;
+  double get crossCenter => (crossMin + crossMax) / 2.0;
+  double get crossHeight => max(1.0, crossMax - crossMin);
+
+  factory _ProjectedSegment.from({
+    required OcrLineData line,
+    required TextOrientation fallbackOrientation,
+    required Offset readAxis,
+    required Offset crossAxis,
+  }) {
+    final rect = line.boundingBox;
+    final corners = [
+      rect.topLeft,
+      rect.topRight,
+      rect.bottomLeft,
+      rect.bottomRight,
+    ];
+    double readMin = double.infinity;
+    double readMax = double.negativeInfinity;
+    double crossMin = double.infinity;
+    double crossMax = double.negativeInfinity;
+
+    for (final corner in corners) {
+      final readProj = corner.dx * readAxis.dx + corner.dy * readAxis.dy;
+      final crossProj = corner.dx * crossAxis.dx + corner.dy * crossAxis.dy;
+      if (readProj < readMin) readMin = readProj;
+      if (readProj > readMax) readMax = readProj;
+      if (crossProj < crossMin) crossMin = crossProj;
+      if (crossProj > crossMax) crossMax = crossProj;
+    }
+
+    return _ProjectedSegment(
+      text: line.text,
+      orientation: line.orientation?.orientation ?? fallbackOrientation,
+      readMin: readMin,
+      readMax: readMax,
+      crossMin: crossMin,
+      crossMax: crossMax,
+    );
+  }
+}
+
+/// Baris visual hasil penggabungan satu atau beberapa fragmen horizontal.
+class _VisualRow {
+  String _text;
+  final TextOrientation orientation;
+  double readMin;
+  double readMax;
+  double crossMin;
+  double crossMax;
+  _ProjectedSegment lastSegment;
+
+  _VisualRow(_ProjectedSegment first)
+    : _text = first.text,
+      orientation = first.orientation,
+      readMin = first.readMin,
+      readMax = first.readMax,
+      crossMin = first.crossMin,
+      crossMax = first.crossMax,
+      lastSegment = first;
+
+  String get text => _text;
+  double get crossHeight => max(1.0, crossMax - crossMin);
+
+  void append(_ProjectedSegment next) {
+    _text = '${_text.trimRight()} ${next.text.trimLeft()}';
+    if (next.readMin < readMin) readMin = next.readMin;
+    if (next.readMax > readMax) readMax = next.readMax;
+    if (next.crossMin < crossMin) crossMin = next.crossMin;
+    if (next.crossMax > crossMax) crossMax = next.crossMax;
+    lastSegment = next;
+  }
 }

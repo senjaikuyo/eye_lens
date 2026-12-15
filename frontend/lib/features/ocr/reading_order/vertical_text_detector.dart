@@ -33,10 +33,14 @@ class VerticalTextDetector {
                   l.boundingBox.center.dy.isFinite,
             )
             .toList()
-          ..sort(
-            (a, b) =>
-                a.boundingBox.center.dx.compareTo(b.boundingBox.center.dx),
-          );
+          ..sort((a, b) {
+            final dy = a.boundingBox.center.dy.compareTo(
+              b.boundingBox.center.dy,
+            );
+            return dy != 0
+                ? dy
+                : a.boundingBox.center.dx.compareTo(b.boundingBox.center.dx);
+          });
     // Bound geometry work for pathological OCR output. No image is retained.
     if (letters.length < minimumCharacters || letters.length > 256) {
       return const [];
@@ -46,33 +50,56 @@ class VerticalTextDetector {
     for (var start = 0; start < letters.length; start++) {
       final anchor = letters[start];
       if (consumed.contains(anchor)) continue;
-      final group =
-          letters
-              .where(
-                (l) =>
-                    (l.boundingBox.center.dx - anchor.boundingBox.center.dx)
-                        .abs() <=
-                    anchor.boundingBox.height * maxCenterSpreadFactor,
-              )
-              .toList()
-            ..sort(
-              (a, b) =>
-                  a.boundingBox.center.dy.compareTo(b.boundingBox.center.dy),
-            );
+
+      // Rangkai huruf dari atas ke bawah berdasarkan kedekatan horizontal
+      // terhadap huruf tepat sebelumnya agar papan yang sedikit miring
+      // (mis. DORONG miring 5°–12°) tetap menyatu dalam 1 kolom.
+      final group = <OcrLineData>[anchor];
+      final localUsed = <OcrLineData>{anchor};
+      while (true) {
+        final prev = group.last;
+        OcrLineData? nextBest;
+        var nextBestDy = double.infinity;
+        for (final candidate in letters) {
+          if (consumed.contains(candidate) || localUsed.contains(candidate)) {
+            continue;
+          }
+          final dy = candidate.boundingBox.center.dy - prev.boundingBox.center.dy;
+          if (dy <= 0) continue;
+          final refH = (prev.boundingBox.height + candidate.boundingBox.height) / 2;
+          final dx = (candidate.boundingBox.center.dx - prev.boundingBox.center.dx).abs();
+          if (dx <= refH * maxCenterSpreadFactor && dy < nextBestDy) {
+            nextBestDy = dy;
+            nextBest = candidate;
+          }
+        }
+        if (nextBest == null) break;
+        group.add(nextBest);
+        localUsed.add(nextBest);
+      }
       if (group.length < minimumCharacters) continue;
       // Tolak serial angka murni (misal 000/12345); kolom vertikal harus
       // memuat minimal satu huruf alfabet.
       if (!group.any((l) => _letter.hasMatch(l.text.trim()))) continue;
-      // Reject list labels next to longer text or numeric serials on same row.
+      // Reject list labels next to longer text or adjacent horizontal letters,
+      // while allowing two separate vertical signs side-by-side (e.g. DORONG | TARIK).
       final hasRowContent = group.any(
-        (l) => lines.any(
-          (other) =>
-              !identical(l, other) &&
-              other.text.trim().isNotEmpty &&
-              !group.contains(other) &&
+        (l) => lines.any((other) {
+          if (identical(l, other) || group.contains(other)) return false;
+          final otherTrimmed = other.text.trim();
+          if (otherTrimmed.isEmpty) return false;
+          final sameRow =
               (other.boundingBox.center.dy - l.boundingBox.center.dy).abs() <
-                  l.boundingBox.height * .5,
-        ),
+              l.boundingBox.height * .5;
+          if (!sameRow) return false;
+          if (otherTrimmed.length > 1) return true;
+          final horizGap = max(
+            0.0,
+            max(l.boundingBox.left, other.boundingBox.left) -
+                min(l.boundingBox.right, other.boundingBox.right),
+          );
+          return horizGap <= l.boundingBox.height * 2.5;
+        }),
       );
       if (hasRowContent) continue;
       final heights = group.map((l) => l.boundingBox.height).toList()..sort();
@@ -90,8 +117,15 @@ class VerticalTextDetector {
       if (steps.any((s) => (s - mean).abs() > mean * maxStepDeviationRatio)) {
         continue;
       }
-      final xs = group.map((l) => l.boundingBox.center.dx);
-      if (xs.reduce(max) - xs.reduce(min) > height * maxCenterSpreadFactor) {
+      // Pastikan kemiringan horizontal antar huruf konsisten (bukan zig-zag acak).
+      final dxSteps = List.generate(
+        group.length - 1,
+        (i) =>
+            group[i + 1].boundingBox.center.dx - group[i].boundingBox.center.dx,
+      );
+      final meanDx = dxSteps.reduce((a, b) => a + b) / dxSteps.length;
+      if (dxSteps.any((d) => d.abs() > height * maxCenterSpreadFactor) ||
+          dxSteps.any((d) => (d - meanDx).abs() > height * maxCenterSpreadFactor)) {
         continue;
       }
       columns.add(List.unmodifiable(group));

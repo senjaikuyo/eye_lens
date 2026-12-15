@@ -759,8 +759,10 @@ class StackedVerticalOcrHelper {
         recoveredChars >= existingChars;
   }
 
-  /// Menggabungkan hasil pemulihan vertikal ke [basePage]: mengganti hanya blok
-  /// yang berada di dalam [replacedStrips] dan mempertahankan blok lainnya utuh.
+  /// Menggabungkan hasil pemulihan vertikal ke [basePage]: mengganti blok yang
+  /// berada di dalam [replacedStrips] atau bertumpuk kuat dengan [recoveredLines]
+  /// (mencegah huruf ganda seperti `D O D R O N G`), sambil mempertahankan blok
+  /// lain di luar strip secara utuh.
   static OcrPage mergeIntoPage({
     required OcrPage basePage,
     required List<Rect> replacedStrips,
@@ -768,11 +770,24 @@ class StackedVerticalOcrHelper {
   }) {
     if (recoveredLines.isEmpty) return basePage;
 
+    final dedupedRecovered = _deduplicateRecoveredLines(recoveredLines);
+    if (dedupedRecovered.isEmpty) return basePage;
+
     final keptBlocks = <OcrBlock>[];
     for (final block in basePage.blocks) {
       final retainedLines = block.lines.where((line) {
-        final center = line.boundingBox.center;
-        return !replacedStrips.any((strip) => strip.inflate(4).contains(center));
+        final box = line.boundingBox;
+        final center = box.center;
+        final insideStrip = replacedStrips.any(
+          (strip) =>
+              strip.inflate(4).contains(center) ||
+              _overlapRatio(box, strip) >= 0.35,
+        );
+        if (insideStrip) return false;
+        final overlapsRecovered = dedupedRecovered.any(
+          (rec) => _overlapRatio(box, rec.boundingBox) >= 0.35,
+        );
+        return !overlapsRecovered;
       }).toList();
       if (retainedLines.isEmpty) continue;
       final bounds = retainedLines
@@ -787,7 +802,7 @@ class StackedVerticalOcrHelper {
       );
     }
 
-    for (final line in recoveredLines) {
+    for (final line in dedupedRecovered) {
       keptBlocks.add(
         OcrBlock(
           text: line.text,
@@ -798,6 +813,40 @@ class StackedVerticalOcrHelper {
     }
 
     return OcrPage(blocks: keptBlocks);
+  }
+
+  static List<OcrLine> _deduplicateRecoveredLines(List<OcrLine> lines) {
+    if (lines.length <= 1) return lines;
+    final kept = <OcrLine>[];
+    for (final candidate in lines) {
+      var replacedIndex = -1;
+      var duplicateFound = false;
+      for (var i = 0; i < kept.length; i++) {
+        if (_overlapRatio(kept[i].boundingBox, candidate.boundingBox) >= 0.35) {
+          duplicateFound = true;
+          final keptConf = kept[i].confidence ?? 0.0;
+          final candConf = candidate.confidence ?? 0.0;
+          if (candConf > keptConf) {
+            replacedIndex = i;
+          }
+          break;
+        }
+      }
+      if (!duplicateFound) {
+        kept.add(candidate);
+      } else if (replacedIndex >= 0) {
+        kept[replacedIndex] = candidate;
+      }
+    }
+    return kept;
+  }
+
+  static double _overlapRatio(Rect a, Rect b) {
+    final inter = a.intersect(b);
+    if (inter.width <= 0 || inter.height <= 0) return 0.0;
+    final minArea = math.min(a.width * a.height, b.width * b.height);
+    if (minArea <= 0) return 0.0;
+    return (inter.width * inter.height) / minArea;
   }
 
   static bool _isWellRecognizedInPass1({
@@ -873,7 +922,10 @@ class StackedVerticalOcrHelper {
             result[i].width * result[i].height,
             rect.width * rect.height,
           );
-          if (minArea > 0 && (inter.width * inter.height) / minArea >= 0.5) {
+          final minW = math.min(result[i].width, rect.width);
+          final sameColumnOverlap = minW > 0 && (inter.width / minW) >= 0.5;
+          if ((minArea > 0 && (inter.width * inter.height) / minArea >= 0.5) ||
+              sameColumnOverlap) {
             result[i] = result[i].expandToInclude(rect);
             merged = true;
             break;

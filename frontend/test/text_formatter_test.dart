@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 import 'package:eye_lens/features/speech/logic/text_formatter.dart';
+import 'package:eye_lens/features/speech/logic/tts_segment_planner.dart';
+import 'package:eye_lens/features/speech/logic/tts_service.dart';
 
 void main() {
   group('TextFormatter Tests', () {
@@ -308,5 +310,106 @@ void main() {
       expect(result.paragraphs[2].text, 'tomorrow');
       expect(result.fullText, raw);
     });
+
+    test(
+      '9. Struk belanja menggabungkan baris sejajar kiri-ke-kanan dan menjaga jarak paragraf + TTS',
+      () {
+        OcrBlockData single(String text, double x, double y, double w, double h) {
+          final rect = Rect.fromLTWH(x, y, w, h);
+          return OcrBlockData(
+            text: text,
+            boundingBox: rect,
+            lines: [OcrLineData(text: text, boundingBox: rect)],
+          );
+        }
+
+        // Meniru hasil deteksi per-kotak PaddleOCR pada struk Morning Bakery KBC
+        // (docs/aw (2).jpeg), termasuk sedikit kemiringan horizontal.
+        final doc = OcrDocumentData(
+          blocks: [
+            single('Morning Bakery KBC', 190, 180, 280, 28),
+            single('(0812 6630 1105)', 215, 220, 230, 26),
+            single('jhoni', 295, 330, 70, 26),
+            single('Dilayani oleh: Niar', 210, 430, 240, 28),
+            // Item 1 (sedikit miring: y=500 -> 498 -> 494)
+            single('2', 120, 500, 18, 22),
+            single('AIR TAHU', 190, 498, 120, 24),
+            single('Rp 24,000', 475, 494, 115, 24),
+            single('AIR TAHU DINGIN', 250, 528, 200, 22),
+            // Item 2
+            single('1', 120, 558, 16, 22),
+            single('AIR PUTIH', 190, 556, 125, 24),
+            single('Rp 2,000', 488, 552, 102, 24),
+            single('PANAS', 250, 586, 85, 22),
+            // Subtotal & Tax
+            single('Subtotal', 120, 646, 100, 24),
+            single('Rp 23,636.36', 445, 642, 145, 24),
+            single('Tax 10%', 120, 678, 95, 22),
+            single('Rp 2,363.64', 458, 674, 132, 22),
+            // Total & Cash
+            single('Total', 120, 740, 70, 24),
+            single('Rp 26,000', 475, 736, 115, 24),
+            single('KBC CASH 2', 120, 774, 140, 24),
+            single('Rp 26,000.00', 445, 770, 145, 24),
+            // Footer
+            single('Self-Order T 326', 180, 845, 300, 40),
+            single('260-6-036519', 240, 898, 180, 28),
+            single('12/15/2026, 8:07 AM', 200, 938, 260, 28),
+          ],
+          rawText: '',
+        );
+
+        final result = TextFormatter.format(doc);
+
+        expect(result.paragraphs.map((p) => p.text).toList(), [
+          'Morning Bakery KBC\n(0812 6630 1105)',
+          'jhoni',
+          'Dilayani oleh: Niar',
+          '2 AIR TAHU Rp 24,000\nAIR TAHU DINGIN\n1 AIR PUTIH Rp 2,000\nPANAS',
+          'Subtotal Rp 23,636.36\nTax 10% Rp 2,363.64',
+          'Total Rp 26,000\nKBC CASH 2 Rp 26,000.00',
+          'Self-Order T 326\n260-6-036519\n12/15/2026, 8:07 AM',
+        ]);
+
+        // Pastikan offset seluruh kata & paragraf presisi untuk highlight & TTS
+        for (final word in result.allWords) {
+          expect(
+            result.fullText.substring(word.startIndex, word.endIndex),
+            word.text,
+          );
+        }
+        for (final para in result.paragraphs) {
+          expect(
+            result.fullText.substring(para.startIndex, para.endIndex),
+            para.text,
+          );
+        }
+
+        // Pastikan TTS membacakan satu baris item dalam satu segmen natural
+        final segments = TtsSegmentPlanner.plan(
+          text: result.fullText,
+          formattedResult: result,
+          languageMode: TtsLanguageMode.indonesian,
+          uiLanguageCode: 'id',
+        );
+        expect(
+          segments.map((s) => s.text.trim()),
+          containsAllInOrder([
+            'Morning Bakery KBC',
+            '(0812 6630 1105)',
+            'jhoni',
+            'Dilayani oleh: Niar',
+            '2 AIR TAHU Rp 24,000',
+            'AIR TAHU DINGIN',
+            '1 AIR PUTIH Rp 2,000',
+            'PANAS',
+            'Subtotal Rp 23,636.36',
+            'Tax 10% Rp 2,363.64',
+            'Total Rp 26,000',
+            'KBC CASH 2 Rp 26,000.00',
+          ]),
+        );
+      },
+    );
   });
 }

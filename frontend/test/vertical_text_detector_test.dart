@@ -117,4 +117,46 @@ void main() {
   test('pathological volumes are bounded', () {
     expect(VerticalTextDetector.hasStrongCandidate(stack('B' * 257)), isFalse);
   });
+
+  test('tilted vertical column (DORONG ~8 deg) stays one unified column', () {
+    final chars = 'DORONG';
+    final lines = [
+      for (var i = 0; i < chars.length; i++)
+        OcrLineData(
+          text: chars[i],
+          boundingBox: Rect.fromLTWH(
+            100 + i * 9.0, // total drift 45px > 0.6 * 50 = 30px
+            100 + i * 62.0,
+            40,
+            50,
+          ),
+        ),
+      const OcrLineData(
+        text: 'PUSH',
+        boundingBox: Rect.fromLTWH(135, 480, 90, 32),
+      ),
+    ];
+
+    final columns = VerticalTextDetector.characterColumns(lines);
+    expect(columns, hasLength(1));
+    expect(
+      columns.single.map((l) => l.text).toList(),
+      ['D', 'O', 'R', 'O', 'N', 'G'],
+    );
+  });
+
+  test('two side-by-side vertical signs stay two separate columns', () {
+    final left = stack('DORONG', size: 30, step: 38);
+    final right = List.generate(
+      5,
+      (i) => OcrLineData(
+        text: 'TARIK'[i],
+        boundingBox: Rect.fromLTWH(320, 100 + i * 38.0, 22, 30),
+      ),
+    );
+    final columns = VerticalTextDetector.characterColumns([...left, ...right]);
+    expect(columns, hasLength(2));
+    expect(columns[0].map((l) => l.text).join(), 'DORONG');
+    expect(columns[1].map((l) => l.text).join(), 'TARIK');
+  });
 }

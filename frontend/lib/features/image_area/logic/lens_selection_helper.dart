@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/features/speech/models/text_formatter_models.dart';
 import 'package:eye_lens/features/ocr/correction/ocr_text_validator.dart';
+import 'package:eye_lens/features/ocr/reading_order/vertical_text_detector.dart';
 import 'package:eye_lens/features/speech/logic/text_formatter.dart';
 
 /// Posisi titik pegangan (handle) untuk mengubah ukuran bingkai seleksi.
@@ -554,9 +555,20 @@ class LensSelectionHelper {
       );
     }
 
-    // Kelompokkan baris yang lolos ke dalam blok
+    // Pertahankan kolom huruf vertikal (mis. D/O/R/O/N/G) sebagai blok sendiri
+    // konsisten dengan OcrService.buildOcrResult agar tidak tercampur dengan
+    // teks horizontal di bawahnya (mis. PUSH).
+    final verticalColumns = VerticalTextDetector.characterColumns(
+      selectedLines,
+    );
+    final verticalLines = <OcrLineData>{
+      for (final column in verticalColumns) ...column,
+    };
+
+    // Kelompokkan baris non-vertikal yang lolos ke dalam blok
     final Map<int, List<OcrLineData>> blockMap = {};
     for (final line in selectedLines) {
+      if (verticalLines.contains(line)) continue;
       blockMap.putIfAbsent(line.blockIndex, () => []).add(line);
     }
 
@@ -580,6 +592,19 @@ class LensSelectionHelper {
           text: lines.map((l) => l.text).join('\n'),
           boundingBox: blockRect ?? Rect.zero,
           lines: lines,
+        ),
+      );
+    }
+
+    for (final column in verticalColumns) {
+      final bounds = column
+          .map((line) => line.boundingBox)
+          .reduce((a, b) => a.expandToInclude(b));
+      blocks.add(
+        OcrBlockData(
+          text: column.map((line) => line.text).join('\n'),
+          boundingBox: bounds,
+          lines: column,
         ),
       );
     }

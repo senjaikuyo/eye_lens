@@ -171,15 +171,15 @@
 
                         <div class="list-content">
                             <p class="list-title">
-                                {{ \Illuminate\Support\Str::limit($feedback->komentar ?: 'Masukan dari pengguna', 80) }}
+                                {{ \Illuminate\Support\Str::limit($feedback->pesan ?: 'Masukan dari pengguna', 80) }}
                             </p>
                             <p class="list-description">
-                                Rating {{ $feedback->rating ?? '-' }}/5 · Feedback dari pengguna
+                                {{ $feedback->user->name ?? 'Pengguna' }} · Feedback dari pengguna
                             </p>
                         </div>
 
                         <span class="time-badge">
-                            {{ optional($feedback->waktu)->diffForHumans() ?? '-' }}
+                            {{ optional($feedback->created_at)->diffForHumans() ?? '-' }}
                         </span>
                     </div>
                 @empty

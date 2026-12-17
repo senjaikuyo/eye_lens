@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+
+import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/speech/widgets/audio_progress_slider.dart';
+import 'package:eye_lens/ui/speech/widgets/audio_speed_selector.dart';
+
+/// Bilah kontrol pemutar audio bacaan berisi slider progres, pemilih bahasa,
+/// tombol mundur/maju 10 detik, putar/jeda, dan pengatur kecepatan.
+class AudioPlayerBar extends StatelessWidget {
+  final bool isTextView;
+  final bool isDark;
+  final bool cursorColorEnabled;
+  final Color highlightColor;
+  final double progress;
+  final Duration currentPosition;
+  final Duration totalDuration;
+  final ValueChanged<double>? onSeekStart;
+  final ValueChanged<double> onSeekChanged;
+  final ValueChanged<double>? onSeekEnd;
+  final String selectedLanguage;
+  final String? activeLanguageCode;
+  final VoidCallback onLanguageTap;
+  final VoidCallback onRewind;
+  final bool isPlaying;
+  final bool isPreparing;
+  final double? prepareProgress;
+  final VoidCallback onPlayPause;
+  final VoidCallback onForward;
+  final double speed;
+  final VoidCallback onSpeedTap;
+  final double bottomPadding;
+
+  const AudioPlayerBar({
+    super.key,
+    required this.isTextView,
+    required this.isDark,
+    required this.cursorColorEnabled,
+    required this.highlightColor,
+    required this.progress,
+    required this.currentPosition,
+    required this.totalDuration,
+    this.onSeekStart,
+    required this.onSeekChanged,
+    this.onSeekEnd,
+    required this.selectedLanguage,
+    this.activeLanguageCode,
+    required this.onLanguageTap,
+    required this.onRewind,
+    required this.isPlaying,
+    this.isPreparing = false,
+    this.prepareProgress,
+    required this.onPlayPause,
+    required this.onForward,
+    required this.speed,
+    required this.onSpeedTap,
+    required this.bottomPadding,
+  });
+
+  BoxDecoration _circleDecoration({double alpha = 0.2, double blur = 4, double dy = 2}) {
+    return BoxDecoration(
+      color: Colors.white,
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(color: Colors.black.withValues(alpha: alpha), blurRadius: blur, offset: Offset(0, dy)),
+      ],
+    );
+  }
+
+  Widget _buildIconButton({required VoidCallback onTap, required IconData icon}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: _circleDecoration(),
+        child: Center(child: Icon(icon, color: Colors.black, size: 30)),
+      ),
+    );
+  }
+
+  Widget _buildLanguageButton() {
+    return Semantics(
+      button: true,
+      label: selectedLanguage == 'Auto'
+          ? 'Bahasa bacaan otomatis'
+          : 'Bahasa bacaan $selectedLanguage',
+      child: GestureDetector(
+        onTap: onLanguageTap,
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: _circleDecoration(),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              ClipOval(
+                child: Image.asset(_resolveFlagAsset(), width: 36, height: 36, fit: BoxFit.cover),
+              ),
+              if (selectedLanguage == 'Auto')
+                Positioned(
+                  bottom: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: AppColors.black.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'AUTO',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlayPauseButton() {
+    final determinate = prepareProgress != null && prepareProgress! > 0.0 && prepareProgress! < 1.0;
+    return Semantics(
+      button: true,
+      label: isPreparing ? 'Menyiapkan audio' : (isPlaying ? 'Jeda audio' : 'Putar audio'),
+      child: GestureDetector(
+        onTap: onPlayPause,
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: _circleDecoration(alpha: 0.25, blur: 6, dy: 3),
+          child: Center(
+            child: isPreparing
+                ? SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      value: determinate ? prepareProgress : null,
+                      strokeWidth: 3.2,
+                      color: Colors.black,
+                    ),
+                  )
+                : Icon(
+                    isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    color: Colors.black,
+                    size: 38,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.only(left: 20, right: 20, top: 14, bottom: bottomPadding + 18),
+      decoration: BoxDecoration(
+        color: isTextView
+            ? (isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF4F4F6))
+            : Colors.black.withValues(alpha: 0.35),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AudioProgressSlider(
+            isLightContainer: isTextView && !isDark,
+            cursorColorEnabled: cursorColorEnabled,
+            highlightColor: highlightColor,
+            progress: progress,
+            currentPosition: currentPosition,
+            totalDuration: totalDuration,
+            isPreparing: isPreparing,
+            prepareProgress: prepareProgress,
+            onSeekStart: onSeekStart,
+            onSeekChanged: onSeekChanged,
+            onSeekEnd: onSeekEnd,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildLanguageButton(),
+              _buildIconButton(onTap: onRewind, icon: Icons.replay_10_rounded),
+              _buildPlayPauseButton(),
+              _buildIconButton(onTap: onForward, icon: Icons.forward_10_rounded),
+              AudioSpeedSelector(speed: speed, onSpeedTap: onSpeedTap),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _resolveFlagAsset() {
+    if (selectedLanguage == 'English') return 'assets/images/flag_usa.png';
+    if (selectedLanguage == 'Indonesia') return 'assets/images/flag_indonesia.png';
+    final isActiveEnglish = activeLanguageCode?.toLowerCase().startsWith('en') ?? false;
+    return isActiveEnglish ? 'assets/images/flag_usa.png' : 'assets/images/flag_indonesia.png';
+  }
+}

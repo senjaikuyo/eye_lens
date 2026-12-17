@@ -8,10 +8,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Logika OTP dan reset token untuk alur lupa kata sandi.
+ * Logika OTP dan token sementara untuk alur lupa kata sandi dan registrasi.
  *
  * Seluruh state disimpan di Cache agar tidak menambah tabel baru. Kode OTP
- * hanya disimpan dalam bentuk hash dan token reset tidak pernah dikirim
+ * hanya disimpan dalam bentuk hash dan token sementara tidak pernah dikirim
  * kembali selain sekali saat verifikasi berhasil.
  */
 class AuthService
@@ -36,10 +36,10 @@ class AuthService
      *
      * @return array{otp: string, retry_after: int|null}
      */
-    public function requestOtp(string $email): array
+    public function requestOtp(string $email, string $purpose = 'reset'): array
     {
         $cooldownSeconds = max(1, (int) config('eyelens.otp.resend_cooldown_seconds', 60));
-        $cooldownKey = $this->cooldownKey($email);
+        $cooldownKey = $this->cooldownKey($email, $purpose);
 
         // Cache::add bersifat atomik: hanya request pertama dalam cooldown
         // yang boleh mengganti OTP untuk email ini.
@@ -54,16 +54,16 @@ class AuthService
             return ['otp' => '', 'retry_after' => $retryAfter];
         }
 
-        // OTP dan reset token lama tidak boleh dipakai lagi.
-        Cache::forget($this->resetTokenKey($email));
-        Cache::forget($this->otpKey($email));
+        // OTP dan token lama untuk purpose ini tidak boleh dipakai lagi.
+        Cache::forget($this->tokenKey($email, $purpose));
+        Cache::forget($this->otpKey($email, $purpose));
 
         $otp = (string) random_int(100000, 999999);
         $expiresAt = now()->addMinutes($this->otpExpiryMinutes());
 
         // Simpan hash OTP, bukan kode aslinya. Payload menyimpan waktu
         // kedaluwarsa agar sisa TTL tidak bertambah saat percobaan salah.
-        Cache::put($this->otpKey($email), [
+        Cache::put($this->otpKey($email, $purpose), [
             'otp_hash' => Hash::make($otp),
             'attempts' => 0,
             'expires_at' => $expiresAt->getTimestamp(),
@@ -73,13 +73,13 @@ class AuthService
     }
 
     /**
-     * Verifikasi OTP dan berikan reset token sementara.
+     * Verifikasi OTP dan berikan token sementara.
      */
-    public function verifyOtp(string $email, string $code): string
+    public function verifyOtp(string $email, string $code, string $purpose = 'reset'): string
     {
-        $cacheKey = $this->otpKey($email);
+        $cacheKey = $this->otpKey($email, $purpose);
 
-        return Cache::lock($cacheKey.':lock', 5)->block(3, function () use ($email, $code, $cacheKey): string {
+        return Cache::lock($cacheKey.':lock', 5)->block(3, function () use ($email, $code, $cacheKey, $purpose): string {
             $cacheData = Cache::get($cacheKey);
 
             if (! is_array($cacheData) || ! isset($cacheData['otp_hash'])) {
@@ -138,21 +138,21 @@ class AuthService
             // OTP valid. Hapus OTP terlebih dahulu agar tidak dapat dipakai dua kali.
             Cache::forget($cacheKey);
 
-            $plainResetToken = Str::random(64);
+            $plainToken = Str::random(64);
 
             Cache::put(
-                $this->resetTokenKey($email),
-                hash('sha256', $plainResetToken),
+                $this->tokenKey($email, $purpose),
+                hash('sha256', $plainToken),
                 now()->addMinutes($this->resetTokenTtlMinutes())
             );
 
-            return $plainResetToken;
+            return $plainToken;
         });
     }
 
     public function assertValidResetToken(string $email, string $plainToken): void
     {
-        $cachedTokenHash = Cache::get($this->resetTokenKey($email));
+        $cachedTokenHash = Cache::get($this->tokenKey($email, 'reset'));
 
         if (! is_string($cachedTokenHash) || ! hash_equals($cachedTokenHash, hash('sha256', $plainToken))) {
             $this->throwInvalidResetToken();
@@ -160,11 +160,11 @@ class AuthService
     }
 
     /**
-     * Konsumsi token secara atomik agar hanya bisa dipakai sekali.
+     * Konsumsi token reset secara atomik agar hanya bisa dipakai sekali.
      */
     public function consumeResetToken(string $email, string $plainToken): void
     {
-        $consumedTokenHash = Cache::pull($this->resetTokenKey($email));
+        $consumedTokenHash = Cache::pull($this->tokenKey($email, 'reset'));
 
         if (! is_string($consumedTokenHash) || ! hash_equals($consumedTokenHash, hash('sha256', $plainToken))) {
             $this->throwInvalidResetToken();
@@ -173,7 +173,21 @@ class AuthService
 
     public function forgetResetToken(string $email): void
     {
-        Cache::forget($this->resetTokenKey($email));
+        Cache::forget($this->tokenKey($email, 'reset'));
+    }
+
+    /**
+     * Konsumsi token verifikasi registrasi secara atomik agar hanya bisa dipakai sekali.
+     */
+    public function consumeRegistrationToken(string $email, string $plainToken): void
+    {
+        $consumedTokenHash = Cache::pull($this->tokenKey($email, 'register'));
+
+        if (! is_string($consumedTokenHash) || ! hash_equals($consumedTokenHash, hash('sha256', $plainToken))) {
+            throw ValidationException::withMessages([
+                'registration_token' => ['Sesi verifikasi pendaftaran tidak valid atau telah kedaluwarsa. Silakan ulangi verifikasi OTP.'],
+            ]);
+        }
     }
 
     private function throwInvalidResetToken(): never
@@ -183,18 +197,18 @@ class AuthService
         ]);
     }
 
-    private function otpKey(string $email): string
+    private function otpKey(string $email, string $purpose = 'reset'): string
     {
-        return "pwd_reset:{$email}";
+        return $purpose === 'register' ? "reg_otp:{$email}" : "pwd_reset:{$email}";
     }
 
-    private function resetTokenKey(string $email): string
+    private function tokenKey(string $email, string $purpose = 'reset'): string
     {
-        return "pwd_reset_token:{$email}";
+        return $purpose === 'register' ? "reg_token:{$email}" : "pwd_reset_token:{$email}";
     }
 
-    private function cooldownKey(string $email): string
+    private function cooldownKey(string $email, string $purpose = 'reset'): string
     {
-        return "pwd_reset_cooldown:{$email}";
+        return $purpose === 'register' ? "reg_otp_cooldown:{$email}" : "pwd_reset_cooldown:{$email}";
     }
 }

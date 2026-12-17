@@ -423,6 +423,16 @@ class AppStrings {
   String get voiceDownloadManualTitle =>
       isIndonesian ? 'Unduh Paket Suara Manual' : 'Download Voice Manually';
   String get voiceDownloadManualMessage => isIndonesian
-      ? 'Buka Pengaturan HP â†’ Aksesibilitas atau Bahasa â†’ Text-to-Speech, lalu unduh data suara Bahasa Indonesia dan Bahasa Inggris.'
-      : 'Open Phone Settings â†’ Accessibility or Language â†’ Text-to-Speech, then download Indonesian and English voice data.';
+      ? 'Buka Pengaturan HP → Aksesibilitas atau Bahasa → Text-to-Speech, lalu unduh data suara Bahasa Indonesia dan Bahasa Inggris.'
+      : 'Open Phone Settings → Accessibility or Language → Text-to-Speech, then download Indonesian and English voice data.';
+
+  // Register OTP
+  String get registerEmailStepDesc => isIndonesian
+      ? 'Masukkan email Anda untuk menerima kode verifikasi 6 digit sebelum membuat akun.'
+      : 'Enter your email to receive a 6-digit verification code before creating an account.';
+  String get registerDetailsTitle =>
+      isIndonesian ? 'Lengkapi Data Akun' : 'Complete Account Details';
+  String get registerDetailsDesc => isIndonesian
+      ? 'Email terverifikasi. Silakan lengkapi nama dan kata sandi akun Anda.'
+      : 'Email verified. Please complete your name and password.';
 }

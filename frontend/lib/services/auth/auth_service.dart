@@ -47,11 +47,71 @@ class AuthService {
       AuthSessionStorage.setBaseUrl(url);
   static String get baseUrl => AuthSessionStorage.baseUrl;
 
+  /// Mengirim kode OTP 6 digit ke email sebelum pendaftaran akun.
+  Future<String> sendRegisterOtp(String email) async {
+    if (_staticLogin) return 'Kode verifikasi telah dikirim ke email Anda.';
+
+    final currentBaseUrl = await getBaseUrl();
+    final response = await _client
+        .post(
+          Uri.parse('$currentBaseUrl/register/send-otp'),
+          headers: AuthHttpHelper.jsonHeaders(),
+          body: jsonEncode({'email': email.trim()}),
+        )
+        .timeout(requestTimeout);
+
+    final data = AuthHttpHelper.decodeResponse(response);
+    if (response.statusCode == 429) {
+      throw Exception(AuthHttpHelper.rateLimitMessage(data));
+    }
+    if (AuthHttpHelper.isSuccess(response.statusCode)) {
+      return data['message'] ?? 'Kode verifikasi telah dikirim ke email Anda.';
+    }
+    throw Exception(
+      AuthHttpHelper.extractErrorMessage(
+        data,
+        'Gagal mengirim kode verifikasi.',
+      ),
+    );
+  }
+
+  /// Verifikasi kode OTP registrasi 6 digit dan kembalikan `registration_token`.
+  Future<String> verifyRegisterOtp({
+    required String email,
+    required String code,
+  }) async {
+    if (_staticLogin) return 'static-registration-token';
+
+    final currentBaseUrl = await getBaseUrl();
+    final response = await _client
+        .post(
+          Uri.parse('$currentBaseUrl/register/verify-otp'),
+          headers: AuthHttpHelper.jsonHeaders(),
+          body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
+        )
+        .timeout(requestTimeout);
+
+    final data = AuthHttpHelper.decodeResponse(response);
+    if (response.statusCode == 429) {
+      throw Exception(AuthHttpHelper.rateLimitMessage(data));
+    }
+    if (!AuthHttpHelper.isSuccess(response.statusCode)) {
+      throw Exception(
+        AuthHttpHelper.extractErrorMessage(data, 'Kode verifikasi tidak valid.'),
+      );
+    }
+
+    final token = data['registration_token'];
+    if (token is String && token.isNotEmpty) return token;
+    throw Exception('Token registrasi tidak ditemukan pada respons server.');
+  }
+
   Future<Map<String, dynamic>> register({
     required String name,
     required String email,
     required String password,
     required String passwordConfirmation,
+    String? registrationToken,
   }) async {
     if (_staticLogin) {
       final data = _buildStaticAuthPayload(name: name, email: email);
@@ -66,6 +126,7 @@ class AuthService {
         'email': email,
         'password': password,
         'password_confirmation': passwordConfirmation,
+        'registration_token': ?registrationToken,
       },
       fallbackError: 'Registration failed',
     );

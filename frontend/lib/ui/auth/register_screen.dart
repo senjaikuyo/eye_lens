@@ -3,71 +3,74 @@ import 'package:flutter/material.dart';
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/services/auth/auth_service.dart';
-import 'package:eye_lens/ui/auth/widgets/auth_header.dart';
-import 'package:eye_lens/ui/auth/widgets/register_form.dart';
+import 'package:eye_lens/ui/auth/register_controller.dart';
+import 'package:eye_lens/ui/auth/widgets/forgot_password_header_widgets.dart';
+import 'package:eye_lens/ui/auth/widgets/register_step_body.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
-import 'package:eye_lens/utils/error_message.dart';
 
-/// Layar pendaftaran akun baru. Dipakai dari: [LoginScreen] -> [AuthService].
+/// Layar pendaftaran akun 3 langkah dengan verifikasi OTP email.
+/// Dipakai dari: [LoginScreen]. Dikelola oleh: [RegisterController] -> [AuthService].
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final AuthService? authService;
+  const RegisterScreen({super.key, this.authService});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-  final _nameFocus = FocusNode();
-  final _emailFocus = FocusNode();
-  final _passwordFocus = FocusNode();
-  final _confirmPasswordFocus = FocusNode();
   final _formKey = GlobalKey<FormState>();
-  final _authService = AuthService();
-
-  bool _obscurePassword = true;
+  final _emailCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _passFocus = FocusNode();
+  final _confirmFocus = FocusNode();
+  late final RegisterController _ctrl;
+  bool _obscurePass = true;
   bool _obscureConfirm = true;
-  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = RegisterController(authService: widget.authService);
+  }
 
   @override
   void dispose() {
-    for (final c in [_nameController, _emailController, _passwordController, _confirmPasswordController]) {
+    _ctrl.dispose();
+    for (final c in [_emailCtrl, _nameCtrl, _passCtrl, _confirmCtrl]) {
       c.dispose();
     }
-    for (final f in [_nameFocus, _emailFocus, _passwordFocus, _confirmPasswordFocus]) {
+    for (final f in [_nameFocus, _passFocus, _confirmFocus]) {
       f.dispose();
     }
     super.dispose();
   }
 
-  bool _validate() =>
-      AuthService.isStaticLogin || (_formKey.currentState?.validate() ?? false);
+  bool _validate() => AuthService.isStaticLogin || (_formKey.currentState?.validate() ?? false);
 
-  Future<void> _onRegisterPressed(AppStrings strings) async {
-    if (!_validate() || _isLoading) return;
-    setState(() => _isLoading = true);
-    try {
-      await _authService.register(
-        name: _nameController.text.trim(),
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        passwordConfirmation: _confirmPasswordController.text,
-      );
-      if (!mounted) return;
-      context.showSnack(
-        strings.registerSuccess,
-        backgroundColor: AppColors.black,
-        duration: const Duration(seconds: 2),
-      );
-      context.navigator.pop();
-    } catch (e) {
-      if (mounted) context.showSnack(readableError(e), backgroundColor: Colors.red);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+  void _showErr(String? err) {
+    if (err != null && mounted) context.showSnack(err, backgroundColor: Colors.red);
+  }
+
+  Future<void> _onResend(AppStrings s) async {
+    final err = await _ctrl.resendOtp();
+    if (!mounted) return;
+    if (err != null) return _showErr(err);
+    context.showSnack('${s.codeSentTo} ${_ctrl.email}', backgroundColor: Colors.green);
+  }
+
+  Future<void> _onRegister(AppStrings s) async {
+    if (!_validate()) return;
+    final err = await _ctrl.submitRegistration(
+      name: _nameCtrl.text, password: _passCtrl.text, confirmation: _confirmCtrl.text,
+    );
+    if (!mounted) return;
+    if (err != null) return _showErr(err);
+    context.showSnack(s.registerSuccess, backgroundColor: AppColors.black, duration: const Duration(seconds: 2));
+    context.navigator.pop();
   }
 
   @override
@@ -77,37 +80,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: isDark ? AppColors.black : AppColors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent, elevation: 0,
+        iconTheme: IconThemeData(color: isDark ? AppColors.white : AppColors.black),
+      ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AuthHeader(isDark: isDark),
-              const SizedBox(height: 48),
-              RegisterForm(
-                formKey: _formKey,
-                nameController: _nameController,
-                emailController: _emailController,
-                passwordController: _passwordController,
-                confirmPasswordController: _confirmPasswordController,
-                nameFocus: _nameFocus,
-                emailFocus: _emailFocus,
-                passwordFocus: _passwordFocus,
-                confirmPasswordFocus: _confirmPasswordFocus,
-                obscurePassword: _obscurePassword,
-                obscureConfirmPassword: _obscureConfirm,
-                isLoading: _isLoading,
-                isDark: isDark,
-                strings: strings,
-                onPasswordChanged: () => setState(() {}),
-                onTogglePassword: () => setState(() => _obscurePassword = !_obscurePassword),
-                onToggleConfirm: () => setState(() => _obscureConfirm = !_obscureConfirm),
-                onLoginTap: () => context.navigator.pop(),
-                onSubmit: () => _onRegisterPressed(strings),
+        child: ListenableBuilder(
+          listenable: _ctrl,
+          builder: (_, _) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 12),
+                  ForgotPasswordStepIndicator(currentStep: _ctrl.stepNumber, isDark: isDark),
+                  const SizedBox(height: 36),
+                  RegisterStepBody(
+                    controller: _ctrl, strings: strings, isDark: isDark,
+                    emailController: _emailCtrl, nameController: _nameCtrl,
+                    passwordController: _passCtrl, confirmController: _confirmCtrl,
+                    nameFocus: _nameFocus, passwordFocus: _passFocus, confirmFocus: _confirmFocus,
+                    obscurePassword: _obscurePass, obscureConfirm: _obscureConfirm,
+                    onPasswordChanged: () => setState(() {}),
+                    onTogglePassword: () => setState(() => _obscurePass = !_obscurePass),
+                    onToggleConfirm: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                    onSendOtp: () async => _validate() ? _showErr(await _ctrl.sendOtp(_emailCtrl.text)) : null,
+                    onVerifyOtp: () async => _showErr(await _ctrl.verifyOtp()),
+                    onResendOtp: () => _onResend(strings),
+                    onSubmitRegister: () => _onRegister(strings),
+                    onLoginTap: () => context.navigator.pop(),
+                  ),
+                  const SizedBox(height: 40),
+                ],
               ),
-              const SizedBox(height: 40),
-            ],
+            ),
           ),
         ),
       ),

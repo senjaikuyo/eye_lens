@@ -7,7 +7,11 @@ use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\UsersController;
 use Illuminate\Support\Facades\Route;
 
-// Rute Publik (Autentikasi & Reset Password)
+// Rute Publik (Registrasi OTP, Autentikasi & Reset Password)
+Route::post('/register/send-otp', [UsersController::class, 'sendRegisterOtp'])
+    ->middleware('throttle:10,1');
+Route::post('/register/verify-otp', [UsersController::class, 'verifyRegisterOtp'])
+    ->middleware('throttle:10,1');
 Route::post('/register', [UsersController::class, 'register'])
     ->middleware('throttle:10,1');
 Route::post('/login', [UsersController::class, 'login'])

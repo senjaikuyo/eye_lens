@@ -4,15 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/features/history/logic/history_provider.dart';
-import 'package:eye_lens/core/services/language_provider.dart';
-import 'package:eye_lens/core/services/display_preferences_provider.dart';
-import 'package:eye_lens/features/camera/screen/scanning_screen.dart';
-import 'package:eye_lens/features/camera/screen/widgets/no_text_alert_banner.dart';
-import 'package:eye_lens/features/speech/screen/speech_screen.dart';
-import 'package:eye_lens/features/ocr/services/ocr_service.dart';
-import 'package:eye_lens/features/ocr/correction/ocr_text_validator.dart';
+import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_provider.dart';
+import 'package:eye_lens/ui/settings/language_provider.dart';
+import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
+import 'package:eye_lens/ui/scanner/scanning_screen.dart';
+import 'package:eye_lens/ui/scanner/widgets/no_text_alert_banner.dart';
+import 'package:eye_lens/ui/speech/speech_screen.dart';
+import 'package:eye_lens/services/ocr/ocr_service.dart';
+import 'package:eye_lens/services/ocr/ocr_text_validator.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

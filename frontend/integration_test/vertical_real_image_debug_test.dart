@@ -4,10 +4,10 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:eye_lens/features/ocr/services/ocr_service.dart';
-import 'package:eye_lens/features/ocr/orientation/orientation_transform.dart';
-import 'package:eye_lens/features/image_area/logic/lens_selection_helper.dart';
-import 'package:eye_lens/features/ocr/preprocessing/ocr_preprocessor.dart';
+import 'package:eye_lens/services/ocr/ocr_service.dart';
+import 'package:eye_lens/services/ocr/orientation_transform.dart';
+import 'package:eye_lens/services/ocr/lens_selection_helper.dart';
+import 'package:eye_lens/services/ocr/ocr_preprocessor.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

@@ -5,10 +5,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:eye_lens/features/ocr/models/ocr_element.dart';
-import 'package:eye_lens/features/ocr/preprocessing/ocr_preprocessor.dart';
-import 'package:eye_lens/features/ocr/services/ocr_service.dart';
-import 'package:eye_lens/features/speech/logic/tts_text_chunker.dart';
+import 'package:eye_lens/models/ocr_element.dart';
+import 'package:eye_lens/services/ocr/ocr_preprocessor.dart';
+import 'package:eye_lens/services/ocr/ocr_service.dart';
+import 'package:eye_lens/services/speech/tts_text_chunker.dart';
 
 class _Label {
   final String text;

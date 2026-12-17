@@ -25,7 +25,7 @@ class DatabaseHelper extends ChangeNotifier {
   DatabaseHelper._internal();
 
   static const int legacyUserId = -1;
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
 
   /// Field pengaturan yang disinkronkan ke backend. `tampilkan_warna_kursor`
   /// sengaja tidak termasuk karena hanya berlaku lokal.
@@ -239,7 +239,8 @@ class DatabaseHelper extends ChangeNotifier {
         sumber TEXT NOT NULL,
         waktu TEXT NOT NULL,
         is_synch INTEGER NOT NULL DEFAULT 0,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        foto_path TEXT
       )
     ''');
 
@@ -271,7 +272,7 @@ class DatabaseHelper extends ChangeNotifier {
     // Retensi juga harus berlaku saat baris berubah dari belum tersinkron
     // menjadi tersinkron (mis. setelah konfirmasi batch sinkronisasi).
     await db.execute('''
-      CREATE TRIGGER trg_limit_riwayat_50_update
+      CREATE TRIGGER IF NOT EXISTS trg_limit_riwayat_50_update
       AFTER UPDATE OF is_synch ON tbl_riwayat
       WHEN NEW.is_synch = 1
       BEGIN
@@ -291,20 +292,83 @@ class DatabaseHelper extends ChangeNotifier {
     await _createSchema(db);
   }
 
-  /// Migrasi v1 -> v2 -> v3 -> v4. Semua langkah berada dalam satu transaksi
-  /// lokal (kecuali ALTER TABLE yang memang harus berurutan).
+  /// Migrasi bertahap v1 -> v2 -> v3 -> v4 -> v5. Langkah ALTER TABLE
+  /// dijalankan berurutan; rekreasi skema v1 sudah memakai skema terbaru.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion >= 4) return;
+    var version = oldVersion;
 
-    if (oldVersion == 2 || oldVersion == 3) {
-      if (oldVersion == 2) {
-        // v3 menambahkan preferensi tampilan kursor yang hanya berlaku lokal
-        // (tidak dikirim ke backend karena tidak ada kolomnya di kontrak API).
-        await db.execute(
-          'ALTER TABLE tbl_pengaturan '
-          'ADD COLUMN tampilkan_warna_kursor INTEGER NOT NULL DEFAULT 1',
+    if (version < 2) {
+      await db.transaction((txn) async {
+        await txn.execute('DROP TRIGGER IF EXISTS trg_limit_riwayat_50');
+        await txn.execute('DROP INDEX IF EXISTS idx_riwayat_waktu');
+
+        await txn.execute('ALTER TABLE tbl_riwayat RENAME TO tbl_riwayat_v1');
+        await txn.execute(
+          'ALTER TABLE tbl_pengaturan RENAME TO tbl_pengaturan_v1',
         );
-      }
+
+        // _createSchema selalu membuat skema versi terbaru (termasuk kolom
+        // foto_path dan trigger retensi terbaru).
+        await _createSchema(txn);
+
+        final oldRiwayat = await txn.query('tbl_riwayat_v1');
+        final now = DateTime.now().toIso8601String();
+        for (final row in oldRiwayat) {
+          await txn.insert('tbl_riwayat', {
+            'id_riwayat': row['id_riwayat'],
+            'user_id': legacyUserId,
+            'client_uuid': newClientUuid(),
+            'judul': row['judul'] ?? '',
+            'isi_teks': row['isi_teks'] ?? '',
+            'jumlah_kata': row['jumlah_kata'] ?? 0,
+            'sumber': row['sumber'] ?? 'kamera',
+            'waktu': row['waktu'] ?? now,
+            'is_synch': 0,
+            'updated_at': row['waktu'] ?? now,
+          });
+        }
+
+        final oldPengaturan = await txn.query(
+          'tbl_pengaturan_v1',
+          where: 'id = ?',
+          whereArgs: [1],
+          limit: 1,
+        );
+        if (oldPengaturan.isNotEmpty) {
+          final row = oldPengaturan.first;
+          await txn.insert('tbl_pengaturan', {
+            'user_id': legacyUserId,
+            'tema': row['tema'] ?? 'sistem',
+            'ukuran_teks': row['ukuran_teks'] ?? 18,
+            'warna_kursor': row['warna_kursor'] ?? '#FACC15',
+            'kontras': row['kontras'] ?? 'normal',
+            'otomatis_putar': row['otomatis_putar'] ?? 1,
+            'kecepatan_suara': row['kecepatan_suara'] ?? 1.0,
+            'bahasa_suara': row['bahasa_suara'] ?? 'id-ID',
+            'bahasa_aplikasi': row['bahasa_aplikasi'] ?? 'id',
+            'terakhir_diperbarui': row['terakhir_diperbarui'] ?? now,
+            'is_synch': 0,
+          });
+        }
+
+        await txn.execute('DROP TABLE tbl_riwayat_v1');
+        await txn.execute('DROP TABLE tbl_pengaturan_v1');
+      });
+      // Skema hasil rekreasi sudah versi terbaru.
+      version = schemaVersion;
+    }
+
+    if (version < 3) {
+      // v3 menambahkan preferensi tampilan kursor yang hanya berlaku lokal
+      // (tidak dikirim ke backend karena tidak ada kolomnya di kontrak API).
+      await db.execute(
+        'ALTER TABLE tbl_pengaturan '
+        'ADD COLUMN tampilkan_warna_kursor INTEGER NOT NULL DEFAULT 1',
+      );
+      version = 3;
+    }
+
+    if (version < 4) {
       // v4 menyimpan timestamp per field untuk konflik newest-wins per-field.
       await db.execute(
         'ALTER TABLE tbl_pengaturan ADD COLUMN field_timestamps TEXT',
@@ -324,65 +388,13 @@ class DatabaseHelper extends ChangeNotifier {
             );
         END;
       ''');
-      return;
+      version = 4;
     }
 
-    if (oldVersion >= 2) return;
-
-    await db.transaction((txn) async {
-      await txn.execute('DROP TRIGGER IF EXISTS trg_limit_riwayat_50');
-      await txn.execute('DROP INDEX IF EXISTS idx_riwayat_waktu');
-
-      await txn.execute('ALTER TABLE tbl_riwayat RENAME TO tbl_riwayat_v1');
-      await txn.execute(
-        'ALTER TABLE tbl_pengaturan RENAME TO tbl_pengaturan_v1',
-      );
-
-      await _createSchema(txn);
-
-      final oldRiwayat = await txn.query('tbl_riwayat_v1');
-      final now = DateTime.now().toIso8601String();
-      for (final row in oldRiwayat) {
-        await txn.insert('tbl_riwayat', {
-          'id_riwayat': row['id_riwayat'],
-          'user_id': legacyUserId,
-          'client_uuid': newClientUuid(),
-          'judul': row['judul'] ?? '',
-          'isi_teks': row['isi_teks'] ?? '',
-          'jumlah_kata': row['jumlah_kata'] ?? 0,
-          'sumber': row['sumber'] ?? 'kamera',
-          'waktu': row['waktu'] ?? now,
-          'is_synch': 0,
-          'updated_at': row['waktu'] ?? now,
-        });
-      }
-
-      final oldPengaturan = await txn.query(
-        'tbl_pengaturan_v1',
-        where: 'id = ?',
-        whereArgs: [1],
-        limit: 1,
-      );
-      if (oldPengaturan.isNotEmpty) {
-        final row = oldPengaturan.first;
-        await txn.insert('tbl_pengaturan', {
-          'user_id': legacyUserId,
-          'tema': row['tema'] ?? 'sistem',
-          'ukuran_teks': row['ukuran_teks'] ?? 18,
-          'warna_kursor': row['warna_kursor'] ?? '#FACC15',
-          'kontras': row['kontras'] ?? 'normal',
-          'otomatis_putar': row['otomatis_putar'] ?? 1,
-          'kecepatan_suara': row['kecepatan_suara'] ?? 1.0,
-          'bahasa_suara': row['bahasa_suara'] ?? 'id-ID',
-          'bahasa_aplikasi': row['bahasa_aplikasi'] ?? 'id',
-          'terakhir_diperbarui': row['terakhir_diperbarui'] ?? now,
-          'is_synch': 0,
-        });
-      }
-
-      await txn.execute('DROP TABLE tbl_riwayat_v1');
-      await txn.execute('DROP TABLE tbl_pengaturan_v1');
-    });
+    if (version < 5) {
+      // v5 menyimpan nama file foto lokal per riwayat (nullable).
+      await db.execute('ALTER TABLE tbl_riwayat ADD COLUMN foto_path TEXT');
+    }
   }
 
   /// Memindahkan data legacy ke [userId]. Tidak ada baris yang dihapus.
@@ -751,6 +763,7 @@ class DatabaseHelper extends ChangeNotifier {
     required String sumber,
     DateTime? waktu,
     String? clientUuid,
+    String? fotoPath,
   }) async {
     final db = await database;
     final waktuStr = (waktu ?? DateTime.now()).toIso8601String();
@@ -764,7 +777,39 @@ class DatabaseHelper extends ChangeNotifier {
       'waktu': waktuStr,
       'is_synch': 0,
       'updated_at': DateTime.now().toIso8601String(),
+      'foto_path': fotoPath,
     });
+  }
+
+  /// Nama file foto milik riwayat pengguna aktif, dipakai saat hapus semua.
+  Future<List<String>> getRiwayatFotoPaths({int? userId}) async {
+    final db = await database;
+    final rows = await db.query(
+      'tbl_riwayat',
+      columns: ['foto_path'],
+      where: 'user_id = ? AND foto_path IS NOT NULL',
+      whereArgs: [_scope(userId)],
+    );
+    return rows
+        .map((row) => row['foto_path'] as String?)
+        .whereType<String>()
+        .where((path) => path.isNotEmpty)
+        .toList();
+  }
+
+  /// Seluruh nama file foto yang masih direferensikan riwayat pengguna mana pun.
+  Future<Set<String>> getAllFotoPaths() async {
+    final db = await database;
+    final rows = await db.query(
+      'tbl_riwayat',
+      columns: ['foto_path'],
+      where: 'foto_path IS NOT NULL',
+    );
+    return rows
+        .map((row) => row['foto_path'] as String?)
+        .whereType<String>()
+        .where((path) => path.isNotEmpty)
+        .toSet();
   }
 
   Future<List<Map<String, dynamic>>> getRiwayatList({int limit = 50}) async {
@@ -797,7 +842,6 @@ class DatabaseHelper extends ChangeNotifier {
       whereArgs: [id, _currentUserId],
     );
   }
-
 
   Future<int> clearAllRiwayat() async {
     final db = await database;
@@ -880,6 +924,7 @@ class DatabaseHelper extends ChangeNotifier {
       sumber: model.sumber,
       waktu: model.waktuDateTime,
       clientUuid: model.clientUuid.isEmpty ? null : model.clientUuid,
+      fotoPath: model.fotoPath,
     );
   }
 

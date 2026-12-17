@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,10 +6,16 @@ import 'package:eye_lens/app/theme/app_colors.dart';
 import 'package:eye_lens/core/constants/app_strings.dart';
 import 'package:eye_lens/core/models/history_model.dart';
 import 'package:eye_lens/core/services/display_preferences_provider.dart';
+import 'package:eye_lens/core/services/riwayat_photo_store.dart';
 import 'package:eye_lens/features/history/logic/history_provider.dart';
 import 'package:eye_lens/features/history/screen/widgets/history_delete_dialog.dart';
 import 'package:eye_lens/features/history/screen/widgets/history_empty_state.dart';
-import 'package:eye_lens/features/history/screen/widgets/history_tile.dart';
+import 'package:eye_lens/features/history/screen/widgets/history_error_state.dart';
+import 'package:eye_lens/features/history/screen/widgets/history_filter_bar.dart';
+import 'package:eye_lens/features/history/screen/widgets/history_filter_empty_state.dart';
+import 'package:eye_lens/features/history/screen/widgets/history_filter_sheet.dart';
+import 'package:eye_lens/features/history/screen/widgets/history_header.dart';
+import 'package:eye_lens/features/history/screen/widgets/history_photo_card.dart';
 import 'package:eye_lens/features/speech/screen/speech_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -31,12 +38,35 @@ class _HistoryScreenState extends State<HistoryScreen> {
     });
   }
 
-  Future<void> _triggerSync() async {
-    if (!mounted) return;
-    await context.read<HistoryProvider>().syncToServer();
+  Future<bool> _triggerSync({bool showFailure = false}) async {
+    if (!mounted) return false;
+    final historyProvider = context.read<HistoryProvider>();
+    final success = await historyProvider.syncToServer();
+
+    if (!success && showFailure && mounted) {
+      _showError(AppStrings.of(context, listen: false).syncFailed);
+    }
+    return success;
   }
 
-  Future<void> _handleDeleteSingle(
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    final historyProvider = context.read<HistoryProvider>();
+    await historyProvider.loadRiwayat();
+    if (!mounted) return;
+    await historyProvider.syncToServer();
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  Future<bool> _handleDeleteSingle(
     HistoryModel item,
     AppStrings strings,
     bool isDark,
@@ -46,9 +76,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
       strings: strings,
       isDark: isDark,
     );
-    if (confirmed == true && mounted && item.idRiwayat != null) {
-      await context.read<HistoryProvider>().deleteRiwayat(item.idRiwayat!);
+    if (confirmed != true || !mounted) return false;
+
+    final idRiwayat = item.idRiwayat;
+    if (idRiwayat == null) {
+      _showError(strings.historyDeleteFailed);
+      return false;
     }
+
+    final deleted = await context.read<HistoryProvider>().deleteRiwayat(
+      idRiwayat,
+    );
+    if (!deleted && mounted) {
+      _showError(strings.historyDeleteFailed);
+    }
+    return deleted;
   }
 
   Future<void> _handleClearAll(AppStrings strings, bool isDark) async {
@@ -57,9 +99,57 @@ class _HistoryScreenState extends State<HistoryScreen> {
       strings: strings,
       isDark: isDark,
     );
-    if (confirmed == true && mounted) {
-      await context.read<HistoryProvider>().clearAll();
+    if (confirmed != true || !mounted) return;
+
+    final cleared = await context.read<HistoryProvider>().clearAll();
+    if (!cleared && mounted) {
+      _showError(strings.historyClearFailed);
     }
+  }
+
+  Future<void> _seedDummyHistory(AppStrings strings) async {
+    final inserted = await context.read<HistoryProvider>().seedDummyRiwayat();
+    if (!mounted || inserted == 0) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(strings.seedDummySuccess(inserted)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  Future<void> _openRiwayatItem(HistoryModel item) async {
+    final bytes = await RiwayatPhotoStore.instance.readBytes(item.fotoPath);
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => SpeechScreen(
+          text: item.isiTeks,
+          hasImage: bytes != null,
+          imageBytes: bytes,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openFilterSheet(
+    AppStrings strings,
+    bool isDark,
+    bool isHighContrast,
+  ) async {
+    final historyProvider = context.read<HistoryProvider>();
+    final applied = await HistoryFilterSheet.show(
+      context,
+      initialFilter: historyProvider.filter,
+      strings: strings,
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    if (!mounted || applied == null) return;
+    historyProvider.applyFilter(applied);
   }
 
   @override
@@ -82,138 +172,177 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 12),
-
-            // Header: Back Button + "History" Title + Sync Action + Clear All Action
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF2A2A2A)
-                          : const Color(0xFFD9D9D9),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: Icon(
-                        Icons.arrow_back_rounded,
-                        color: isDark ? Colors.white : Colors.black,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      strings.history,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 29,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ),
-
-                  // Tombol Indikator Sinkronisasi
-                  if (historyProvider.isSyncing)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: isDark ? Colors.white : Colors.black,
-                        ),
-                      ),
-                    )
-                  else
-                    IconButton(
-                      icon: Icon(
-                        Icons.sync_rounded,
-                        color: isDark ? Colors.white : Colors.black,
-                      ),
-                      onPressed: _triggerSync,
-                    ),
-
-                  if (historyList.isNotEmpty)
-                    TextButton(
-                      onPressed: () => _handleClearAll(strings, isDark),
-                      child: Text(
-                        strings.clearAll,
-                        style: const TextStyle(
-                          color: Color(0xFFEF4444),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+            HistoryHeader(
+              strings: strings,
+              isDark: isDark,
+              isHighContrast: isHighContrast,
+              isSyncing: historyProvider.isSyncing,
+              hasItems: historyProvider.hasItems,
+              onBack: () => Navigator.of(context).pop(),
+              onSync: () => _triggerSync(showFailure: true),
+              onClearAll: () => _handleClearAll(strings, isDark),
+              onSeedDummy: kDebugMode ? () => _seedDummyHistory(strings) : null,
             ),
-
-            const SizedBox(height: 20),
             Divider(
               color: dividerColor,
               thickness: dividerThickness,
               height: 1,
             ),
-
-            // History Flat List or Empty State dengan Pull-to-Refresh
+            if (historyProvider.hasItems) ...[
+              HistoryFilterBar(
+                filter: historyProvider.filter,
+                filteredCount: historyProvider.filteredCount,
+                totalCount: historyProvider.totalCount,
+                strings: strings,
+                isDark: isDark,
+                isHighContrast: isHighContrast,
+                onOpenFilter: () =>
+                    _openFilterSheet(strings, isDark, isHighContrast),
+                onReset: historyProvider.resetFilters,
+              ),
+              Divider(
+                color: dividerColor,
+                thickness: dividerThickness,
+                height: 1,
+              ),
+            ],
             Expanded(
-              child: historyProvider.isLoading && historyList.isEmpty
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        color: isDark ? Colors.white : Colors.black,
-                      ),
-                    )
-                  : historyList.isEmpty
-                  ? HistoryEmptyState(strings: strings, isDark: isDark)
-                  : RefreshIndicator(
-                      onRefresh: _triggerSync,
-                      color: isDark ? Colors.black : Colors.white,
-                      backgroundColor: isDark ? Colors.white : Colors.black,
-                      child: ListView.separated(
-                        padding: EdgeInsets.zero,
-                        itemCount: historyList.length,
-                        separatorBuilder: (context, index) => Divider(
-                          color: dividerColor,
-                          thickness: dividerThickness,
-                          height: 1,
-                        ),
-                        itemBuilder: (context, index) {
-                          final item = historyList[index];
-
-                          return HistoryTile(
-                            item: item,
-                            isDark: isDark,
-                            isHighContrast: isHighContrast,
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (context) => SpeechScreen(
-                                    text: item.isiTeks,
-                                    hasImage: false,
-                                  ),
-                                ),
-                              );
-                            },
-                            onDelete: () =>
-                                _handleDeleteSingle(item, strings, isDark),
-                          );
-                        },
-                      ),
-                    ),
+              child: _buildBody(
+                strings: strings,
+                isDark: isDark,
+                isHighContrast: isHighContrast,
+                historyProvider: historyProvider,
+                historyList: historyList,
+                dividerColor: dividerColor,
+                dividerThickness: dividerThickness,
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildBody({
+    required AppStrings strings,
+    required bool isDark,
+    required bool isHighContrast,
+    required HistoryProvider historyProvider,
+    required List<HistoryModel> historyList,
+    required Color dividerColor,
+    required double dividerThickness,
+  }) {
+    if (historyProvider.isLoading && !historyProvider.hasItems) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: isDark ? Colors.white : Colors.black,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              strings.loadingHistory,
+              style: TextStyle(
+                color: isDark
+                    ? const Color(0xFF999999)
+                    : const Color(0xFF718096),
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!historyProvider.hasItems) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        color: isDark ? Colors.white : Colors.black,
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        child: historyProvider.errorMessage != null
+            ? HistoryErrorState(
+                strings: strings,
+                isDark: isDark,
+                onRetry: _refresh,
+              )
+            : HistoryEmptyState(strings: strings, isDark: isDark),
+      );
+    }
+
+    if (historyList.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        color: isDark ? Colors.white : Colors.black,
+        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        child: HistoryFilterEmptyState(
+          strings: strings,
+          isDark: isDark,
+          isHighContrast: isHighContrast,
+          onReset: historyProvider.resetFilters,
+        ),
+      );
+    }
+
+    final textScaler = MediaQuery.textScalerOf(context);
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      color: isDark ? Colors.white : Colors.black,
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const horizontalPadding = 16.0;
+          const crossAxisSpacing = 12.0;
+          const mainAxisSpacing = 14.0;
+          final availableWidth = constraints.maxWidth - (horizontalPadding * 2);
+          final scale = textScaler.scale(1);
+          // Pada layar sempit atau teks sistem besar, satu kolom menjaga teks
+          // tetap terbaca tanpa overflow.
+          final crossAxisCount = (availableWidth < 336 || scale > 1.15) ? 1 : 2;
+          final cellWidth =
+              (availableWidth - crossAxisSpacing * (crossAxisCount - 1)) /
+              crossAxisCount;
+          final mainAxisExtent = HistoryPhotoCard.gridExtent(
+            cellWidth: cellWidth,
+            textScaler: textScaler,
+          );
+
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              horizontalPadding,
+              8,
+              horizontalPadding,
+              24,
+            ),
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: historyList.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: crossAxisSpacing,
+              mainAxisSpacing: mainAxisSpacing,
+              mainAxisExtent: mainAxisExtent,
+            ),
+            itemBuilder: (context, index) {
+              final item = historyList[index];
+
+              return HistoryPhotoCard(
+                item: item,
+                strings: strings,
+                isDark: isDark,
+                isHighContrast: isHighContrast,
+                onTap: () => _openRiwayatItem(item),
+                onDelete: () => _handleDeleteSingle(item, strings, isDark),
+              );
+            },
+          );
+        },
       ),
     );
   }

@@ -10,9 +10,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:eye_lens/app/app.dart';
 import 'package:eye_lens/core/services/auth_provider.dart';
+import 'package:eye_lens/core/services/database_helper.dart';
 import 'package:eye_lens/core/services/display_preferences_provider.dart';
 import 'package:eye_lens/core/services/image_cache_cleanup.dart';
 import 'package:eye_lens/core/services/language_provider.dart';
+import 'package:eye_lens/core/services/riwayat_photo_store.dart';
 import 'package:eye_lens/core/services/sync_coordinator.dart';
 import 'package:eye_lens/features/history/logic/history_provider.dart';
 import 'package:eye_lens/features/settings/logic/pengaturan_service.dart';
@@ -26,12 +28,6 @@ export 'package:eye_lens/app/app.dart' show EyeLensApp;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _configureDesktopDatabase();
-  unawaited(
-    OcrModelBootstrap.ensureInstalled().catchError((Object error) {
-      debugPrint('[OcrModelBootstrap] Gagal menyiapkan model: $error');
-    }),
-  );
-  unawaited(_runStartupCleanup());
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -72,6 +68,18 @@ Future<void> main() async {
       child: const EyeLensApp(),
     ),
   );
+
+  // Pekerjaan startup yang berat (salin model OCR dan pembersihan cache)
+  // ditunda sampai frame pertama tampil agar splash tidak tertahan dan
+  // sistem tidak menganggap aplikasi gagal menggambar frame awal.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      OcrModelBootstrap.ensureInstalled().catchError((Object error) {
+        debugPrint('[OcrModelBootstrap] Gagal menyiapkan model: $error');
+      }),
+    );
+    unawaited(_runStartupCleanup());
+  });
 }
 
 Future<void> _configureDesktopDatabase() async {
@@ -98,5 +106,13 @@ Future<void> _runStartupCleanup() async {
     await ImageCacheCleanup.purgeOrphans();
   } catch (e) {
     debugPrint('Image cache cleanup error: $e');
+  }
+  try {
+    // Foto riwayat yang barisnya sudah terhapus (retensi/hapus manual) atau
+    // tertinggal karena aplikasi tertutup di tengah proses ikut dibersihkan.
+    final referenced = await DatabaseHelper.instance.getAllFotoPaths();
+    await RiwayatPhotoStore.instance.purgeOrphans(referenced);
+  } catch (e) {
+    debugPrint('Riwayat photo cleanup error: ${e.runtimeType}');
   }
 }

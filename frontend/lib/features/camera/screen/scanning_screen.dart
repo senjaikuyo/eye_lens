@@ -11,7 +11,9 @@ import 'package:eye_lens/core/constants/app_strings.dart';
 import 'package:eye_lens/main.dart';
 import 'package:eye_lens/features/ocr/models/ocr_element.dart';
 import 'package:eye_lens/features/history/logic/history_provider.dart';
+import 'package:eye_lens/core/services/database_helper.dart';
 import 'package:eye_lens/core/services/display_preferences_provider.dart';
+import 'package:eye_lens/core/services/riwayat_photo_store.dart';
 import 'package:eye_lens/features/camera/logic/camera_lifecycle_manager.dart';
 import 'package:eye_lens/features/camera/logic/camera_service.dart';
 import 'package:eye_lens/features/camera/logic/scan_diagnostic_helper.dart';
@@ -205,6 +207,33 @@ class _ScanningScreenState extends State<ScanningScreen>
     }
   }
 
+  /// Menyimpan riwayat baru beserta foto hasil pindainya.
+  ///
+  /// Foto disimpan best-effort: bila kompresi/penyimpanan foto gagal, riwayat
+  /// tetap tersimpan tanpa foto (kartu riwayat memakai ikon sumber).
+  Future<void> _persistScanResult({
+    required String text,
+    required String sumber,
+    required Uint8List bytes,
+  }) async {
+    if (!mounted) return;
+    final historyProvider = context.read<HistoryProvider>();
+    final clientUuid = DatabaseHelper.newClientUuid();
+    final fotoPath = await RiwayatPhotoStore.instance.savePhoto(
+      bytes,
+      clientUuid: clientUuid,
+    );
+    final saved = await historyProvider.addRiwayat(
+      text: text,
+      sumber: sumber,
+      clientUuid: clientUuid,
+      fotoPath: fotoPath,
+    );
+    if (saved == null && fotoPath != null) {
+      await RiwayatPhotoStore.instance.deletePhoto(fotoPath);
+    }
+  }
+
   void _updateZoom(double newZoom) {
     final clamped = newZoom.clamp(_minZoom, _maxZoom);
     if ((clamped - _currentZoom).abs() > 0.01) {
@@ -264,10 +293,11 @@ class _ScanningScreenState extends State<ScanningScreen>
           final finalText = check.text;
 
           if (mounted) {
-            // Simpan hasil pemindaian langsung ke SQLite
-            await context.read<HistoryProvider>().addRiwayat(
+            // Simpan hasil pemindaian beserta fotonya langsung ke penyimpanan lokal
+            await _persistScanResult(
               text: finalText,
               sumber: 'kamera',
+              bytes: bytes,
             );
 
             if (!mounted) return;
@@ -367,10 +397,11 @@ class _ScanningScreenState extends State<ScanningScreen>
       } else {
         final extractedText = check.text;
 
-        // Simpan hasil pemindaian galeri langsung ke SQLite
-        await context.read<HistoryProvider>().addRiwayat(
+        // Simpan hasil pemindaian galeri beserta fotonya langsung ke penyimpanan lokal
+        await _persistScanResult(
           text: extractedText,
           sumber: 'galeri',
+          bytes: bytes,
         );
 
         if (!mounted) return;

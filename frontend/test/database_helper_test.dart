@@ -1,6 +1,10 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:eye_lens/core/services/database_helper.dart';
+import 'package:eye_lens/core/services/riwayat_photo_store.dart';
 import 'package:eye_lens/features/history/logic/history_provider.dart';
 
 void main() {
@@ -450,6 +454,50 @@ void main() {
         }
       },
     );
+
+    test(
+      '13. foto_path tersimpan dan terdaftar untuk pembersihan file',
+      () async {
+        final dbHelper = DatabaseHelper.instance;
+        final db = await dbHelper.database;
+
+        try {
+          await dbHelper.setCurrentUserId(41);
+          await dbHelper.insertRiwayat(
+            judul: 'Dengan Foto',
+            isiTeks: 'Teks',
+            jumlahKata: 1,
+            sumber: 'kamera',
+            fotoPath: 'uuid-a.jpg',
+          );
+          await dbHelper.setCurrentUserId(42);
+          await dbHelper.insertRiwayat(
+            judul: 'Tanpa Foto',
+            isiTeks: 'Teks',
+            jumlahKata: 1,
+            sumber: 'galeri',
+          );
+
+          final model = (await dbHelper.getRiwayatModelList()).single;
+          expect(model.fotoPath, isNull);
+
+          await dbHelper.setCurrentUserId(41);
+          final model41 = (await dbHelper.getRiwayatModelList()).single;
+          expect(model41.fotoPath, 'uuid-a.jpg');
+          expect(await dbHelper.getRiwayatFotoPaths(), ['uuid-a.jpg']);
+
+          final allPaths = await dbHelper.getAllFotoPaths();
+          expect(allPaths, contains('uuid-a.jpg'));
+        } finally {
+          await db.delete(
+            'tbl_riwayat',
+            where: 'user_id IN (?, ?)',
+            whereArgs: [41, 42],
+          );
+          await dbHelper.setCurrentUserId(DatabaseHelper.legacyUserId);
+        }
+      },
+    );
   });
 
   group('HistoryProvider Reactive Tests', () {
@@ -500,5 +548,62 @@ void main() {
       expect(cleared, isTrue);
       expect(provider.items.isEmpty, isTrue);
     });
+
+    test(
+      '4. Provider menyimpan fotoPath dan menghapus file foto ikut riwayat',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'eyelens_provider_foto',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+        final store = RiwayatPhotoStore(
+          documentsDirProvider: () async => tempDir,
+          compressor: (bytes) async => bytes,
+        );
+        final provider = HistoryProvider(photoStore: store);
+        await provider.loadRiwayat();
+
+        final saved = await provider.addRiwayat(
+          text: 'Riwayat dengan foto',
+          sumber: 'kamera',
+          clientUuid: 'uuid-provider-1',
+          fotoPath: 'uuid-provider-1.jpg',
+        );
+        expect(saved, isNotNull);
+        expect(saved!.clientUuid, 'uuid-provider-1');
+        expect(saved.fotoPath, 'uuid-provider-1.jpg');
+
+        final fileName = await store.savePhoto(
+          Uint8List.fromList([1, 2, 3]),
+          clientUuid: 'uuid-provider-1',
+        );
+        expect(fileName, 'uuid-provider-1.jpg');
+        expect(await store.fileFor(fileName), isNotNull);
+
+        final deleted = await provider.deleteRiwayat(saved.idRiwayat!);
+        expect(deleted, isTrue);
+        expect(await store.fileFor(fileName), isNull);
+
+        final second = await provider.addRiwayat(
+          text: 'Riwayat kedua',
+          sumber: 'galeri',
+          clientUuid: 'uuid-provider-2',
+          fotoPath: 'uuid-provider-2.jpg',
+        );
+        await store.savePhoto(
+          Uint8List.fromList([4, 5]),
+          clientUuid: 'uuid-provider-2',
+        );
+        expect(second, isNotNull);
+
+        final cleared = await provider.clearAll();
+        expect(cleared, isTrue);
+        expect(await store.fileFor('uuid-provider-2.jpg'), isNull);
+      },
+    );
   });
 }

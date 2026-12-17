@@ -241,7 +241,11 @@ class _SpeechScreenState extends State<SpeechScreen>
       context,
       listen: false,
     ).fontSize;
-    _isTextView = widget.imageBytes == null && !widget.hasImage;
+    // Riwayat dengan foto tidak menyimpan koordinat OCR, jadi dibuka dalam
+    // mode teks (TTS langsung siap) dan foto dilihat lewat tombol toggle.
+    _isTextView = widget.imageBytes == null
+        ? !widget.hasImage
+        : widget.ocrResult == null;
 
     _ownsPlayer = widget.audioPlayer == null;
     _player =
@@ -708,7 +712,8 @@ class _SpeechScreenState extends State<SpeechScreen>
                     onSeekChanged: _handleSeekChanged,
                     onSeekEnd: _handleSeekEnd,
                     selectedLanguage: _selectedLanguage,
-                    activeLanguageCode: _player.activeLanguageCodeNotifier.value,
+                    activeLanguageCode:
+                        _player.activeLanguageCodeNotifier.value,
                     onLanguageTap: () {
                       LanguageBottomSheet.show(
                         context,
@@ -759,7 +764,8 @@ class _SpeechScreenState extends State<SpeechScreen>
                               }
                             }
                           }
-                          if (_hasTextInFrame && _activeText.trim().isNotEmpty) {
+                          if (_hasTextInFrame &&
+                              _activeText.trim().isNotEmpty) {
                             await _player.loadDocument(
                               text: _activeText,
                               formattedResult: _currentFramedFormattedResult,

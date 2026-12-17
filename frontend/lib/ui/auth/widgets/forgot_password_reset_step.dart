@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/app/theme/app_colors.dart';
-import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/core/utils/form_validators.dart';
-import 'package:eye_lens/core/widgets/custom_auth_field.dart';
-import 'package:eye_lens/core/widgets/eyelash_icon.dart';
-import 'package:eye_lens/core/widgets/password_strength_bar.dart';
-import 'package:eye_lens/features/auth/screen/widgets/forgot_password_header_widgets.dart';
+import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/utils/form_validators.dart';
+import 'package:eye_lens/ui/shared/custom_auth_field.dart';
+import 'package:eye_lens/ui/shared/eyelash_icon.dart';
+import 'package:eye_lens/ui/shared/password_strength_bar.dart';
+import 'package:eye_lens/ui/auth/widgets/forgot_password_header_widgets.dart';
 
 class ForgotPasswordResetStep extends StatelessWidget {
   final AppStrings strings;

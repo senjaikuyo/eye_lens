@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/app/theme/app_colors.dart';
+import 'package:eye_lens/config/app_colors.dart';
 
 class ForgotPasswordStepIndicator extends StatelessWidget {
   final int currentStep;

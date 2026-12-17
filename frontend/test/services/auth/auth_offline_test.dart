@@ -6,9 +6,9 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:eye_lens/core/services/auth_provider.dart';
-import 'package:eye_lens/features/auth/logic/auth_service.dart';
-import 'package:eye_lens/core/services/database_helper.dart';
+import 'package:eye_lens/ui/auth/auth_provider.dart';
+import 'package:eye_lens/services/auth/auth_service.dart';
+import 'package:eye_lens/database/database_helper.dart';
 
 class FakeClient extends http.BaseClient {
   final Future<http.Response> Function(http.BaseRequest request) handler;

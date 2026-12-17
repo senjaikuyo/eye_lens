@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/app/theme/app_colors.dart';
-import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/features/auth/screen/widgets/forgot_password_header_widgets.dart';
-import 'package:eye_lens/features/auth/screen/widgets/otp_input_row.dart';
+import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/auth/widgets/forgot_password_header_widgets.dart';
+import 'package:eye_lens/ui/auth/widgets/otp_input_row.dart';
 
 class ForgotPasswordOtpStep extends StatelessWidget {
   final AppStrings strings;

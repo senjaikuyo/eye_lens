@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/app/theme/app_colors.dart';
-import 'package:eye_lens/core/constants/app_strings.dart';
+import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_strings.dart';
 
 /// Floating alert banner bertema merah untuk menginformasikan kondisi kesalahan / teks tidak ditemukan.
 ///

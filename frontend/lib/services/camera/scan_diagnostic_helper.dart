@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/features/ocr/models/ocr_element.dart';
+import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/models/ocr_element.dart';
 
 /// Helper untuk menampilkan snackbar dan menyalin log diagnostik OCR pada mode debug.
 class ScanDiagnosticHelper {

@@ -3,11 +3,11 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/app/theme/app_colors.dart';
-import 'package:eye_lens/features/camera/logic/camera_service.dart';
-import 'package:eye_lens/features/camera/logic/camera_input_policy.dart';
-import 'package:eye_lens/features/image_area/logic/lens_selection_helper.dart';
-import 'package:eye_lens/features/camera/screen/widgets/scanner_corner_painter.dart';
+import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/services/camera/camera_service.dart';
+import 'package:eye_lens/services/camera/camera_input_policy.dart';
+import 'package:eye_lens/services/ocr/lens_selection_helper.dart';
+import 'package:eye_lens/ui/scanner/widgets/scanner_corner_painter.dart';
 
 class CameraViewfinder extends StatefulWidget {
   final CameraService cameraService;
@@ -117,7 +117,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
           else
             const ColoredBox(color: Colors.black),
 
-          // 2. Subtle Vignette Gradient — hanya saat kamera siap
+          // 2. Subtle Vignette Gradient â€” hanya saat kamera siap
           if (widget.cameraService.isInitialized &&
               widget.cameraService.controller != null)
             Positioned.fill(

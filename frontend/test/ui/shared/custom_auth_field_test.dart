@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/core/services/display_preferences_provider.dart';
-import 'package:eye_lens/core/utils/form_validators.dart';
-import 'package:eye_lens/core/widgets/custom_auth_field.dart';
+import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
+import 'package:eye_lens/utils/form_validators.dart';
+import 'package:eye_lens/ui/shared/custom_auth_field.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/core/constants/app_strings.dart';
-import 'package:eye_lens/core/utils/password_validator.dart';
+import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/utils/password_validator.dart';
 
 /// Bar kekuatan kata sandi yang dihitung ulang setiap kali teks berubah.
 ///

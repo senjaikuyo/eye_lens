@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:eye_lens/app/routes/app_routes.dart';
-import 'package:eye_lens/app/theme/app_theme.dart';
-import 'package:eye_lens/core/services/display_preferences_provider.dart';
-import 'package:eye_lens/core/services/language_provider.dart';
-import 'package:eye_lens/features/onboarding/screen/splash_screen.dart';
+import 'package:eye_lens/config/app_routes.dart';
+import 'package:eye_lens/config/app_theme.dart';
+import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
+import 'package:eye_lens/ui/settings/language_provider.dart';
+import 'package:eye_lens/ui/onboarding/splash_screen.dart';
 
 class EyeLensApp extends StatelessWidget {
   const EyeLensApp({super.key});

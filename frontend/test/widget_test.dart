@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:eye_lens/main.dart';
-import 'package:eye_lens/core/services/language_provider.dart';
-import 'package:eye_lens/core/services/display_preferences_provider.dart';
+import 'package:eye_lens/ui/settings/language_provider.dart';
+import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

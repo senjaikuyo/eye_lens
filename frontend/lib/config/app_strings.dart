@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:eye_lens/core/services/language_provider.dart';
+import 'package:eye_lens/ui/settings/language_provider.dart';
 
 class AppStrings {
   final bool isIndonesian;
@@ -343,6 +343,6 @@ class AppStrings {
   String get voiceDownloadManualTitle =>
       isIndonesian ? 'Unduh Paket Suara Manual' : 'Download Voice Manually';
   String get voiceDownloadManualMessage => isIndonesian
-      ? 'Buka Pengaturan HP → Aksesibilitas atau Bahasa → Text-to-Speech, lalu unduh data suara Bahasa Indonesia dan Bahasa Inggris.'
-      : 'Open Phone Settings → Accessibility or Language → Text-to-Speech, then download Indonesian and English voice data.';
+      ? 'Buka Pengaturan HP â†’ Aksesibilitas atau Bahasa â†’ Text-to-Speech, lalu unduh data suara Bahasa Indonesia dan Bahasa Inggris.'
+      : 'Open Phone Settings â†’ Accessibility or Language â†’ Text-to-Speech, then download Indonesian and English voice data.';
 }

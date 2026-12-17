@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/features/camera/screen/scanning_screen.dart';
+import 'package:eye_lens/ui/scanner/scanning_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

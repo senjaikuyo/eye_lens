@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:eye_lens/core/utils/form_validators.dart';
+import 'package:eye_lens/utils/form_validators.dart';
 
 void main() {
   group('FormValidators.email', () {

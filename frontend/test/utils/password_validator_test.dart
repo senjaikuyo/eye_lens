@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:eye_lens/core/utils/password_validator.dart';
+import 'package:eye_lens/utils/password_validator.dart';
 
 void main() {
   group('PasswordValidator Tests', () {

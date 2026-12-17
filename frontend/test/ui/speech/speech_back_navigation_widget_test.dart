@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -45,8 +46,10 @@ void main() {
     mockTtsChannel();
     sqfliteFfiInit();
     final tempDir = await Directory.systemTemp.createTemp('eyelens_back_test');
-    await databaseFactoryFfi.setDatabasesPath(tempDir.path);
-    databaseFactory = databaseFactoryFfi;
+    // No-isolate agar query SQLite selesai dalam microtask test tanpa
+    // meninggalkan timer lock sqflite di akhir widget test.
+    await databaseFactoryFfiNoIsolate.setDatabasesPath(tempDir.path);
+    databaseFactory = databaseFactoryFfiNoIsolate;
   });
 
   setUp(() {
@@ -58,11 +61,17 @@ void main() {
     await DatabaseHelper.instance.close();
   });
 
+  // PNG 1x1 transparan yang valid.
+  final tinyPng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  );
+
   /// Buka SpeechScreen di atas halaman penanda agar penutupan layar terlihat.
   Future<void> pumpSpeech(
     WidgetTester tester, {
     required bool hasImage,
     bool openTextView = false,
+    Uint8List? imageBytes,
   }) async {
     final authProvider = AuthProvider();
     await authProvider.load();
@@ -88,6 +97,7 @@ void main() {
                           builder: (_) => SpeechScreen(
                             text: 'halo dunia',
                             hasImage: hasImage,
+                            imageBytes: imageBytes,
                           ),
                         ),
                       );
@@ -200,4 +210,29 @@ void main() {
       expect(find.text('OPEN_SPEECH'), findsOneWidget);
     });
   });
+
+  testWidgets(
+    'riwayat berfoto tanpa OCR dibuka di mode teks dan toggle menampilkan foto',
+    (tester) async {
+      // Riwayat hanya menyimpan teks + foto; koordinat OCR tidak tersedia.
+      await pumpSpeech(tester, hasImage: true, imageBytes: tinyPng);
+
+      // Awalnya mode teks: tombol toggle menampilkan ikon gambar.
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+
+      await tester.tap(find.byType(SpeechModeToggleButton));
+      await tester.pump();
+
+      // Mode foto memakai penampil biasa yang dapat di-zoom, bukan overlay OCR.
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(InteractiveViewer),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.image_outlined), findsNothing);
+    },
+  );
 }

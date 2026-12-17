@@ -88,7 +88,7 @@ class _ScanningScreenState extends State<ScanningScreen>
   Future<void> _openResult(ScanCaptureSuccess res) async {
     if (!mounted) return;
     if (res.ocrResult != null) {
-      await context.read<HistoryProvider>().addRiwayat(text: res.text, sumber: res.source);
+      await _ctrl.persistScanResult(context.read<HistoryProvider>(), res);
       if (!mounted) return;
     }
     context.navigator.push(MaterialPageRoute(

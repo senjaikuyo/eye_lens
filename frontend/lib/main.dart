@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:eye_lens/app.dart';
+import 'package:eye_lens/database/database_helper.dart';
+import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/ui/auth/auth_provider.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/utils/image_cache_cleanup.dart';
@@ -26,12 +28,6 @@ export 'package:eye_lens/app.dart' show EyeLensApp;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _configureDesktopDatabase();
-  unawaited(
-    OcrModelBootstrap.ensureInstalled().catchError((Object error) {
-      debugPrint('[OcrModelBootstrap] Gagal menyiapkan model: $error');
-    }),
-  );
-  unawaited(_runStartupCleanup());
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -72,6 +68,15 @@ Future<void> main() async {
       child: const EyeLensApp(),
     ),
   );
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      OcrModelBootstrap.ensureInstalled().catchError((Object error) {
+        debugPrint('[OcrModelBootstrap] Gagal menyiapkan model: $error');
+      }),
+    );
+    unawaited(_runStartupCleanup());
+  });
 }
 
 Future<void> _configureDesktopDatabase() async {
@@ -98,5 +103,11 @@ Future<void> _runStartupCleanup() async {
     await ImageCacheCleanup.purgeOrphans();
   } catch (e) {
     debugPrint('Image cache cleanup error: $e');
+  }
+  try {
+    final referenced = await DatabaseHelper.instance.getAllFotoPaths();
+    await RiwayatPhotoStore.instance.purgeOrphans(referenced);
+  } catch (e) {
+    debugPrint('Riwayat photo cleanup error: ${e.runtimeType}');
   }
 }

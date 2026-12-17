@@ -26,6 +26,7 @@ dependencies:
     git:
       url: https://github.com/ente-io/mobile_ocr.git
       ref: main
+  flutter_image_compress: ^2.5.1
 
 dev_dependencies:
   flutter_test:

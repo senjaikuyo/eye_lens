@@ -73,7 +73,9 @@ class SpeechController extends ChangeNotifier {
     required String initialUiLanguageCode,
     DocumentAudioPlayer? audioPlayer,
   }) : canShowImageMode = imageBytes != null || hasImage,
-       _viewMode = (imageBytes == null && !hasImage)
+       // Riwayat dengan foto tidak menyimpan koordinat OCR, jadi dibuka dalam
+       // mode teks (TTS langsung siap) dan foto dilihat lewat tombol toggle.
+       _viewMode = (imageBytes == null ? !hasImage : ocrResult == null)
            ? SpeechViewMode.text
            : SpeechViewMode.image,
        fontSizeNotifier = ValueNotifier<double>(initialFontSize),

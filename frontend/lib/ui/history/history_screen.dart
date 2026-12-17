@@ -1,18 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
-import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
-import 'package:eye_lens/ui/history/widgets/history_delete_dialog.dart';
-import 'package:eye_lens/ui/history/widgets/history_list_view.dart';
+import 'package:eye_lens/ui/history/history_screen_actions.dart';
+import 'package:eye_lens/ui/history/widgets/history_filter_bar.dart';
+import 'package:eye_lens/ui/history/widgets/history_header.dart';
+import 'package:eye_lens/ui/history/widgets/history_screen_body.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
-import 'package:eye_lens/ui/speech/speech_screen.dart';
-import 'package:eye_lens/utils/context_extensions.dart';
 
-/// Layar daftar riwayat hasil pindaian pengguna.
-/// Terhubung ke: [HistoryProvider], [SpeechScreen].
+/// Layar daftar riwayat hasil pindaian pengguna dengan filter dan kartu foto.
+/// Terhubung ke: [HistoryProvider], [HistoryScreenBody], [HistoryScreenActions].
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -27,32 +27,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<HistoryProvider>().loadRiwayat();
-      _triggerSync();
+      HistoryScreenActions.triggerSync(context);
     });
-  }
-
-  Future<void> _triggerSync() async {
-    if (mounted) await context.read<HistoryProvider>().syncToServer();
-  }
-
-  Future<void> _deleteSingle(HistoryModel item, AppStrings s, bool isDark) async {
-    final ok = await HistoryDeleteDialog.showDeleteSingle(
-      context,
-      strings: s,
-      isDark: isDark,
-    );
-    if (ok == true && mounted && item.idRiwayat != null) {
-      await context.read<HistoryProvider>().deleteRiwayat(item.idRiwayat!);
-    }
-  }
-
-  Future<void> _clearAll(AppStrings s, bool isDark) async {
-    final ok = await HistoryDeleteDialog.showClearAll(
-      context,
-      strings: s,
-      isDark: isDark,
-    );
-    if (ok == true && mounted) await context.read<HistoryProvider>().clearAll();
   }
 
   @override
@@ -73,34 +49,59 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 12),
             HistoryHeader(
               strings: strings,
               isDark: isDark,
+              isHighContrast: isHighContrast,
               isSyncing: history.isSyncing,
-              hasItems: history.items.isNotEmpty,
-              onBack: () => context.navigator.pop(),
-              onSync: _triggerSync,
-              onClearAll: () => _clearAll(strings, isDark),
+              hasItems: history.hasItems,
+              onBack: () => Navigator.of(context).pop(),
+              onSync: () =>
+                  HistoryScreenActions.triggerSync(context, showFailure: true),
+              onClearAll: () =>
+                  HistoryScreenActions.clearAll(context, strings, isDark),
+              onSeedDummy: kDebugMode
+                  ? () => HistoryScreenActions.seedDummy(context, strings)
+                  : null,
             ),
-            const SizedBox(height: 20),
             Divider(color: dividerColor, thickness: dividerThickness, height: 1),
-            Expanded(
-              child: HistoryListView(
-                items: history.items,
-                isLoading: history.isLoading,
+            if (history.hasItems) ...[
+              HistoryFilterBar(
+                filter: history.filter,
+                filteredCount: history.filteredCount,
+                totalCount: history.totalCount,
+                strings: strings,
                 isDark: isDark,
                 isHighContrast: isHighContrast,
-                dividerColor: dividerColor,
-                dividerThickness: dividerThickness,
-                strings: strings,
-                onRefresh: _triggerSync,
-                onTapItem: (item) => context.navigator.push(
-                  MaterialPageRoute(
-                    builder: (_) => SpeechScreen(text: item.isiTeks, hasImage: false),
-                  ),
+                onOpenFilter: () => HistoryScreenActions.openFilterSheet(
+                  context,
+                  strings: strings,
+                  isDark: isDark,
+                  isHighContrast: isHighContrast,
                 ),
-                onDeleteItem: (item) => _deleteSingle(item, strings, isDark),
+                onReset: history.resetFilters,
+              ),
+              Divider(
+                color: dividerColor,
+                thickness: dividerThickness,
+                height: 1,
+              ),
+            ],
+            Expanded(
+              child: HistoryScreenBody(
+                strings: strings,
+                isDark: isDark,
+                isHighContrast: isHighContrast,
+                historyProvider: history,
+                onRefresh: () => HistoryScreenActions.refresh(context),
+                onOpenItem: (item) =>
+                    HistoryScreenActions.openItem(context, item),
+                onDeleteItem: (item) => HistoryScreenActions.deleteSingle(
+                  context,
+                  item,
+                  strings,
+                  isDark,
+                ),
               ),
             ),
           ],

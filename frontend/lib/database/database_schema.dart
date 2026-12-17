@@ -1,6 +1,6 @@
 part of 'database_helper.dart';
 
-/// Definisi skema tabel, index, trigger retensi, dan migrasi v1–v4 untuk [DatabaseHelper].
+/// Definisi skema tabel, index, trigger retensi, dan migrasi v1–v5 untuk [DatabaseHelper].
 extension _DatabaseSchemaExtension on DatabaseHelper {
   Future<void> _onCreate(Database db, int version) => _createSchema(db);
 
@@ -43,7 +43,8 @@ extension _DatabaseSchemaExtension on DatabaseHelper {
         sumber TEXT NOT NULL,
         waktu TEXT NOT NULL,
         is_synch INTEGER NOT NULL DEFAULT 0,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        foto_path TEXT
       )
     ''');
     await db.execute('''
@@ -91,29 +92,30 @@ extension _DatabaseSchemaExtension on DatabaseHelper {
     ''');
   }
 
-  /// Migrasi bertahap v1 -> v2 -> v3 -> v4.
+  /// Migrasi bertahap v1 -> v2 -> v3 -> v4 -> v5.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion >= 4) return;
-    if (oldVersion == 2 || oldVersion == 3) {
-      await _upgradeFromV2OrV3(db, oldVersion);
-      return;
-    }
-    if (oldVersion < 2) {
+    var version = oldVersion;
+    if (version < 2) {
       await _upgradeFromV1(db);
+      version = DatabaseHelper.schemaVersion;
     }
-  }
-
-  Future<void> _upgradeFromV2OrV3(Database db, int oldVersion) async {
-    if (oldVersion == 2) {
+    if (version < 3) {
       await db.execute(
         'ALTER TABLE tbl_pengaturan '
         'ADD COLUMN tampilkan_warna_kursor INTEGER NOT NULL DEFAULT 1',
       );
+      version = 3;
     }
-    await db.execute(
-      'ALTER TABLE tbl_pengaturan ADD COLUMN field_timestamps TEXT',
-    );
-    await _createRiwayatUpdateTrigger(db);
+    if (version < 4) {
+      await db.execute(
+        'ALTER TABLE tbl_pengaturan ADD COLUMN field_timestamps TEXT',
+      );
+      await _createRiwayatUpdateTrigger(db);
+      version = 4;
+    }
+    if (version < 5) {
+      await db.execute('ALTER TABLE tbl_riwayat ADD COLUMN foto_path TEXT');
+    }
   }
 
   Future<void> _upgradeFromV1(Database db) async {

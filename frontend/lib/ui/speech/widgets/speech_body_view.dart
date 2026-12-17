@@ -60,6 +60,21 @@ class SpeechBodyView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!isTextView) {
       final bytes = imageBytes;
+      if (bytes != null && ocrResult == null) {
+        // Foto dari riwayat tidak punya data OCR: tampilkan sebagai penampil
+        // foto biasa yang bisa di-zoom tanpa overlay seleksi teks.
+        return Padding(
+          padding: EdgeInsets.only(
+            top: topPadding + 64,
+            bottom: bottomPadding + 140,
+          ),
+          child: InteractiveViewer(
+            minScale: 1,
+            maxScale: 5,
+            child: Center(child: Image.memory(bytes, fit: BoxFit.contain)),
+          ),
+        );
+      }
       if (bytes != null) {
         return Padding(
           padding: EdgeInsets.only(

@@ -10,6 +10,7 @@ extension DatabaseRiwayatDao on DatabaseHelper {
     required String sumber,
     DateTime? waktu,
     String? clientUuid,
+    String? fotoPath,
   }) async {
     final db = await database;
     final waktuStr = (waktu ?? DateTime.now()).toIso8601String();
@@ -23,7 +24,39 @@ extension DatabaseRiwayatDao on DatabaseHelper {
       'waktu': waktuStr,
       'is_synch': 0,
       'updated_at': DateTime.now().toIso8601String(),
+      'foto_path': fotoPath,
     });
+  }
+
+  /// Nama file foto milik riwayat pengguna aktif, dipakai saat hapus semua.
+  Future<List<String>> getRiwayatFotoPaths({int? userId}) async {
+    final db = await database;
+    final rows = await db.query(
+      'tbl_riwayat',
+      columns: ['foto_path'],
+      where: 'user_id = ? AND foto_path IS NOT NULL',
+      whereArgs: [_scope(userId)],
+    );
+    return rows
+        .map((row) => row['foto_path'] as String?)
+        .whereType<String>()
+        .where((path) => path.isNotEmpty)
+        .toList();
+  }
+
+  /// Seluruh nama file foto yang masih direferensikan riwayat pengguna mana pun.
+  Future<Set<String>> getAllFotoPaths() async {
+    final db = await database;
+    final rows = await db.query(
+      'tbl_riwayat',
+      columns: ['foto_path'],
+      where: 'foto_path IS NOT NULL',
+    );
+    return rows
+        .map((row) => row['foto_path'] as String?)
+        .whereType<String>()
+        .where((path) => path.isNotEmpty)
+        .toSet();
   }
 
   Future<List<Map<String, dynamic>>> getRiwayatList({int limit = 50}) async {
@@ -132,6 +165,7 @@ extension DatabaseRiwayatDao on DatabaseHelper {
     sumber: model.sumber,
     waktu: model.waktuDateTime,
     clientUuid: model.clientUuid.isEmpty ? null : model.clientUuid,
+    fotoPath: model.fotoPath,
   );
 
   Future<List<HistoryModel>> getRiwayatModelList({int limit = 50}) async {

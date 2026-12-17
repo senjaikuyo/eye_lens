@@ -172,6 +172,86 @@ class AppStrings {
   // --- History ---
   String get history => isIndonesian ? 'Riwayat' : 'History';
   String get clearAll => isIndonesian ? 'Hapus Semua' : 'Clear All';
+  String get syncNow => isIndonesian ? 'Sinkronkan sekarang' : 'Sync now';
+  String get syncFailed => isIndonesian
+      ? 'Sinkronisasi gagal. Periksa koneksi internet.'
+      : 'Sync failed. Check your internet connection.';
+  String get loadingHistory =>
+      isIndonesian ? 'Memuat riwayat...' : 'Loading history...';
+  String get pullToRefresh => isIndonesian
+      ? 'Tarik ke bawah untuk menyegarkan'
+      : 'Pull down to refresh';
+  String get historyLoadFailed =>
+      isIndonesian ? 'Riwayat gagal dimuat' : 'Could not load history';
+  String get historyLoadFailedSubtitle => isIndonesian
+      ? 'Periksa penyimpanan perangkat, lalu coba lagi.'
+      : 'Check your device storage, then try again.';
+  String get historyDeleteFailed => isIndonesian
+      ? 'Riwayat gagal dihapus. Coba lagi.'
+      : 'Could not delete the history item. Try again.';
+  String get historyClearFailed => isIndonesian
+      ? 'Riwayat gagal dihapus semua. Coba lagi.'
+      : 'Could not clear history. Try again.';
+  String get synced => isIndonesian ? 'Tersinkron' : 'Synced';
+  String get notSynced => isIndonesian ? 'Belum tersinkron' : 'Not synced';
+  String get historyPhotoLabel =>
+      isIndonesian ? 'Foto riwayat' : 'History photo';
+  String wordCount(int count) {
+    if (isIndonesian) return '$count kata';
+    return count == 1 ? '1 word' : '$count words';
+  }
+
+  // --- History Filters ---
+  String get filter => isIndonesian ? 'Filter' : 'Filter';
+  String filterWithCount(int count) => '$filter ($count)';
+  String get filterTitle => isIndonesian ? 'Filter Riwayat' : 'Filter History';
+  String get filterSource => isIndonesian ? 'Sumber' : 'Source';
+  String get filterDate => isIndonesian ? 'Waktu' : 'Time';
+  String get filterSyncStatus =>
+      isIndonesian ? 'Status Sinkronisasi' : 'Sync Status';
+  String get filterAllSources => isIndonesian ? 'Semua sumber' : 'All sources';
+  String get filterAllDates => isIndonesian ? 'Semua waktu' : 'All time';
+  String get filterAllSyncStatuses =>
+      isIndonesian ? 'Semua status' : 'All statuses';
+  String get filterSourceCamera => isIndonesian ? 'Kamera' : 'Camera';
+  String get filterSourceGallery => isIndonesian ? 'Galeri' : 'Gallery';
+  String get filterToday => isIndonesian ? 'Hari ini' : 'Today';
+  String get filterLast7Days =>
+      isIndonesian ? '7 hari terakhir' : 'Last 7 days';
+  String get filterLast30Days =>
+      isIndonesian ? '30 hari terakhir' : 'Last 30 days';
+  String get filterReset => isIndonesian ? 'Reset' : 'Reset';
+  String get filterResetTooltip =>
+      isIndonesian ? 'Reset filter' : 'Reset filters';
+  String get filterApply => isIndonesian ? 'Terapkan' : 'Apply';
+  String filterResults(int filtered, int total) {
+    if (isIndonesian) {
+      return 'Menampilkan $filtered dari $total riwayat';
+    }
+    return 'Showing $filtered of $total history items';
+  }
+
+  String historyCount(int count) {
+    if (isIndonesian) return '$count riwayat';
+    return count == 1 ? '1 history item' : '$count history items';
+  }
+
+  String get filterNoResultsTitle =>
+      isIndonesian ? 'Tidak ada riwayat yang cocok' : 'No matching history';
+  String get filterNoResultsSubtitle => isIndonesian
+      ? 'Coba ubah atau reset filter untuk melihat item lainnya.'
+      : 'Try changing or resetting the filters to see other items.';
+
+  // --- Debug helpers ---
+  String get seedDummyTitle =>
+      isIndonesian ? 'Isi data dummy' : 'Seed dummy data';
+  String seedDummySuccess(int count) {
+    if (isIndonesian) {
+      return '$count data dummy berhasil ditambahkan';
+    }
+    return count == 1 ? '1 dummy item added' : '$count dummy items added';
+  }
+
   String get deleteConfirmTitle =>
       isIndonesian ? 'Hapus Riwayat' : 'Delete History';
   String get deleteConfirmMessage => isIndonesian

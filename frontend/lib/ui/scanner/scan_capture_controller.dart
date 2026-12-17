@@ -5,14 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/database/database_helper.dart';
 import 'package:eye_lens/models/ocr_element.dart';
 import 'package:eye_lens/services/camera/camera_lifecycle_manager.dart';
 import 'package:eye_lens/services/camera/camera_service.dart';
 import 'package:eye_lens/services/camera/image_blur_detector.dart';
 import 'package:eye_lens/services/hardware/hardware_key_service.dart';
+import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/services/ocr/ocr_service.dart';
 import 'package:eye_lens/services/ocr/ocr_text_validator.dart';
 import 'package:eye_lens/services/speech/tts_service.dart';
+import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/utils/image_cache_cleanup.dart';
 import 'package:eye_lens/utils/image_dimension_helper.dart';
 
@@ -208,6 +211,30 @@ class ScanCaptureController extends ChangeNotifier {
       return null;
     } finally {
       if (picked != null) await _cleanupPickedFile(picked.path);
+    }
+  }
+
+  /// Menyimpan hasil pemindaian beserta foto lokalnya secara best-effort.
+  Future<void> persistScanResult(
+    HistoryProvider historyProvider,
+    ScanCaptureSuccess res,
+  ) async {
+    final bytes = res.imageBytes;
+    final clientUuid = DatabaseHelper.newClientUuid();
+    final fotoPath = bytes == null
+        ? null
+        : await RiwayatPhotoStore.instance.savePhoto(
+            bytes,
+            clientUuid: clientUuid,
+          );
+    final saved = await historyProvider.addRiwayat(
+      text: res.text,
+      sumber: res.source,
+      clientUuid: clientUuid,
+      fotoPath: fotoPath,
+    );
+    if (saved == null && fotoPath != null) {
+      await RiwayatPhotoStore.instance.deletePhoto(fotoPath);
     }
   }
 

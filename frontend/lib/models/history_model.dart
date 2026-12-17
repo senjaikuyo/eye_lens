@@ -10,6 +10,10 @@ class HistoryModel {
   final int statusSinkron; // 0: belum sinkron, 1: tersinkron (kolom is_synch)
   final String updatedAt;
 
+  /// Nama file foto lokal (relatif terhadap folder penyimpanan foto riwayat).
+  /// Null untuk riwayat lama atau saat penyimpanan foto gagal.
+  final String? fotoPath;
+
   const HistoryModel({
     this.idRiwayat,
     this.userId = DatabaseHelperLegacy.userId,
@@ -21,6 +25,7 @@ class HistoryModel {
     required this.waktu,
     this.statusSinkron = 0,
     this.updatedAt = '',
+    this.fotoPath,
   });
 
   DateTime get waktuDateTime {
@@ -50,6 +55,7 @@ class HistoryModel {
       'waktu': waktu,
       'is_synch': statusSinkron,
       'updated_at': updatedAt,
+      'foto_path': fotoPath,
     };
     if (idRiwayat != null) {
       map['id_riwayat'] = idRiwayat;
@@ -73,6 +79,7 @@ class HistoryModel {
       updatedAt: (map['updated_at'] as String?) ??
           (map['waktu'] as String?) ??
           DateTime.now().toIso8601String(),
+      fotoPath: map['foto_path'] as String?,
     );
   }
 
@@ -87,6 +94,7 @@ class HistoryModel {
     String? waktu,
     int? statusSinkron,
     String? updatedAt,
+    String? fotoPath,
   }) {
     return HistoryModel(
       idRiwayat: idRiwayat ?? this.idRiwayat,
@@ -99,6 +107,7 @@ class HistoryModel {
       waktu: waktu ?? this.waktu,
       statusSinkron: statusSinkron ?? this.statusSinkron,
       updatedAt: updatedAt ?? this.updatedAt,
+      fotoPath: fotoPath ?? this.fotoPath,
     );
   }
 }

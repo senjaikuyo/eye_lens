@@ -128,40 +128,37 @@ class LoginForm extends StatelessWidget {
   }
 
   Widget _buildSubmitButton() {
-    final fg = isDark ? Colors.white : AppColors.black;
+    final background = isDark ? Colors.white : AppColors.black;
+    final foreground = isDark ? AppColors.black : Colors.white;
     return Center(
       child: Material(
-        color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: background,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: isLoading ? null : onSubmit,
-          borderRadius: BorderRadius.circular(10),
+          customBorder: const StadiumBorder(),
           child: Container(
             width: 140,
             padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: fg, width: 1.2),
-            ),
-            child: Center(
-              child: isLoading
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: fg,
-                      ),
-                    )
-                  : Text(
-                      strings.login,
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
+            alignment: Alignment.center,
+            child: isLoading
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: foreground,
                     ),
-            ),
+                  )
+                : Text(
+                    strings.login,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
           ),
         ),
       ),

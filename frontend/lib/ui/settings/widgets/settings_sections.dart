@@ -15,6 +15,7 @@ import 'package:eye_lens/ui/settings/widgets/settings_email_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_logout_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_nav_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/theme_selector_tile.dart';
+import 'package:eye_lens/ui/shared/app_back_button.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Header dan seluruh daftar item pengaturan pada [SettingsScreen].
@@ -81,7 +82,8 @@ class SettingsSections extends StatelessWidget {
           semanticsLabel: strings.autoPlayAudioSemantics(
             settings.autoPlayAudio,
           ),
-          onChanged: (v) => context.read<SettingsProvider>().setAutoPlayAudio(v),
+          onChanged: (v) =>
+              context.read<SettingsProvider>().setAutoPlayAudio(v),
         ),
         ThemeSelectorTile(
           isDark: isDark,
@@ -139,22 +141,10 @@ class SettingsSections extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFD9D9D9),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              onPressed: () => context.navigator.pop(),
-              icon: Icon(
-                Icons.arrow_back_rounded,
-                color: isDark ? Colors.white : Colors.black,
-                size: 22,
-              ),
-            ),
+          AppBackButton(
+            onPressed: () => context.navigator.pop(),
+            color: isDark ? Colors.white : Colors.black,
+            tooltip: strings.back,
           ),
           const SizedBox(width: 14),
           Expanded(

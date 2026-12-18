@@ -9,8 +9,10 @@ import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/ui/history/history_month_grouper.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
+import 'package:eye_lens/ui/history/history_view_mode.dart';
 import 'package:eye_lens/ui/history/widgets/history_empty_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_header.dart';
+import 'package:eye_lens/ui/history/widgets/history_list_item.dart';
 import 'package:eye_lens/ui/history/widgets/history_photo_card.dart';
 import 'package:eye_lens/ui/history/widgets/history_screen_body.dart';
 
@@ -26,9 +28,12 @@ class _FakePhotoStore extends RiwayatPhotoStore {
 }
 
 class _FakeHistoryProvider extends ChangeNotifier implements HistoryProvider {
-  _FakeHistoryProvider(this._items);
+  _FakeHistoryProvider(this._items, {this.viewMode = HistoryViewMode.photo});
 
   final List<HistoryModel> _items;
+
+  @override
+  final HistoryViewMode viewMode;
 
   @override
   List<HistoryModel> get items => _items;
@@ -291,20 +296,19 @@ void main() {
     expect(deleted, 1);
   });
 
-  testWidgets('HistoryHeader menampilkan aksi sesuai state', (tester) async {
-    var syncTapped = 0;
+  testWidgets('HistoryHeader hanya menampilkan aksi hapus saat ada item', (
+    tester,
+  ) async {
     var clearTapped = 0;
     var backTapped = 0;
 
-    Widget header({bool isSyncing = false, bool hasItems = true}) {
+    Widget header({bool hasItems = true}) {
       return HistoryHeader(
         strings: strings,
         isDark: false,
         isHighContrast: false,
-        isSyncing: isSyncing,
         hasItems: hasItems,
         onBack: () => backTapped++,
-        onSync: () => syncTapped++,
         onClearAll: () => clearTapped++,
       );
     }
@@ -312,19 +316,26 @@ void main() {
     await pump(tester, header());
 
     expect(find.text('Riwayat'), findsOneWidget);
-    expect(find.byTooltip('Sinkronkan sekarang'), findsOneWidget);
     expect(find.byTooltip('Hapus Semua'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+    final deleteIcon = tester.widget<Icon>(
+      find.byIcon(Icons.delete_outline_rounded),
+    );
+    expect(deleteIcon.color, Colors.white);
+    expect(find.byTooltip('Sinkronkan sekarang'), findsNothing);
+    expect(find.byTooltip('Isi data dummy'), findsNothing);
+    expect(find.byIcon(Icons.sync_rounded), findsNothing);
+    expect(find.byIcon(Icons.science_rounded), findsNothing);
 
-    await tester.tap(find.byTooltip('Sinkronkan sekarang'));
     await tester.tap(find.byTooltip('Hapus Semua'));
-    expect(syncTapped, 1);
     expect(clearTapped, 1);
 
-    await pump(tester, header(isSyncing: true, hasItems: false));
+    await pump(tester, header(hasItems: false));
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byTooltip('Sinkronkan sekarang'), findsNothing);
     expect(find.byTooltip('Hapus Semua'), findsNothing);
+    expect(find.byTooltip('Sinkronkan sekarang'), findsNothing);
+    expect(find.byIcon(Icons.sync_rounded), findsNothing);
+    expect(find.byIcon(Icons.science_rounded), findsNothing);
   });
 
   testWidgets('HistoryEmptyState menampilkan petunjuk pull-to-refresh', (
@@ -356,10 +367,8 @@ void main() {
               strings: strings,
               isDark: false,
               isHighContrast: true,
-              isSyncing: false,
               hasItems: true,
               onBack: () {},
-              onSync: () {},
               onClearAll: () {},
             ),
           ),
@@ -450,5 +459,81 @@ void main() {
     final secondRect = tester.getRect(cards.at(1));
     expect(firstRect.top, secondRect.top);
     expect(secondRect.left, greaterThan(firstRect.left));
+  });
+
+  testWidgets(
+    'HistoryScreenBody mode daftar hanya menampilkan judul dan waktu',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final provider = _FakeHistoryProvider([
+        buildItem(waktu: '2026-12-18T08:00:00', status: 1),
+        buildItem(
+          waktu: '2026-12-17T19:56:00',
+          source: 'galeri',
+          fotoPath: 'foto.jpg',
+        ),
+      ], viewMode: HistoryViewMode.list);
+
+      await pump(
+        tester,
+        HistoryScreenBody(
+          strings: strings,
+          isDark: false,
+          isHighContrast: false,
+          historyProvider: provider,
+          onRefresh: () async {},
+          onOpenItem: (_) {},
+          onDeleteItem: (_) async => true,
+          now: refNow,
+        ),
+      );
+
+      expect(find.byType(HistoryListItem), findsNWidgets(2));
+      expect(find.byType(HistoryPhotoCard), findsNothing);
+      expect(find.byType(Image), findsNothing);
+      expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
+      expect(find.byIcon(Icons.photo_library_outlined), findsNothing);
+      expect(find.text('Catatan Belanja'), findsNWidgets(2));
+      expect(find.text('Hari ini, 08.00'), findsOneWidget);
+      expect(find.text('Kemarin, 19.56'), findsOneWidget);
+      expect(find.textContaining('Tersinkron'), findsNothing);
+      expect(find.textContaining('Galeri'), findsNothing);
+    },
+  );
+
+  testWidgets('HistoryListItem meneruskan aksi buka dan hapus', (tester) async {
+    var opened = 0;
+    var deleted = 0;
+
+    await pump(
+      tester,
+      HistoryListItem(
+        item: buildItem(),
+        strings: strings,
+        isDark: false,
+        isHighContrast: false,
+        onTap: () => opened++,
+        onDelete: () async {
+          deleted++;
+          return true;
+        },
+        now: refNow,
+      ),
+    );
+
+    await tester.tap(find.text('Catatan Belanja'));
+    expect(opened, 1);
+
+    await tester.tap(find.byTooltip('Opsi lainnya'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buka & Bacakan'), findsOneWidget);
+    expect(find.textContaining('Belum tersinkron'), findsNothing);
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
   });
 }

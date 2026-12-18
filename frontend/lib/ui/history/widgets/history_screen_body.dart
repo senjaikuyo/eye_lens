@@ -5,9 +5,11 @@ import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_month_grouper.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
+import 'package:eye_lens/ui/history/history_view_mode.dart';
 import 'package:eye_lens/ui/history/widgets/history_empty_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_error_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_filter_empty_state.dart';
+import 'package:eye_lens/ui/history/widgets/history_list_view.dart';
 import 'package:eye_lens/ui/history/widgets/history_photo_card.dart';
 
 /// Konten utama layar riwayat: status memuat, kosong, galat, atau grid foto
@@ -65,7 +67,18 @@ class HistoryScreenBody extends StatelessWidget {
       );
     }
 
-    return _wrapRefresh(_buildGroupedGrid(context, historyList));
+    final content = historyProvider.viewMode == HistoryViewMode.list
+        ? HistoryListView(
+            items: historyList,
+            strings: strings,
+            isDark: isDark,
+            isHighContrast: isHighContrast,
+            onOpenItem: onOpenItem,
+            onDeleteItem: onDeleteItem,
+            now: now,
+          )
+        : _buildGroupedGrid(context, historyList);
+    return _wrapRefresh(content);
   }
 
   Widget _wrapRefresh(Widget child) {
@@ -94,9 +107,7 @@ class HistoryScreenBody extends StatelessWidget {
           Text(
             strings.loadingHistory,
             style: TextStyle(
-              color: isDark
-                  ? const Color(0xFF999999)
-                  : const Color(0xFF718096),
+              color: isDark ? const Color(0xFF999999) : const Color(0xFF718096),
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
@@ -151,8 +162,9 @@ class HistoryScreenBody extends StatelessWidget {
                     style: TextStyle(
                       color: sectionTitleColor,
                       fontSize: 18,
-                      fontWeight:
-                          isHighContrast ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: isHighContrast
+                          ? FontWeight.w800
+                          : FontWeight.w600,
                     ),
                   ),
                 ),
@@ -171,21 +183,18 @@ class HistoryScreenBody extends StatelessWidget {
                     mainAxisSpacing: mainAxisSpacing,
                     mainAxisExtent: mainAxisExtent,
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final item = sections[sIdx].items[index];
-                      return HistoryPhotoCard(
-                        item: item,
-                        strings: strings,
-                        isDark: isDark,
-                        isHighContrast: isHighContrast,
-                        onTap: () => onOpenItem(item),
-                        onDelete: () => onDeleteItem(item),
-                        now: now,
-                      );
-                    },
-                    childCount: sections[sIdx].items.length,
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = sections[sIdx].items[index];
+                    return HistoryPhotoCard(
+                      item: item,
+                      strings: strings,
+                      isDark: isDark,
+                      isHighContrast: isHighContrast,
+                      onTap: () => onOpenItem(item),
+                      onDelete: () => onDeleteItem(item),
+                      now: now,
+                    );
+                  }, childCount: sections[sIdx].items.length),
                 ),
               ),
             ],

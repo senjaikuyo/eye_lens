@@ -3,28 +3,34 @@ import 'package:flutter/material.dart';
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/history/history_filter.dart';
+import 'package:eye_lens/ui/history/history_view_mode.dart';
+import 'package:eye_lens/ui/history/widgets/history_time_filter_sheet.dart';
+import 'package:eye_lens/ui/history/widgets/history_view_toggle.dart';
 
-/// Bar filter dan ringkasan jumlah hasil pada layar riwayat.
+/// Bar ringkas pada layar riwayat: jumlah hasil, satu ikon filter waktu, dan
+/// pengalih tampilan foto/daftar.
 class HistoryFilterBar extends StatelessWidget {
-  final HistoryFilter filter;
+  final HistoryTimeFilter timeFilter;
   final int filteredCount;
   final int totalCount;
+  final HistoryViewMode viewMode;
   final AppStrings strings;
   final bool isDark;
   final bool isHighContrast;
-  final VoidCallback onOpenFilter;
-  final VoidCallback onReset;
+  final ValueChanged<HistoryTimeFilter> onTimeFilterChanged;
+  final ValueChanged<HistoryViewMode> onViewModeChanged;
 
   const HistoryFilterBar({
     super.key,
-    required this.filter,
+    required this.timeFilter,
     required this.filteredCount,
     required this.totalCount,
+    required this.viewMode,
     required this.strings,
     required this.isDark,
     required this.isHighContrast,
-    required this.onOpenFilter,
-    required this.onReset,
+    required this.onTimeFilterChanged,
+    required this.onViewModeChanged,
   });
 
   Color get _foreground => isDark ? Colors.white : AppColors.black;
@@ -35,125 +41,95 @@ class HistoryFilterBar extends StatelessWidget {
       ? _foreground
       : (isDark ? const Color(0xFF555555) : const Color(0xFFCBD5E0));
 
-  @override
-  Widget build(BuildContext context) {
-    final countText = filter.isActive
-        ? strings.filterResults(filteredCount, totalCount)
-        : strings.historyCount(totalCount);
+  Future<void> _openFilterSheet(BuildContext context) async {
+    final selected = await showHistoryTimeFilterSheet(
+      context,
+      initialFilter: timeFilter,
+      strings: strings,
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    if (!context.mounted || selected == null) return;
+    onTimeFilterChanged(selected);
+  }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onOpenFilter,
-                  icon: const Icon(Icons.tune_rounded, size: 20),
-                  label: Text(
-                    filter.isActive
-                        ? strings.filterWithCount(filter.activeCount)
-                        : strings.filter,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _foreground,
-                    minimumSize: const Size.fromHeight(48),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    side: BorderSide(color: _border),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+  Widget _buildFilterButton(BuildContext context, bool isActive) {
+    final background = isActive
+        ? (isDark ? Colors.white : AppColors.black)
+        : (isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF4F6F9));
+    final foreground = isActive
+        ? (isDark ? Colors.black : Colors.white)
+        : _foreground;
+    final borderColor = isActive ? background : _border;
+
+    return Semantics(
+      button: true,
+      selected: isActive,
+      label: strings.filter,
+      child: Tooltip(
+        message: strings.filter,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _openFilterSheet(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: borderColor,
+                  width: isHighContrast ? 1.5 : 1,
                 ),
               ),
-              if (filter.isActive) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    tooltip: strings.filterResetTooltip,
-                    onPressed: onReset,
-                    icon: Icon(
-                      Icons.filter_alt_off_rounded,
-                      color: _foreground,
-                      size: 22,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (filter.isActive) ...[
-            Text(
-              _activeSummary(),
-              style: TextStyle(
-                color: _foreground,
-                fontSize: 14,
-                fontWeight: isHighContrast ? FontWeight.w700 : FontWeight.w600,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 2),
-          ],
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              countText,
-              style: TextStyle(
-                color: _muted,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
-              ),
+              child: Icon(Icons.tune_rounded, size: 22, color: foreground),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  String _activeSummary() {
-    final parts = <String>[];
-    switch (filter.source) {
-      case HistorySourceFilter.all:
-        break;
-      case HistorySourceFilter.camera:
-        parts.add(strings.filterSourceCamera);
-      case HistorySourceFilter.gallery:
-        parts.add(strings.filterSourceGallery);
-    }
-    switch (filter.date) {
-      case HistoryDateFilter.all:
-        break;
-      case HistoryDateFilter.today:
-        parts.add(strings.filterToday);
-      case HistoryDateFilter.last7Days:
-        parts.add(strings.filterLast7Days);
-      case HistoryDateFilter.last30Days:
-        parts.add(strings.filterLast30Days);
-    }
-    switch (filter.sync) {
-      case HistorySyncFilter.all:
-        break;
-      case HistorySyncFilter.synced:
-        parts.add(strings.synced);
-      case HistorySyncFilter.notSynced:
-        parts.add(strings.notSynced);
-    }
-    return parts.join(' • ');
+  @override
+  Widget build(BuildContext context) {
+    final countText = timeFilter == HistoryTimeFilter.all
+        ? strings.historyCount(totalCount)
+        : strings.filterResults(filteredCount, totalCount);
+    final isFilterActive = timeFilter != HistoryTimeFilter.all;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                countText,
+                style: TextStyle(
+                  color: _muted,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          _buildFilterButton(context, isFilterActive),
+          const SizedBox(width: 8),
+          HistoryViewToggle(
+            mode: viewMode,
+            onChanged: onViewModeChanged,
+            strings: strings,
+            isDark: isDark,
+            isHighContrast: isHighContrast,
+          ),
+        ],
+      ),
+    );
   }
 }

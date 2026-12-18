@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/shared/app_back_button.dart';
 
 class SpeechTopActionBar extends StatelessWidget {
   final bool isDark;
@@ -32,13 +33,12 @@ class SpeechTopActionBar extends StatelessWidget {
     return Row(
       children: [
         // Back Button
-        _buildCircleButton(
-          onTap: onBackPressed,
-          child: const Icon(
-            Icons.arrow_back_rounded,
-            color: Colors.black,
-            size: 26,
-          ),
+        AppBackButton(
+          onPressed: onBackPressed,
+          color: showAppearanceButton && !isDark
+              ? AppColors.black
+              : Colors.white,
+          tooltip: strings.back,
         ),
 
         const Spacer(),

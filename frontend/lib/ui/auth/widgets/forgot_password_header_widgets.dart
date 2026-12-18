@@ -83,23 +83,19 @@ class ForgotPasswordActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final background = isDark ? Colors.white : AppColors.black;
+    final foreground = isDark ? AppColors.black : Colors.white;
     return Center(
       child: Material(
-        color: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: background,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: isLoading ? null : onPressed,
-          borderRadius: BorderRadius.circular(10),
+          customBorder: const StadiumBorder(),
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isDark ? Colors.white : AppColors.black,
-                width: 1.2,
-              ),
-            ),
             child: Center(
               child: isLoading
                   ? SizedBox(
@@ -107,13 +103,13 @@ class ForgotPasswordActionButton extends StatelessWidget {
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: isDark ? Colors.white : AppColors.black,
+                        color: foreground,
                       ),
                     )
                   : Text(
                       label,
                       style: TextStyle(
-                        color: isDark ? Colors.white : AppColors.black,
+                        color: foreground,
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                       ),

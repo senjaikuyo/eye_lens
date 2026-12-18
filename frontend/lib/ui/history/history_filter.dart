@@ -1,115 +1,41 @@
-import 'package:eye_lens/models/history_model.dart';
-
-/// Filter sumber pemindaian pada halaman riwayat.
-enum HistorySourceFilter { all, camera, gallery }
-
-/// Filter rentang waktu pada halaman riwayat.
+/// Filter waktu pada halaman riwayat pemindaian.
 ///
-/// Rentang dihitung per hari kalender lokal, termasuk hari ini.
-enum HistoryDateFilter { all, today, last7Days, last30Days }
+/// [all] menampilkan seluruh riwayat, sedangkan [today], [thisWeek], dan
+/// [thisMonth] memakai kalender lokal: minggu berjalan dimulai hari Senin dan
+/// bulan berjalan dimulai tanggal 1.
+enum HistoryTimeFilter { all, today, thisWeek, thisMonth }
 
-/// Filter status sinkronisasi pada halaman riwayat.
-enum HistorySyncFilter { all, synced, notSynced }
+extension HistoryTimeFilterMatching on HistoryTimeFilter {
+  /// True bila [dateTime] masuk dalam rentang filter pada [now].
+  ///
+  /// Riwayat bertanggal di masa depan tidak pernah dianggap cocok agar data
+  /// yang rusak tidak muncul pada filter "Hari ini"/"Minggu ini"/"Bulan ini".
+  bool matches(DateTime dateTime, {DateTime? now}) {
+    if (this == HistoryTimeFilter.all) return true;
 
-/// Kombinasi filter yang diterapkan pada daftar riwayat.
-///
-/// Filter dijalankan di memori karena daftar lokal dibatasi maksimal 50 baris
-/// oleh trigger `trg_limit_riwayat_50` pada tabel `tbl_riwayat`.
-class HistoryFilter {
-  final HistorySourceFilter source;
-  final HistoryDateFilter date;
-  final HistorySyncFilter sync;
+    final reference = (now ?? DateTime.now()).toLocal();
+    final value = dateTime.toLocal();
+    if (value.isAfter(reference)) return false;
 
-  const HistoryFilter({
-    this.source = HistorySourceFilter.all,
-    this.date = HistoryDateFilter.all,
-    this.sync = HistorySyncFilter.all,
-  });
-
-  bool get isActive =>
-      source != HistorySourceFilter.all ||
-      date != HistoryDateFilter.all ||
-      sync != HistorySyncFilter.all;
-
-  int get activeCount {
-    var count = 0;
-    if (source != HistorySourceFilter.all) count++;
-    if (date != HistoryDateFilter.all) count++;
-    if (sync != HistorySyncFilter.all) count++;
-    return count;
-  }
-
-  HistoryFilter copyWith({
-    HistorySourceFilter? source,
-    HistoryDateFilter? date,
-    HistorySyncFilter? sync,
-  }) {
-    return HistoryFilter(
-      source: source ?? this.source,
-      date: date ?? this.date,
-      sync: sync ?? this.sync,
-    );
-  }
-
-  bool matches(HistoryModel item, {DateTime? now}) {
-    return _matchesSource(item.sumber) &&
-        _matchesDate(item.waktuDateTime, now ?? DateTime.now()) &&
-        _matchesSync(item.statusSinkron);
-  }
-
-  bool _matchesSource(String sumber) {
-    final normalized = sumber.toLowerCase();
-    switch (source) {
-      case HistorySourceFilter.all:
-        return true;
-      case HistorySourceFilter.camera:
-        return normalized.contains('kamera') || normalized.contains('camera');
-      case HistorySourceFilter.gallery:
-        return normalized.contains('galeri') || normalized.contains('gallery');
-    }
-  }
-
-  bool _matchesDate(DateTime waktu, DateTime now) {
-    final localWaktu = waktu.toLocal();
-    final today = _startOfDay(now.toLocal());
-
-    switch (date) {
-      case HistoryDateFilter.all:
-        return true;
-      case HistoryDateFilter.today:
-        return localWaktu.year == today.year &&
-            localWaktu.month == today.month &&
-            localWaktu.day == today.day;
-      case HistoryDateFilter.last7Days:
-        return !localWaktu.isBefore(today.subtract(const Duration(days: 6)));
-      case HistoryDateFilter.last30Days:
-        return !localWaktu.isBefore(today.subtract(const Duration(days: 29)));
-    }
-  }
-
-  bool _matchesSync(int statusSinkron) {
-    switch (sync) {
-      case HistorySyncFilter.all:
-        return true;
-      case HistorySyncFilter.synced:
-        return statusSinkron == 1;
-      case HistorySyncFilter.notSynced:
-        return statusSinkron != 1;
-    }
+    final start = switch (this) {
+      HistoryTimeFilter.all => null,
+      HistoryTimeFilter.today => _startOfDay(reference),
+      HistoryTimeFilter.thisWeek => _startOfWeek(reference),
+      HistoryTimeFilter.thisMonth => _startOfMonth(reference),
+    };
+    return start == null || !value.isBefore(start);
   }
 
   static DateTime _startOfDay(DateTime value) {
     return DateTime(value.year, value.month, value.day);
   }
 
-  @override
-  bool operator ==(Object other) {
-    return other is HistoryFilter &&
-        other.source == source &&
-        other.date == date &&
-        other.sync == sync;
+  static DateTime _startOfWeek(DateTime value) {
+    final today = _startOfDay(value);
+    return today.subtract(Duration(days: today.weekday - 1));
   }
 
-  @override
-  int get hashCode => Object.hash(source, date, sync);
+  static DateTime _startOfMonth(DateTime value) {
+    return DateTime(value.year, value.month, 1);
+  }
 }

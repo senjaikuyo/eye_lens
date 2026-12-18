@@ -32,7 +32,7 @@ class HistoryModel {
     try {
       return DateTime.parse(waktu);
     } catch (_) {
-      return DateTime.now();
+      return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     }
   }
 
@@ -73,10 +73,10 @@ class HistoryModel {
       jumlahKata: map['jumlah_kata'] as int? ?? 0,
       sumber: map['sumber'] as String? ?? 'kamera',
       waktu: map['waktu'] as String? ?? DateTime.now().toIso8601String(),
-      statusSinkron: (map['is_synch'] as int?) ??
-          (map['status_sinkron'] as int?) ??
-          0,
-      updatedAt: (map['updated_at'] as String?) ??
+      statusSinkron:
+          (map['is_synch'] as int?) ?? (map['status_sinkron'] as int?) ?? 0,
+      updatedAt:
+          (map['updated_at'] as String?) ??
           (map['waktu'] as String?) ??
           DateTime.now().toIso8601String(),
       fotoPath: map['foto_path'] as String?,

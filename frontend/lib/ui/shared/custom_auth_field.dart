@@ -82,7 +82,7 @@ class CustomAuthField extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E1E1E) : AppColors.greyLight,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: borderColor, width: borderWidth),
               ),
               child: TextField(
@@ -109,7 +109,7 @@ class CustomAuthField extends StatelessWidget {
                 ),
                 decoration: InputDecoration(
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
+                    horizontal: 22,
                     vertical: 14,
                   ),
                   border: InputBorder.none,
@@ -127,7 +127,7 @@ class CustomAuthField extends StatelessWidget {
             if (hasError) ...[
               const SizedBox(height: 6),
               Padding(
-                padding: const EdgeInsets.only(left: 4),
+                padding: const EdgeInsets.only(left: 16),
                 child: Row(
                   children: [
                     const Icon(

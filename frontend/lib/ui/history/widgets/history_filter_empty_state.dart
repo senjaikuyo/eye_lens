@@ -82,7 +82,7 @@ class HistoryFilterEmptyState extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: onReset,
                       icon: const Icon(Icons.filter_alt_off_rounded, size: 20),
-                      label: Text(strings.filterReset),
+                      label: Text(strings.filterShowAll),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark
                             ? Colors.white

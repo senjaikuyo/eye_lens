@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/shared/app_back_button.dart';
 import 'package:eye_lens/ui/shared/custom_auth_field.dart';
 import 'package:eye_lens/ui/shared/eyelash_icon.dart';
 import 'package:eye_lens/ui/shared/password_strength_bar.dart';
@@ -163,10 +164,7 @@ class ChangePasswordForm extends StatelessWidget {
                   v,
                   strings.newPasswordSameAsOld,
                 ),
-            suffixIcon: EyelashIcon(
-              isObscured: obscureNew,
-              onTap: onToggleNew,
-            ),
+            suffixIcon: EyelashIcon(isObscured: obscureNew, onTap: onToggleNew),
           ),
           if (newController.text.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -206,18 +204,10 @@ class ChangePasswordForm extends StatelessWidget {
   Widget _buildHeader(BuildContext context, Color fg) {
     return Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFD9D9D9),
-            shape: BoxShape.circle,
-          ),
-          child: IconButton(
-            padding: EdgeInsets.zero,
-            onPressed: () => context.navigator.pop(),
-            icon: Icon(Icons.arrow_back_rounded, color: fg, size: 22),
-          ),
+        AppBackButton(
+          onPressed: () => context.navigator.pop(),
+          color: fg,
+          tooltip: strings.back,
         ),
         const SizedBox(width: 14),
         Expanded(

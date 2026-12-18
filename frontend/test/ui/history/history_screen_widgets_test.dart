@@ -7,9 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
+import 'package:eye_lens/ui/history/history_month_grouper.dart';
+import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/history/widgets/history_empty_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_header.dart';
 import 'package:eye_lens/ui/history/widgets/history_photo_card.dart';
+import 'package:eye_lens/ui/history/widgets/history_screen_body.dart';
 
 /// Store uji yang mengembalikan file tanpa IO asinkron agar FutureBuilder
 /// dapat diselesaikan hanya dengan pump di widget test.
@@ -22,8 +25,33 @@ class _FakePhotoStore extends RiwayatPhotoStore {
   Future<File?> fileFor(String? storedName) async => file;
 }
 
+class _FakeHistoryProvider extends ChangeNotifier implements HistoryProvider {
+  _FakeHistoryProvider(this._items);
+
+  final List<HistoryModel> _items;
+
+  @override
+  List<HistoryModel> get items => _items;
+
+  @override
+  bool get hasItems => _items.isNotEmpty;
+
+  @override
+  bool get isLoading => false;
+
+  @override
+  String? get errorMessage => null;
+
+  @override
+  void resetFilters() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   const strings = AppStrings(isIndonesian: true);
+  final refNow = DateTime(2026, 12, 18, 9, 0);
 
   // PNG 1x1 transparan yang valid.
   final tinyPng = base64Decode(
@@ -34,6 +62,7 @@ void main() {
     int status = 0,
     String source = 'kamera',
     String? fotoPath,
+    String waktu = '2026-12-17T19:56:00',
   }) {
     return HistoryModel(
       idRiwayat: 1,
@@ -41,7 +70,7 @@ void main() {
       isiTeks: 'Susu, telur, dan sayur',
       jumlahKata: 125,
       sumber: source,
-      waktu: '2026-12-14T09:30:00',
+      waktu: waktu,
       statusSinkron: status,
       fotoPath: fotoPath,
     );
@@ -68,32 +97,89 @@ void main() {
     );
   }
 
-  testWidgets('HistoryPhotoCard menampilkan metadata dan fallback ikon', (
-    tester,
-  ) async {
-    await pumpCard(
-      tester,
-      HistoryPhotoCard(
-        item: buildItem(),
-        strings: strings,
-        isDark: false,
-        isHighContrast: false,
-        onTap: () {},
-        onDelete: () async => true,
-      ),
-    );
+  group('history_month_grouper', () {
+    test('mengelompokkan riwayat per bulan dengan label Bulan ini', () {
+      final items = [
+        buildItem(waktu: '2026-12-18T08:00:00'),
+        buildItem(waktu: '2026-12-17T19:56:00'),
+        buildItem(waktu: '2026-11-29T20:25:00'),
+      ];
 
-    expect(find.text('Catatan Belanja'), findsOneWidget);
-    expect(find.text('14/12/2026'), findsOneWidget);
-    expect(find.text('125 kata'), findsOneWidget);
-    expect(find.text('Belum tersinkron'), findsOneWidget);
-    // Badge sumber + placeholder foto sama-sama memakai ikon kamera.
-    expect(find.byIcon(Icons.photo_camera_outlined), findsNWidgets(2));
-    expect(find.byType(Image), findsNothing);
+      final sections = groupHistoryByMonth(
+        items,
+        strings: strings,
+        now: refNow,
+      );
+
+      expect(sections.length, 2);
+      expect(sections[0].title, 'Bulan ini');
+      expect(sections[0].items.length, 2);
+      expect(sections[1].title, 'November 2026');
+      expect(sections[1].items.length, 1);
+    });
+
+    test('formatHistoryCardTime memformat hari ini, kemarin, dan tanggal', () {
+      expect(
+        formatHistoryCardTime(
+          DateTime(2026, 12, 18, 8, 5),
+          strings: strings,
+          now: refNow,
+        ),
+        'Hari ini, 08.05',
+      );
+      expect(
+        formatHistoryCardTime(
+          DateTime(2026, 12, 17, 19, 56),
+          strings: strings,
+          now: refNow,
+        ),
+        'Kemarin, 19.56',
+      );
+      expect(
+        formatHistoryCardTime(
+          DateTime(2026, 11, 29, 20, 25),
+          strings: strings,
+          now: refNow,
+        ),
+        '29 Nov, 20.25',
+      );
+    });
   });
 
   testWidgets(
-    'HistoryPhotoCard menampilkan sumber galeri dan status tersinkron',
+    'HistoryPhotoCard menampilkan timestamp, fallback ikon, dan opsi sheet',
+    (tester) async {
+      await pumpCard(
+        tester,
+        HistoryPhotoCard(
+          item: buildItem(),
+          strings: strings,
+          isDark: false,
+          isHighContrast: false,
+          onTap: () {},
+          onDelete: () async => true,
+          now: refNow,
+        ),
+      );
+
+      expect(find.text('Kemarin, 19.56'), findsOneWidget);
+      expect(find.byTooltip('Opsi lainnya'), findsOneWidget);
+      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+
+      await tester.tap(find.byTooltip('Opsi lainnya'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Catatan Belanja'), findsOneWidget);
+      expect(find.textContaining('125 kata'), findsOneWidget);
+      expect(find.text('Belum tersinkron'), findsOneWidget);
+      expect(find.text('Buka & Bacakan'), findsOneWidget);
+      expect(find.text('Hapus'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'HistoryPhotoCard menampilkan sumber galeri dan status tersinkron di sheet',
     (tester) async {
       await pumpCard(
         tester,
@@ -104,11 +190,17 @@ void main() {
           isHighContrast: false,
           onTap: () {},
           onDelete: () async => true,
+          now: refNow,
         ),
       );
 
+      expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Opsi lainnya'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Tersinkron'), findsOneWidget);
-      expect(find.byIcon(Icons.photo_library_outlined), findsNWidgets(2));
+      expect(find.textContaining('Galeri'), findsOneWidget);
     },
   );
 
@@ -147,6 +239,7 @@ void main() {
                   onTap: () {},
                   onDelete: () async => true,
                   store: store,
+                  now: refNow,
                 ),
               ),
             ),
@@ -156,8 +249,7 @@ void main() {
     );
     await tester.pump();
 
-    // Hanya badge sumber yang memakai ikon; placeholder tidak muncul.
-    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
     expect(find.byType(Image), findsOneWidget);
     final image = tester.widget<Image>(find.byType(Image));
     // Image.file dengan cacheWidth membungkus FileImage dalam ResizeImage.
@@ -185,13 +277,17 @@ void main() {
           deleted++;
           return false;
         },
+        now: refNow,
       ),
     );
 
-    await tester.tap(find.text('Catatan Belanja'));
+    await tester.tap(find.byIcon(Icons.photo_camera_outlined));
     expect(opened, 1);
 
-    await tester.tap(find.byTooltip('Hapus'));
+    await tester.tap(find.byTooltip('Opsi lainnya'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
     expect(deleted, 1);
   });
 
@@ -295,6 +391,7 @@ void main() {
                   isHighContrast: true,
                   onTap: () {},
                   onDelete: () async => true,
+                  now: refNow,
                 ),
               ),
             ),
@@ -317,5 +414,41 @@ void main() {
     );
 
     expect(tester.takeException(), isNull, reason: 'empty state overflow');
+  });
+
+  testWidgets('HistoryScreenBody menampilkan 2 kolom sejajar di layar 360dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final provider = _FakeHistoryProvider([
+      buildItem(waktu: '2026-12-18T08:00:00'),
+      buildItem(waktu: '2026-12-17T19:56:00'),
+    ]);
+
+    await pump(
+      tester,
+      HistoryScreenBody(
+        strings: strings,
+        isDark: false,
+        isHighContrast: false,
+        historyProvider: provider,
+        onRefresh: () async {},
+        onOpenItem: (_) {},
+        onDeleteItem: (_) async => true,
+        now: refNow,
+      ),
+    );
+
+    expect(find.text('Bulan ini'), findsOneWidget);
+    final cards = find.byType(HistoryPhotoCard);
+    expect(cards, findsNWidgets(2));
+    final firstRect = tester.getRect(cards.at(0));
+    final secondRect = tester.getRect(cards.at(1));
+    expect(firstRect.top, secondRect.top);
+    expect(secondRect.left, greaterThan(firstRect.left));
   });
 }

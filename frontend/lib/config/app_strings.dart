@@ -196,6 +196,13 @@ class AppStrings {
   String get notSynced => isIndonesian ? 'Belum tersinkron' : 'Not synced';
   String get historyPhotoLabel =>
       isIndonesian ? 'Foto riwayat' : 'History photo';
+  String get thisMonth => isIndonesian ? 'Bulan ini' : 'This month';
+  String get moreOptions => isIndonesian ? 'Opsi lainnya' : 'More options';
+  String get openAndRead => isIndonesian ? 'Buka & Bacakan' : 'Open & Read';
+  String todayAt(String time) =>
+      isIndonesian ? 'Hari ini, $time' : 'Today, $time';
+  String yesterdayAt(String time) =>
+      isIndonesian ? 'Kemarin, $time' : 'Yesterday, $time';
   String wordCount(int count) {
     if (isIndonesian) return '$count kata';
     return count == 1 ? '1 word' : '$count words';

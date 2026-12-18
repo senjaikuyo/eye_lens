@@ -17,8 +17,8 @@ typedef RiwayatPhotoCompressor = Future<Uint8List> Function(Uint8List bytes);
 /// disimpan karena lokasi container aplikasi iOS dapat berubah setelah update.
 class RiwayatPhotoStore {
   static const String folderName = 'riwayat_photos';
-  static const int maxDimension = 1280;
-  static const int jpegQuality = 72;
+  static const int maxDimension = 720;
+  static const int jpegQuality = 60;
 
   static final RiwayatPhotoStore instance = RiwayatPhotoStore();
 

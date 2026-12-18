@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -8,9 +9,8 @@ import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/ui/history/widgets/history_photo_card_meta.dart';
 
-/// Kartu riwayat bergaya grid ala Google Lens: foto besar di atas, judul dan
-/// metadata di bawah. Entri lama/tanpa foto memakai ikon sumber sebagai
-/// placeholder agar tetap dikenali.
+/// Kartu foto riwayat ala Google Lens: thumbnail persegi sudut membulat di atas,
+/// baris timestamp + tombol opsi titik tiga di bawah.
 class HistoryPhotoCard extends StatefulWidget {
   final HistoryModel item;
   final AppStrings strings;
@@ -22,6 +22,9 @@ class HistoryPhotoCard extends StatefulWidget {
   /// Opsional untuk pengujian; default memakai [RiwayatPhotoStore.instance].
   final RiwayatPhotoStore? store;
 
+  /// Opsional untuk pengujian pemformatan waktu relatif.
+  final DateTime? now;
+
   const HistoryPhotoCard({
     super.key,
     required this.item,
@@ -31,24 +34,16 @@ class HistoryPhotoCard extends StatefulWidget {
     required this.onTap,
     required this.onDelete,
     this.store,
+    this.now,
   });
 
-  /// Tinggi sel grid agar teks besar (hingga 2.5x) tidak overflow.
+  /// Tinggi sel grid agar footer 1 baris tetap aman pada skala teks hingga 2.5x.
   static double gridExtent({
     required double cellWidth,
     required TextScaler textScaler,
   }) {
-    final titleLine = textScaler.scale(17) * 1.25;
-    final metaLine = textScaler.scale(14) * 1.4;
-    return cellWidth +
-        22 +
-        (titleLine * 2) +
-        6 +
-        metaLine +
-        2 +
-        (metaLine * 2) +
-        2 +
-        6;
+    final footerHeight = math.max(36.0, textScaler.scale(13.5) * 1.3 + 12);
+    return cellWidth + 6 + footerHeight;
   }
 
   @override
@@ -91,123 +86,47 @@ class _HistoryPhotoCardState extends State<HistoryPhotoCard> {
     return Icons.description_outlined;
   }
 
-  String get _sourceLabel {
-    final source = widget.item.sumber.toLowerCase();
-    if (source.contains('galeri') || source.contains('gallery')) {
-      return widget.strings.filterSourceGallery;
-    }
-    if (source.contains('kamera') || source.contains('camera')) {
-      return widget.strings.filterSourceCamera;
-    }
-    return widget.item.sumber;
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
     final isHighContrast = widget.isHighContrast;
-    final titleColor = isDark ? Colors.white : AppColors.black;
-    final cardBackground = isDark ? const Color(0xFF141414) : Colors.white;
-    final borderSide = isHighContrast
-        ? BorderSide(color: titleColor, width: 1.5)
-        : BorderSide(
-            color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE5E7EB),
-          );
+    final borderColor = isHighContrast
+        ? (isDark ? AppColors.white : AppColors.black)
+        : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE5E7EB));
+    final placeholderBg = isDark ? const Color(0xFF141414) : AppColors.greyLight;
 
-    return Material(
-      color: cardBackground,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: borderSide,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _buildPhoto(context),
-                  _buildSourceBadge(isDark, isHighContrast),
-                  _buildDeleteButton(),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: Material(
+            color: placeholderBg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: borderColor,
+                width: isHighContrast ? 1.5 : 1.0,
               ),
             ),
-            Expanded(
-              child: HistoryPhotoCardMeta(
-                item: widget.item,
-                strings: widget.strings,
-                isDark: isDark,
-                isHighContrast: isHighContrast,
-              ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onTap,
+              child: _buildPhoto(context),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSourceBadge(bool isDark, bool isHighContrast) {
-    return Positioned(
-      left: 8,
-      bottom: 8,
-      child: Semantics(
-        label: _sourceLabel,
-        child: Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: isHighContrast
-                ? (isDark ? Colors.black : Colors.white)
-                : Colors.black.withValues(alpha: 0.68),
-            shape: BoxShape.circle,
-            border: isHighContrast
-                ? Border.all(
-                    color: isDark ? Colors.white : Colors.black,
-                    width: 1.5,
-                  )
-                : null,
-          ),
-          child: Icon(
-            _sourceIcon,
-            size: 18,
-            color: isHighContrast
-                ? (isDark ? Colors.white : Colors.black)
-                : Colors.white,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildDeleteButton() {
-    return Positioned(
-      top: 6,
-      right: 6,
-      child: SizedBox(
-        width: 40,
-        height: 40,
-        child: IconButton(
-          padding: EdgeInsets.zero,
-          tooltip: widget.strings.delete,
-          onPressed: () {
-            widget.onDelete();
-          },
-          style: IconButton.styleFrom(
-            backgroundColor: AppColors.alertErrorBg,
-            shape: const CircleBorder(),
-          ),
-          icon: const Icon(
-            Icons.delete_outline_rounded,
-            color: Colors.white,
-            size: 22,
-          ),
+        const SizedBox(height: 6),
+        HistoryPhotoCardMeta(
+          item: widget.item,
+          strings: widget.strings,
+          isDark: isDark,
+          isHighContrast: isHighContrast,
+          onOpen: widget.onTap,
+          onDelete: widget.onDelete,
+          now: widget.now,
         ),
-      ),
+      ],
     );
   }
 
@@ -238,10 +157,10 @@ class _HistoryPhotoCardState extends State<HistoryPhotoCard> {
 
   Widget _buildPlaceholder() {
     final badgeBackground = widget.isDark
-        ? const Color(0xFF1E1E1E)
-        : const Color(0xFFF2F4F7);
+        ? const Color(0xFF141414)
+        : AppColors.greyLight;
     final iconColor = widget.isHighContrast
-        ? (widget.isDark ? Colors.white : AppColors.black)
+        ? (widget.isDark ? AppColors.white : AppColors.black)
         : (widget.isDark ? const Color(0xFFB0B0C3) : const Color(0xFF4A5568));
     return Container(
       color: badgeBackground,

@@ -8,6 +8,8 @@ import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/services/sync/sync_service.dart';
 import 'package:eye_lens/ui/history/history_dummy_seeder.dart';
 import 'package:eye_lens/ui/history/history_filter.dart';
+import 'package:eye_lens/ui/history/history_view_mode.dart';
+import 'package:eye_lens/ui/history/history_view_preferences.dart';
 
 /// Status pemuatan dan sinkronisasi daftar riwayat scan.
 enum HistoryStatus { idle, loading, syncing, error }
@@ -23,23 +25,29 @@ class HistoryProvider extends ChangeNotifier {
   final DatabaseHelper _dbHelper;
   final SyncService _syncService;
   final RiwayatPhotoStore _photoStore;
+  final HistoryViewPreferences _viewPreferences;
 
   List<HistoryModel> _allItems = [];
-  HistoryFilter _filter = const HistoryFilter();
+  HistoryTimeFilter _timeFilter = HistoryTimeFilter.all;
+  HistoryViewMode _viewMode = HistoryViewMode.photo;
   bool _isLoading = false;
   bool _isSyncing = false;
   bool _disposed = false;
+  bool _viewModeChangedByUser = false;
   String? _errorMessage;
+  int _loadRequest = 0;
 
   HistoryProvider({
     DatabaseHelper? dbHelper,
     SyncService? syncService,
     RiwayatPhotoStore? photoStore,
+    HistoryViewPreferences? viewPreferences,
   }) : _dbHelper = dbHelper ?? DatabaseHelper.instance,
        _syncService = syncService ?? SyncService.instance,
-       _photoStore = photoStore ?? RiwayatPhotoStore.instance {
+       _photoStore = photoStore ?? RiwayatPhotoStore.instance,
+       _viewPreferences = viewPreferences ?? HistoryViewPreferences.instance {
     _dbHelper.addListener(_onDatabaseScopeChanged);
-    loadRiwayat();
+    unawaited(_restoreViewMode());
   }
 
   HistoryStatus get status {
@@ -49,20 +57,26 @@ class HistoryProvider extends ChangeNotifier {
     return HistoryStatus.idle;
   }
 
-  /// Daftar riwayat setelah filter diterapkan.
+  /// Daftar riwayat setelah filter waktu diterapkan.
   List<HistoryModel> get items {
-    if (!_filter.isActive) return List.unmodifiable(_allItems);
+    if (_timeFilter == HistoryTimeFilter.all) {
+      return List.unmodifiable(_allItems);
+    }
     final now = DateTime.now();
     return List.unmodifiable(
-      _allItems.where((item) => _filter.matches(item, now: now)),
+      _allItems.where(
+        (item) => _timeFilter.matches(item.waktuDateTime, now: now),
+      ),
     );
   }
 
   /// Seluruh riwayat tanpa filter, dipakai untuk menghitung total.
   List<HistoryModel> get allItems => List.unmodifiable(_allItems);
 
-  HistoryFilter get filter => _filter;
-  bool get hasActiveFilters => _filter.isActive;
+  HistoryTimeFilter get timeFilter => _timeFilter;
+  HistoryViewMode get viewMode => _viewMode;
+  RiwayatPhotoStore get photoStore => _photoStore;
+  bool get hasActiveFilter => _timeFilter != HistoryTimeFilter.all;
   bool get hasItems => _allItems.isNotEmpty;
   int get totalCount => _allItems.length;
   int get filteredCount => items.length;
@@ -73,7 +87,7 @@ class HistoryProvider extends ChangeNotifier {
 
   void _onDatabaseScopeChanged() {
     if (_disposed) return;
-    _filter = const HistoryFilter();
+    _timeFilter = HistoryTimeFilter.all;
     loadRiwayat();
   }
 
@@ -84,15 +98,30 @@ class HistoryProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  void applyFilter(HistoryFilter filter) {
-    if (_filter == filter) return;
-    _filter = filter;
+  Future<void> _restoreViewMode() async {
+    final mode = await _viewPreferences.load();
+    if (_disposed || _viewModeChangedByUser || mode == _viewMode) return;
+    _viewMode = mode;
+    notifyListeners();
+  }
+
+  Future<void> setViewMode(HistoryViewMode mode) async {
+    if (_viewMode == mode) return;
+    _viewModeChangedByUser = true;
+    _viewMode = mode;
+    notifyListeners();
+    await _viewPreferences.save(mode);
+  }
+
+  void applyTimeFilter(HistoryTimeFilter filter) {
+    if (_timeFilter == filter) return;
+    _timeFilter = filter;
     notifyListeners();
   }
 
   void resetFilters() {
-    if (!_filter.isActive) return;
-    _filter = const HistoryFilter();
+    if (_timeFilter == HistoryTimeFilter.all) return;
+    _timeFilter = HistoryTimeFilter.all;
     notifyListeners();
   }
 
@@ -101,7 +130,7 @@ class HistoryProvider extends ChangeNotifier {
     try {
       final inserted = await HistoryDummySeeder.seed();
       if (inserted > 0) {
-        _filter = const HistoryFilter();
+        _timeFilter = HistoryTimeFilter.all;
         await loadRiwayat();
       }
       return inserted;
@@ -114,21 +143,27 @@ class HistoryProvider extends ChangeNotifier {
 
   Future<void> loadRiwayat() async {
     if (_disposed) return;
+    final request = ++_loadRequest;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _allItems = await _dbHelper.getRiwayatModelList();
+      final items = await _dbHelper.getRiwayatModelList();
+      if (_disposed || request != _loadRequest) return;
+      _allItems = items;
       if (_allItems.any((item) => item.fotoPath != null)) {
         await _purgeOrphanPhotos();
       }
     } catch (_) {
+      if (_disposed || request != _loadRequest) return;
       _errorMessage = 'Gagal memuat riwayat';
       _allItems = [];
     } finally {
-      _isLoading = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed && request == _loadRequest) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -179,10 +214,7 @@ class HistoryProvider extends ChangeNotifier {
     try {
       final result = await _syncService.syncPending();
       if (result.success) {
-        _allItems = await _dbHelper.getRiwayatModelList();
-        if (_allItems.any((item) => item.fotoPath != null)) {
-          await _purgeOrphanPhotos();
-        }
+        await loadRiwayat();
       }
       return result.success;
     } catch (e) {
@@ -206,7 +238,7 @@ class HistoryProvider extends ChangeNotifier {
       final rows = await _dbHelper.deleteRiwayatById(idRiwayat);
       if (rows <= 0) return false;
       _allItems.removeWhere((item) => item.idRiwayat == idRiwayat);
-      if (_allItems.isEmpty) _filter = const HistoryFilter();
+      if (_allItems.isEmpty) _timeFilter = HistoryTimeFilter.all;
       _errorMessage = null;
       if (!_disposed) notifyListeners();
       if (fotoPath != null) await _photoStore.deletePhoto(fotoPath);
@@ -223,7 +255,7 @@ class HistoryProvider extends ChangeNotifier {
       final fotoPaths = await _dbHelper.getRiwayatFotoPaths();
       await _dbHelper.clearAllRiwayat();
       _allItems.clear();
-      _filter = const HistoryFilter();
+      _timeFilter = HistoryTimeFilter.all;
       _errorMessage = null;
       if (!_disposed) notifyListeners();
       await _photoStore.deletePhotos(fotoPaths);

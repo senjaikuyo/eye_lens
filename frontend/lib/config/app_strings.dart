@@ -196,6 +196,10 @@ class AppStrings {
   String get notSynced => isIndonesian ? 'Belum tersinkron' : 'Not synced';
   String get historyPhotoLabel =>
       isIndonesian ? 'Foto riwayat' : 'History photo';
+  String get historyListViewLabel =>
+      isIndonesian ? 'Daftar riwayat' : 'History list';
+  String get viewPhotoMode => isIndonesian ? 'Tampilan foto' : 'Photo view';
+  String get viewListMode => isIndonesian ? 'Tampilan daftar' : 'List view';
   String get thisMonth => isIndonesian ? 'Bulan ini' : 'This month';
   String get moreOptions => isIndonesian ? 'Opsi lainnya' : 'More options';
   String get openAndRead => isIndonesian ? 'Buka & Bacakan' : 'Open & Read';
@@ -223,6 +227,9 @@ class AppStrings {
   String get filterSourceCamera => isIndonesian ? 'Kamera' : 'Camera';
   String get filterSourceGallery => isIndonesian ? 'Galeri' : 'Gallery';
   String get filterToday => isIndonesian ? 'Hari ini' : 'Today';
+  String get filterThisWeek => isIndonesian ? 'Minggu ini' : 'This week';
+  String get filterThisMonth => isIndonesian ? 'Bulan ini' : 'This month';
+  String get filterAll => isIndonesian ? 'Semua' : 'All';
   String get filterLast7Days =>
       isIndonesian ? '7 hari terakhir' : 'Last 7 days';
   String get filterLast30Days =>
@@ -246,8 +253,9 @@ class AppStrings {
   String get filterNoResultsTitle =>
       isIndonesian ? 'Tidak ada riwayat yang cocok' : 'No matching history';
   String get filterNoResultsSubtitle => isIndonesian
-      ? 'Coba ubah atau reset filter untuk melihat item lainnya.'
-      : 'Try changing or resetting the filters to see other items.';
+      ? 'Coba pilih periode waktu lain atau tampilkan semua riwayat.'
+      : 'Try another time period or show all history.';
+  String get filterShowAll => isIndonesian ? 'Lihat semua' : 'Show all';
 
   // --- Debug helpers ---
   String get seedDummyTitle =>

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -53,33 +52,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
               strings: strings,
               isDark: isDark,
               isHighContrast: isHighContrast,
-              isSyncing: history.isSyncing,
               hasItems: history.hasItems,
               onBack: () => Navigator.of(context).pop(),
-              onSync: () =>
-                  HistoryScreenActions.triggerSync(context, showFailure: true),
               onClearAll: () =>
                   HistoryScreenActions.clearAll(context, strings, isDark),
-              onSeedDummy: kDebugMode
-                  ? () => HistoryScreenActions.seedDummy(context, strings)
-                  : null,
             ),
-            Divider(color: dividerColor, thickness: dividerThickness, height: 1),
+            Divider(
+              color: dividerColor,
+              thickness: dividerThickness,
+              height: 1,
+            ),
             if (history.hasItems) ...[
               HistoryFilterBar(
-                filter: history.filter,
+                timeFilter: history.timeFilter,
                 filteredCount: history.filteredCount,
                 totalCount: history.totalCount,
+                viewMode: history.viewMode,
                 strings: strings,
                 isDark: isDark,
                 isHighContrast: isHighContrast,
-                onOpenFilter: () => HistoryScreenActions.openFilterSheet(
-                  context,
-                  strings: strings,
-                  isDark: isDark,
-                  isHighContrast: isHighContrast,
-                ),
-                onReset: history.resetFilters,
+                onTimeFilterChanged: history.applyTimeFilter,
+                onViewModeChanged: history.setViewMode,
               ),
               Divider(
                 color: dividerColor,

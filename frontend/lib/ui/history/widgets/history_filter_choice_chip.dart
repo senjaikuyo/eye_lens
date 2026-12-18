@@ -2,42 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 
-/// Bagian opsi filter dengan judul aksesibel dan tata letak Wrap.
-class HistoryFilterSection extends StatelessWidget {
-  final String title;
-  final Color foreground;
-  final List<Widget> options;
-
-  const HistoryFilterSection({
-    super.key,
-    required this.title,
-    required this.foreground,
-    required this.options,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: TextStyle(
-              color: foreground,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(spacing: 10, runSpacing: 10, children: options),
-      ],
-    );
-  }
-}
-
 /// Tombol pilihan filter ramah aksesibilitas pada lembar filter riwayat.
 class HistoryFilterChoiceChip extends StatelessWidget {
   final String label;

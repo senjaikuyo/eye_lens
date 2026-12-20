@@ -1,8 +1,15 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
+import 'package:eye_lens/ui/scanner/widgets/gallery_thumbnail_button.dart';
 
 class ScanBottomBar extends StatelessWidget {
   final double bottomPadding;
-  final String galleryText;
+  final String gallerySemanticsLabel;
+  final String captureSemanticsLabel;
+  final Uint8List? galleryThumbnail;
+  final bool isGalleryThumbnailLoading;
   final VoidCallback onGalleryPressed;
   final VoidCallback onCapturePressed;
   final bool isProcessing;
@@ -11,9 +18,12 @@ class ScanBottomBar extends StatelessWidget {
   const ScanBottomBar({
     super.key,
     required this.bottomPadding,
-    required this.galleryText,
     required this.onGalleryPressed,
     required this.onCapturePressed,
+    this.gallerySemanticsLabel = 'Buka galeri, foto terakhir',
+    this.captureSemanticsLabel = 'Ambil foto untuk pindai teks',
+    this.galleryThumbnail,
+    this.isGalleryThumbnailLoading = false,
     this.isProcessing = false,
     this.isReady = true,
   });
@@ -29,79 +39,51 @@ class ScanBottomBar extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Gallery Button on the left
+          // Thumbnail foto terakhir dari galeri (kiri)
           Positioned(
-            left: 36,
-            child: Semantics(
-              button: true,
-              label: galleryText,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: isProcessing ? null : onGalleryPressed,
-                child: Opacity(
-                  opacity: isProcessing ? 0.6 : 1.0,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2E384D).withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.photo_library_outlined,
-                            color: Colors.white,
-                            size: 26,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        galleryText,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            left: 28,
+            child: GalleryThumbnailButton(
+              thumbnailBytes: galleryThumbnail,
+              isLoading: isGalleryThumbnailLoading,
+              semanticsLabel: gallerySemanticsLabel,
+              onTap: isProcessing ? null : onGalleryPressed,
             ),
           ),
 
-          // Shutter Camera Button (Center)
+          // Tombol rana bulat gaya kamera iPhone (tengah)
           Semantics(
             button: true,
             enabled: canInteract,
-            label: 'Ambil foto untuk pindai teks',
+            label: captureSemanticsLabel,
+            excludeSemantics: true,
             child: GestureDetector(
+              key: const Key('camera_shutter_button'),
+              behavior: HitTestBehavior.opaque,
               onTap: canInteract ? onCapturePressed : null,
               child: Opacity(
                 opacity: canInteract ? 1.0 : 0.5,
                 child: Container(
-                  width: 76,
-                  height: 76,
+                  width: 84,
+                  height: 84,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Colors.white,
                     shape: BoxShape.circle,
+                    color: Colors.transparent,
+                    border: Border.all(color: Colors.white, width: 3),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 10,
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.camera_alt_outlined,
-                      color: Colors.black,
-                      size: 36,
+                  child: Container(
+                    width: 68,
+                    height: 68,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
                     ),
                   ),
                 ),

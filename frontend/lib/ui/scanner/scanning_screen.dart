@@ -49,14 +49,21 @@ class _ScanningScreenState extends State<ScanningScreen>
   void didPushNext() => _ctrl.pauseCamera();
 
   @override
-  void didPopNext() => _ctrl.cameraService.start();
+  void didPopNext() {
+    _ctrl.cameraService.start();
+    _ctrl.refreshGalleryThumbnail();
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
       _ctrl.pauseCamera();
     } else if (state == AppLifecycleState.resumed) {
-      _ctrl.resumeCamera(isCurrentRoute: ModalRoute.of(context)?.isCurrent ?? false);
+      _ctrl.resumeCamera(
+        isCurrentRoute: ModalRoute.of(context)?.isCurrent ?? false,
+      );
+      _ctrl.refreshGalleryThumbnail();
     }
   }
 
@@ -69,16 +76,22 @@ class _ScanningScreenState extends State<ScanningScreen>
   }
 
   Future<void> _onCapture() async {
-    final res = await _ctrl.captureFromCamera(strings: AppStrings.of(context, listen: false), onAnnounce: _announce);
+    final res = await _ctrl.captureFromCamera(
+      strings: AppStrings.of(context, listen: false),
+      onAnnounce: _announce,
+    );
     if (res != null) await _openResult(res);
   }
 
   Future<void> _onGallery() async {
     final s = AppStrings.of(context, listen: false);
     final res = await _ctrl.pickFromGallery(
-      strings: s, onAnnounce: _announce,
+      strings: s,
+      onAnnounce: _announce,
       onGalleryError: () => context.showSnack(
-        s.isIndonesian ? 'Gagal memuat gambar dari galeri.' : 'Failed to pick image from gallery.',
+        s.isIndonesian
+            ? 'Gagal memuat gambar dari galeri.'
+            : 'Failed to pick image from gallery.',
         backgroundColor: AppColors.black,
       ),
     );
@@ -91,16 +104,25 @@ class _ScanningScreenState extends State<ScanningScreen>
       await _ctrl.persistScanResult(context.read<HistoryProvider>(), res);
       if (!mounted) return;
     }
-    context.navigator.push(MaterialPageRoute(
-      builder: (_) => SpeechScreen(
-        text: res.text, hasImage: res.imageBytes != null, imageBytes: res.imageBytes, ocrResult: res.ocrResult,
+    context.navigator.push(
+      MaterialPageRoute(
+        builder: (_) => SpeechScreen(
+          text: res.text,
+          hasImage: res.imageBytes != null,
+          imageBytes: res.imageBytes,
+          ocrResult: res.ocrResult,
+        ),
       ),
-    ));
-    if (res.ocrResult != null) ScanDiagnosticHelper.maybeShowDiagnosticSnackBar(context, res.ocrResult!);
+    );
+    if (res.ocrResult != null) {
+      ScanDiagnosticHelper.maybeShowDiagnosticSnackBar(context, res.ocrResult!);
+    }
   }
 
   void _announce(String t) {
-    if (mounted) SemanticsService.sendAnnouncement(View.of(context), t, TextDirection.ltr);
+    if (mounted) {
+      SemanticsService.sendAnnouncement(View.of(context), t, TextDirection.ltr);
+    }
   }
 
   @override

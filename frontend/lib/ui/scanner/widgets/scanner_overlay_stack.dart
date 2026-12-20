@@ -7,8 +7,7 @@ import 'package:eye_lens/ui/scanner/widgets/no_text_alert_banner.dart';
 import 'package:eye_lens/ui/scanner/widgets/ocr_processing_overlay.dart';
 import 'package:eye_lens/ui/scanner/widgets/scan_bottom_bar.dart';
 import 'package:eye_lens/ui/scanner/widgets/scan_top_bar.dart';
-import 'package:eye_lens/ui/scanner/widgets/zoom_pill_indicator.dart';
-import 'package:eye_lens/ui/scanner/widgets/zoom_ruler.dart';
+import 'package:eye_lens/ui/scanner/widgets/zoom_preset_row.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Susunan tumpukan UI viewfinder kamera, kontrol atas/bawah, zoom, & overlay OCR
@@ -58,22 +57,17 @@ class ScannerOverlayStack extends StatelessWidget {
           strings: strings,
         ),
         Positioned(
-          right: 0,
-          top: (size.height - 190) / 2,
-          child: ZoomRuler(
-            currentZoom: controller.currentZoom,
-            minZoom: controller.minZoom,
-            maxZoom: controller.maxZoom,
-            onZoomChanged: controller.updateZoom,
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: padding.bottom + 180,
-          child: ZoomPillIndicator(
-            currentZoom: controller.currentZoom,
-            onTap: () => controller.updateZoom(1.0),
+          left: 16,
+          right: 16,
+          bottom: padding.bottom + 140,
+          child: Center(
+            child: ZoomPresetRow(
+              currentZoom: controller.currentZoom,
+              minZoom: controller.minZoom,
+              maxZoom: controller.maxZoom,
+              onZoomSelected: controller.updateZoom,
+              strings: strings,
+            ),
           ),
         ),
         NoTextAlertBanner(
@@ -86,7 +80,10 @@ class ScannerOverlayStack extends StatelessWidget {
         ),
         ScanBottomBar(
           bottomPadding: padding.bottom,
-          galleryText: strings.gallery,
+          gallerySemanticsLabel: strings.galleryLatestSemantics,
+          captureSemanticsLabel: strings.shutterSemantics,
+          galleryThumbnail: controller.galleryThumbnail,
+          isGalleryThumbnailLoading: controller.isGalleryThumbnailLoading,
           onGalleryPressed: onGallery,
           onCapturePressed: onCapture,
           isProcessing: controller.isProcessingOcr,

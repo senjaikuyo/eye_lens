@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
-import 'package:eye_lens/ui/history/history_month_grouper.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/history/history_view_mode.dart';
 import 'package:eye_lens/ui/history/widgets/history_empty_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_error_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_filter_empty_state.dart';
 import 'package:eye_lens/ui/history/widgets/history_list_view.dart';
-import 'package:eye_lens/ui/history/widgets/history_photo_card.dart';
+import 'package:eye_lens/ui/history/widgets/history_photo_grid_view.dart';
 
-/// Konten utama layar riwayat: status memuat, kosong, galat, atau grid foto
-/// yang dikelompokkan per bulan ala Google Lens.
+/// Konten utama layar riwayat: status memuat, kosong, galat, tampilan daftar,
+/// atau grid foto per bulan.
 class HistoryScreenBody extends StatelessWidget {
   final AppStrings strings;
   final bool isDark;
@@ -35,6 +34,9 @@ class HistoryScreenBody extends StatelessWidget {
     required this.onDeleteItem,
     this.now,
   });
+
+  HistoryPalette get _palette =>
+      HistoryPalette(isDark: isDark, isHighContrast: isHighContrast);
 
   @override
   Widget build(BuildContext context) {
@@ -77,20 +79,30 @@ class HistoryScreenBody extends StatelessWidget {
             onDeleteItem: onDeleteItem,
             now: now,
           )
-        : _buildGroupedGrid(context, historyList);
+        : HistoryPhotoGridView(
+            items: historyList,
+            strings: strings,
+            isDark: isDark,
+            isHighContrast: isHighContrast,
+            onOpenItem: onOpenItem,
+            onDeleteItem: onDeleteItem,
+            now: now,
+          );
     return _wrapRefresh(content);
   }
 
   Widget _wrapRefresh(Widget child) {
+    final palette = _palette;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      color: isDark ? AppColors.white : AppColors.black,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : AppColors.white,
+      color: palette.foreground,
+      backgroundColor: palette.surface,
       child: child,
     );
   }
 
   Widget _buildLoadingState() {
+    final palette = _palette;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -100,107 +112,20 @@ class HistoryScreenBody extends StatelessWidget {
             height: 28,
             child: CircularProgressIndicator(
               strokeWidth: 2.4,
-              color: isDark ? AppColors.white : AppColors.black,
+              color: palette.foreground,
             ),
           ),
           const SizedBox(height: 14),
           Text(
             strings.loadingHistory,
             style: TextStyle(
-              color: isDark ? const Color(0xFF999999) : const Color(0xFF718096),
+              color: palette.mutedDefault,
               fontSize: 15,
               fontWeight: FontWeight.w500,
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildGroupedGrid(
-    BuildContext context,
-    List<HistoryModel> historyList,
-  ) {
-    final textScaler = MediaQuery.textScalerOf(context);
-    final sections = groupHistoryByMonth(
-      historyList,
-      strings: strings,
-      now: now,
-    );
-    final sectionTitleColor = isDark ? AppColors.white : AppColors.black;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const horizontalPadding = 16.0;
-        const crossAxisSpacing = 12.0;
-        const mainAxisSpacing = 14.0;
-        final availableWidth = constraints.maxWidth - (horizontalPadding * 2);
-        final scale = textScaler.scale(1);
-        final crossAxisCount = (availableWidth < 260 || scale > 1.75) ? 1 : 2;
-        final cellWidth =
-            (availableWidth - crossAxisSpacing * (crossAxisCount - 1)) /
-            crossAxisCount;
-        final mainAxisExtent = HistoryPhotoCard.gridExtent(
-          cellWidth: cellWidth,
-          textScaler: textScaler,
-        );
-
-        return CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            for (var sIdx = 0; sIdx < sections.length; sIdx++) ...[
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  sIdx == 0 ? 12 : 20,
-                  horizontalPadding,
-                  10,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    sections[sIdx].title,
-                    style: TextStyle(
-                      color: sectionTitleColor,
-                      fontSize: 18,
-                      fontWeight: isHighContrast
-                          ? FontWeight.w800
-                          : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  0,
-                  horizontalPadding,
-                  sIdx == sections.length - 1 ? 24 : 0,
-                ),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: crossAxisSpacing,
-                    mainAxisSpacing: mainAxisSpacing,
-                    mainAxisExtent: mainAxisExtent,
-                  ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = sections[sIdx].items[index];
-                    return HistoryPhotoCard(
-                      item: item,
-                      strings: strings,
-                      isDark: isDark,
-                      isHighContrast: isHighContrast,
-                      onTap: () => onOpenItem(item),
-                      onDelete: () => onDeleteItem(item),
-                      now: now,
-                    );
-                  }, childCount: sections[sIdx].items.length),
-                ),
-              ),
-            ],
-          ],
-        );
-      },
     );
   }
 }

@@ -315,7 +315,7 @@ class AppStrings {
   String get languageApp => isIndonesian ? 'Bahasa Aplikasi' : 'Language App';
   String get indonesian => 'Indonesian';
   String get english => 'English';
-  String get faq => isIndonesian ? 'Tanya Jawab (FAQ)' : 'FAQ';
+  String get faq => 'FAQ';
   String get about => isIndonesian ? 'Tentang' : 'About';
   String get logOut => isIndonesian ? 'Keluar' : 'Log Out';
   String get logOutConfirmTitle => isIndonesian ? 'Keluar Akun' : 'Log Out';

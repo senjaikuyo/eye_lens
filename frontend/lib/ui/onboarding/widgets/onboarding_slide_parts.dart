@@ -120,12 +120,14 @@ class OnboardingTopGraphic extends StatelessWidget {
         ),
         Positioned(
           top: topPadding + size.height * 0.10,
-          left: size.width * 0.14,
+          left: 24,
+          right: 24,
           child: const Text(
-            '\u201cPharmacy\u201d',
+            'Zoom ke arah teks',
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.black,
-              fontSize: 35,
+              fontSize: 28,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),

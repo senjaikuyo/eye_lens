@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_month_grouper.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/widgets/history_item_options_sheet.dart';
 
 /// Baris daftar riwayat: judul hasil OCR sebagai info utama dan waktu
@@ -30,13 +30,13 @@ class HistoryListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDark ? Colors.white : AppColors.black;
-    final mutedColor = isHighContrast
-        ? (isDark ? const Color(0xFFE0E0E0) : const Color(0xFF333333))
-        : (isDark ? const Color(0xFF999999) : const Color(0xFF718096));
-    final iconColor = isHighContrast
-        ? (isDark ? AppColors.white : AppColors.black)
-        : mutedColor;
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    final titleColor = palette.foreground;
+    final mutedColor = palette.muted;
+    final iconColor = palette.iconOnMuted;
     final timestamp = formatHistoryCardTime(
       item.waktuDateTime,
       strings: strings,

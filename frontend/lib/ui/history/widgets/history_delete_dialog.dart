@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
+import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Dialog konfirmasi penghapusan satu item atau seluruh riwayat.
 class HistoryDeleteDialog {
@@ -43,18 +45,12 @@ class HistoryDeleteDialog {
     required String confirmLabel,
     required String cancelLabel,
   }) {
-    final titleColor = isDark ? Colors.white : AppColors.black;
-    final contentColor = isDark
-        ? const Color(0xFFCCCCCC)
-        : const Color(0xFF555555);
-    final cancelColor = isDark
-        ? const Color(0xFFAAAAAA)
-        : const Color(0xFF777777);
+    final palette = HistoryPalette(isDark: isDark);
 
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: palette.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrollable: true,
@@ -80,7 +76,7 @@ class HistoryDeleteDialog {
           title,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: titleColor,
+            color: palette.foreground,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -89,14 +85,18 @@ class HistoryDeleteDialog {
         content: Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(color: contentColor, fontSize: 15, height: 1.45),
+          style: TextStyle(
+            color: palette.dialogMessage,
+            fontSize: 15,
+            height: 1.45,
+          ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => context.navigator.pop(false),
             style: TextButton.styleFrom(
-              foregroundColor: cancelColor,
+              foregroundColor: palette.dialogNote,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               textStyle: const TextStyle(
                 fontSize: 16,
@@ -106,7 +106,7 @@ class HistoryDeleteDialog {
             child: Text(cancelLabel),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => context.navigator.pop(true),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.alertErrorBg,
               foregroundColor: Colors.white,

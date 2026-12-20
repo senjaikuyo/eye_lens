@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 
 /// Tampilan saat tidak ada item riwayat yang cocok dengan filter aktif.
 class HistoryFilterEmptyState extends StatelessWidget {
@@ -20,10 +20,12 @@ class HistoryFilterEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDark ? Colors.white : AppColors.black;
-    final mutedColor = isHighContrast
-        ? (isDark ? const Color(0xFFE0E0E0) : const Color(0xFF333333))
-        : (isDark ? const Color(0xFF999999) : const Color(0xFF718096));
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    final titleColor = palette.foreground;
+    final mutedColor = palette.muted;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -40,9 +42,7 @@ class HistoryFilterEmptyState extends StatelessWidget {
                     width: 92,
                     height: 92,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF1E1E1E)
-                          : const Color(0xFFF2F4F7),
+                      color: palette.emptyCircleBackground,
                       shape: BoxShape.circle,
                       border: isHighContrast
                           ? Border.all(color: titleColor, width: 1.5)
@@ -50,9 +50,7 @@ class HistoryFilterEmptyState extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.filter_alt_off_rounded,
-                      color: isDark
-                          ? const Color(0xFF777777)
-                          : const Color(0xFFA0AEC0),
+                      color: palette.filterEmptyIcon,
                       size: 44,
                     ),
                   ),
@@ -84,10 +82,8 @@ class HistoryFilterEmptyState extends StatelessWidget {
                       icon: const Icon(Icons.filter_alt_off_rounded, size: 20),
                       label: Text(strings.filterShowAll),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isDark
-                            ? Colors.white
-                            : AppColors.black,
-                        foregroundColor: isDark ? Colors.black : Colors.white,
+                        backgroundColor: palette.foreground,
+                        foregroundColor: palette.background,
                         minimumSize: const Size.fromHeight(48),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,

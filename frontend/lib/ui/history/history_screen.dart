@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/history/history_screen_actions.dart';
 import 'package:eye_lens/ui/history/widgets/history_filter_bar.dart';
 import 'package:eye_lens/ui/history/widgets/history_header.dart';
 import 'package:eye_lens/ui/history/widgets/history_screen_body.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
+import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Layar daftar riwayat hasil pindaian pengguna dengan filter dan kartu foto.
 /// Terhubung ke: [HistoryProvider], [HistoryScreenBody], [HistoryScreenActions].
@@ -37,13 +38,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final isDark = display.isDark(context);
     final isHighContrast = display.isHighContrast;
     final strings = AppStrings.of(context);
-    final dividerColor = isHighContrast
-        ? (isDark ? Colors.white : Colors.black)
-        : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFEDEDED));
-    final dividerThickness = isHighContrast ? 1.5 : 0.8;
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    final dividerColor = palette.divider;
+    final dividerThickness = palette.dividerThickness;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.black : AppColors.white,
+      backgroundColor: palette.background,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +56,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               isDark: isDark,
               isHighContrast: isHighContrast,
               hasItems: history.hasItems,
-              onBack: () => Navigator.of(context).pop(),
+              onBack: () => context.navigator.pop(),
               onClearAll: () =>
                   HistoryScreenActions.clearAll(context, strings, isDark),
             ),

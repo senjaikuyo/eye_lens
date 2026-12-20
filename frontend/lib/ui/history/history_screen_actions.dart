@@ -6,6 +6,7 @@ import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/history/widgets/history_delete_dialog.dart';
 import 'package:eye_lens/ui/speech/speech_screen.dart';
+import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Aksi interaksi layar riwayat: sinkronisasi, hapus, filter, dummy seeder, dan buka item.
 class HistoryScreenActions {
@@ -91,7 +92,7 @@ class HistoryScreenActions {
       item.fotoPath,
     );
     if (!context.mounted) return;
-    Navigator.of(context).push(
+    context.navigator.push(
       MaterialPageRoute(
         builder: (_) => SpeechScreen(
           text: item.isiTeks,
@@ -104,7 +105,7 @@ class HistoryScreenActions {
 
   static void _showSnack(BuildContext context, String message) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
+    context.messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),

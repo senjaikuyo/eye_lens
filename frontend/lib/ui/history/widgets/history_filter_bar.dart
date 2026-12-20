@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/history/history_filter.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/history_view_mode.dart';
 import 'package:eye_lens/ui/history/widgets/history_time_filter_sheet.dart';
 import 'package:eye_lens/ui/history/widgets/history_view_toggle.dart';
@@ -33,13 +33,8 @@ class HistoryFilterBar extends StatelessWidget {
     required this.onViewModeChanged,
   });
 
-  Color get _foreground => isDark ? Colors.white : AppColors.black;
-  Color get _muted => isHighContrast
-      ? (isDark ? const Color(0xFFE0E0E0) : const Color(0xFF333333))
-      : (isDark ? const Color(0xFF999999) : const Color(0xFF718096));
-  Color get _border => isHighContrast
-      ? _foreground
-      : (isDark ? const Color(0xFF555555) : const Color(0xFFCBD5E0));
+  HistoryPalette get _palette =>
+      HistoryPalette(isDark: isDark, isHighContrast: isHighContrast);
 
   Future<void> _openFilterSheet(BuildContext context) async {
     final selected = await showHistoryTimeFilterSheet(
@@ -54,13 +49,10 @@ class HistoryFilterBar extends StatelessWidget {
   }
 
   Widget _buildFilterButton(BuildContext context, bool isActive) {
-    final background = isActive
-        ? (isDark ? Colors.white : AppColors.black)
-        : (isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF4F6F9));
-    final foreground = isActive
-        ? (isDark ? Colors.black : Colors.white)
-        : _foreground;
-    final borderColor = isActive ? background : _border;
+    final palette = _palette;
+    final background = isActive ? palette.foreground : palette.toggleBackground;
+    final foreground = isActive ? palette.background : palette.foreground;
+    final borderColor = isActive ? background : palette.controlBorder;
 
     return Semantics(
       button: true,
@@ -110,7 +102,7 @@ class HistoryFilterBar extends StatelessWidget {
               child: Text(
                 countText,
                 style: TextStyle(
-                  color: _muted,
+                  color: _palette.muted,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   height: 1.35,

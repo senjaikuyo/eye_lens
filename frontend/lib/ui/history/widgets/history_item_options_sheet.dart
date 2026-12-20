@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
+import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Lembar opsi bersama untuk item riwayat pada tampilan foto maupun daftar.
 Future<void> showHistoryItemOptionsSheet(
@@ -17,17 +19,15 @@ Future<void> showHistoryItemOptionsSheet(
   bool showSyncStatus = true,
 }) {
   final isSynced = item.statusSinkron == 1;
-  final titleColor = isDark ? AppColors.white : AppColors.black;
-  final sheetBg = isDark ? const Color(0xFF141414) : AppColors.white;
-  final mutedColor = isHighContrast
-      ? (isDark ? const Color(0xFFE0E0E0) : const Color(0xFF333333))
-      : (isDark ? const Color(0xFF999999) : const Color(0xFF718096));
-  final statusColor = isSynced
-      ? (isDark ? const Color(0xFF34D399) : const Color(0xFF047857))
-      : (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309));
-  final dividerColor = isHighContrast
-      ? titleColor
-      : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE5E7EB));
+  final palette = HistoryPalette(
+    isDark: isDark,
+    isHighContrast: isHighContrast,
+  );
+  final titleColor = palette.foreground;
+  final sheetBg = palette.sheetBackground;
+  final mutedColor = palette.muted;
+  final statusColor = palette.statusColor(isSynced: isSynced);
+  final dividerColor = palette.cardBorder;
 
   final sourceLabel = _sourceLabel(item.sumber, strings);
   final metaParts = <String>[
@@ -109,7 +109,7 @@ Future<void> showHistoryItemOptionsSheet(
                   ),
                 ),
                 onTap: () {
-                  Navigator.of(sheetContext).pop();
+                  sheetContext.navigator.pop();
                   onOpen();
                 },
               ),
@@ -128,7 +128,7 @@ Future<void> showHistoryItemOptionsSheet(
                   ),
                 ),
                 onTap: () {
-                  Navigator.of(sheetContext).pop();
+                  sheetContext.navigator.pop();
                   onDelete();
                 },
               ),

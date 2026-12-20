@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 
 /// Tampilan saat pengguna belum memiliki riwayat pemindaian.
 class HistoryEmptyState extends StatelessWidget {
@@ -16,10 +16,9 @@ class HistoryEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDark ? Colors.white : AppColors.black;
-    final mutedColor = isDark
-        ? const Color(0xFF888888)
-        : const Color(0xFF718096);
+    final palette = HistoryPalette(isDark: isDark);
+    final titleColor = palette.foreground;
+    final mutedColor = palette.emptySubtitle;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -36,16 +35,12 @@ class HistoryEmptyState extends StatelessWidget {
                     width: 92,
                     height: 92,
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF1E1E1E)
-                          : const Color(0xFFF2F4F7),
+                      color: palette.emptyCircleBackground,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.history_rounded,
-                      color: isDark
-                          ? const Color(0xFF666666)
-                          : const Color(0xFFA0AEC0),
+                      color: palette.emptyIcon,
                       size: 46,
                     ),
                   ),

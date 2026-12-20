@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 
 /// Tombol pilihan filter ramah aksesibilitas pada lembar filter riwayat.
 class HistoryFilterChoiceChip extends StatelessWidget {
@@ -23,12 +23,14 @@ class HistoryFilterChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedBackground = isDark ? Colors.white : AppColors.black;
-    final selectedForeground = isDark ? Colors.black : Colors.white;
-    final unselectedBackground = isDark
-        ? const Color(0xFF252525)
-        : const Color(0xFFF4F6F9);
-    final unselectedForeground = isDark ? Colors.white : AppColors.black;
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    final selectedBackground = palette.foreground;
+    final selectedForeground = palette.background;
+    final unselectedBackground = palette.chipSelectedBackground;
+    final unselectedForeground = palette.foreground;
     final optionBorder = Border.all(
       color: selected ? selectedBackground : borderColor,
       width: isHighContrast ? 1.5 : 1,

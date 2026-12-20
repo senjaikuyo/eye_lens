@@ -3,10 +3,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/widgets/history_photo_card_meta.dart';
 
 /// Kartu foto riwayat ala Google Lens: thumbnail persegi sudut membulat di atas,
@@ -90,10 +90,12 @@ class _HistoryPhotoCardState extends State<HistoryPhotoCard> {
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
     final isHighContrast = widget.isHighContrast;
-    final borderColor = isHighContrast
-        ? (isDark ? AppColors.white : AppColors.black)
-        : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE5E7EB));
-    final placeholderBg = isDark ? const Color(0xFF141414) : AppColors.greyLight;
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    final borderColor = palette.cardBorder;
+    final placeholderBg = palette.photoPlaceholderBackground;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,16 +158,14 @@ class _HistoryPhotoCardState extends State<HistoryPhotoCard> {
   }
 
   Widget _buildPlaceholder() {
-    final badgeBackground = widget.isDark
-        ? const Color(0xFF141414)
-        : AppColors.greyLight;
-    final iconColor = widget.isHighContrast
-        ? (widget.isDark ? AppColors.white : AppColors.black)
-        : (widget.isDark ? const Color(0xFFB0B0C3) : const Color(0xFF4A5568));
+    final palette = HistoryPalette(
+      isDark: widget.isDark,
+      isHighContrast: widget.isHighContrast,
+    );
     return Container(
-      color: badgeBackground,
+      color: palette.photoPlaceholderBackground,
       alignment: Alignment.center,
-      child: Icon(_sourceIcon, size: 44, color: iconColor),
+      child: Icon(_sourceIcon, size: 44, color: palette.photoFallbackIcon),
     );
   }
 }

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:eye_lens/models/auth_session.dart';
@@ -22,14 +21,6 @@ class AuthSessionStorage {
     if (_cachedBaseUrl != null && _cachedBaseUrl!.isNotEmpty) {
       return _cachedBaseUrl!;
     }
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_serverUrlKey);
-      if (saved != null && saved.trim().isNotEmpty) {
-        _cachedBaseUrl = saved.trim();
-        return _cachedBaseUrl!;
-      }
-    } catch (_) {}
 
     _cachedBaseUrl = _defaultBaseUrl;
     return _cachedBaseUrl!;
@@ -60,10 +51,7 @@ class AuthSessionStorage {
   static String get _defaultBaseUrl {
     const customUrl = String.fromEnvironment('API_BASE_URL');
     if (customUrl.isNotEmpty) return customUrl;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    return 'http://127.0.0.1:8000/api';
+    return 'https://eyelens.senjaikuyo.my.id/api';
   }
 
   Future<String?> getToken() async {

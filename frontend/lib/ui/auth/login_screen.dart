@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AuthHeader(isDark: isDark, showServerConfig: true),
+              AuthHeader(isDark: isDark),
               const SizedBox(height: 48),
               LoginForm(
                 formKey: _formKey,

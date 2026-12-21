@@ -404,10 +404,6 @@ class AppStrings {
           },
         ];
 
-  String get name => isIndonesian ? 'Nama' : 'Name';
-  String get nameRequired =>
-      isIndonesian ? 'Nama wajib diisi' : 'Name is required';
-
   // Auto TTS Language & Offline Voice Pack
   String get speechLanguageAuto =>
       isIndonesian ? 'Otomatis (ID / EN)' : 'Auto (ID / EN)';
@@ -463,6 +459,6 @@ class AppStrings {
   String get registerDetailsTitle =>
       isIndonesian ? 'Lengkapi Data Akun' : 'Complete Account Details';
   String get registerDetailsDesc => isIndonesian
-      ? 'Email terverifikasi. Silakan lengkapi nama dan kata sandi akun Anda.'
-      : 'Email verified. Please complete your name and password.';
+      ? 'Email terverifikasi. Silakan buat kata sandi untuk akun Anda.'
+      : 'Email verified. Please create a password for your account.';
 }

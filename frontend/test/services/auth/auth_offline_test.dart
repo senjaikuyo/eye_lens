@@ -52,30 +52,10 @@ void main() {
     int id = 7,
     String token = 'token-lama',
     String email = 'lama@example.com',
-    String name = 'Lama',
   }) {
     SharedPreferences.setMockInitialValues({
       AuthService.tokenKey: token,
-      AuthService.userKey: jsonEncode({'id': id, 'email': email, 'name': name}),
-    });
-  }
-
-  void storeCombinedSession({
-    int id = 20,
-    String token = 'token-baru',
-    String email = 'baru@example.com',
-  }) {
-    SharedPreferences.setMockInitialValues({
-      AuthService.sessionKey: jsonEncode({
-        'token': token,
-        'user': {'id': id, 'email': email, 'name': 'Baru'},
-      }),
-      AuthService.tokenKey: 'token-lama',
-      AuthService.userKey: jsonEncode({
-        'id': 7,
-        'email': 'lama@example.com',
-        'name': 'Lama',
-      }),
+      AuthService.userKey: jsonEncode({'id': id, 'email': email}),
     });
   }
 
@@ -87,7 +67,7 @@ void main() {
         expect(request.headers['Authorization'], 'Bearer token-lama');
         return http.Response(
           jsonEncode({
-            'user': {'id': 7, 'email': 'baru@example.com', 'name': 'Baru'},
+            'user': {'id': 7, 'email': 'baru@example.com'},
           }),
           200,
           headers: {'Content-Type': 'application/json'},
@@ -100,7 +80,7 @@ void main() {
       expect(result, SessionValidation.valid);
       final user = await service.getUser();
       expect(user!['email'], 'baru@example.com');
-      expect(user['name'], 'Baru');
+      expect(user!.containsKey('name'), isFalse);
     });
 
     test('2. 401 menghapus sesi lokal', () async {
@@ -166,7 +146,6 @@ void main() {
       expect(provider.isAuthenticated, isTrue);
       expect(provider.userId, 11);
       expect(provider.email, 'lama@example.com');
-      expect(provider.name, 'Lama');
       expect(DatabaseHelper.instance.currentUserId, 11);
     });
 
@@ -212,7 +191,14 @@ void main() {
 
   group('AuthService.getSession', () {
     test('9. Sesi gabungan diprioritaskan atas kunci lama', () async {
-      storeCombinedSession(id: 20, token: 'token-baru');
+      SharedPreferences.setMockInitialValues({
+        AuthService.sessionKey: jsonEncode({
+          'token': 'token-baru',
+          'user': {'id': 20, 'email': 'baru@example.com'},
+        }),
+        AuthService.tokenKey: 'token-lama',
+        AuthService.userKey: jsonEncode({'id': 7, 'email': 'lama@example.com'}),
+      });
       final service = AuthService(
         client: FakeClient((_) async => http.Response('{}', 200)),
       );

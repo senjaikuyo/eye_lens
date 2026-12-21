@@ -13,26 +13,31 @@ void main() {
   });
 
   group('AuthService Register OTP Tests', () {
-    test('sendRegisterOtp mengirim email dan mengembalikan pesan sukses', () async {
-      String? capturedPath;
-      Map<String, dynamic>? capturedBody;
+    test(
+      'sendRegisterOtp mengirim email dan mengembalikan pesan sukses',
+      () async {
+        String? capturedPath;
+        Map<String, dynamic>? capturedBody;
 
-      final client = MockClient((request) async {
-        capturedPath = request.url.path;
-        capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
-        return http.Response(
-          jsonEncode({'message': 'Kode verifikasi telah dikirim ke email Anda.'}),
-          200,
-        );
-      });
+        final client = MockClient((request) async {
+          capturedPath = request.url.path;
+          capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode({
+              'message': 'Kode verifikasi telah dikirim ke email Anda.',
+            }),
+            200,
+          );
+        });
 
-      final service = AuthService(client: client, staticLogin: false);
-      final msg = await service.sendRegisterOtp('  baru@eyelens.test  ');
+        final service = AuthService(client: client, staticLogin: false);
+        final msg = await service.sendRegisterOtp('  baru@eyelens.test  ');
 
-      expect(capturedPath, endsWith('/register/send-otp'));
-      expect(capturedBody?['email'], 'baru@eyelens.test');
-      expect(msg, contains('Kode verifikasi'));
-    });
+        expect(capturedPath, endsWith('/register/send-otp'));
+        expect(capturedBody?['email'], 'baru@eyelens.test');
+        expect(msg, contains('Kode verifikasi'));
+      },
+    );
 
     test('sendRegisterOtp menampilkan pesan cooldown saat 429', () async {
       final client = MockClient(
@@ -76,7 +81,7 @@ void main() {
         return http.Response(
           jsonEncode({
             'access_token': 'tok-123',
-            'user': {'id': 7, 'name': 'Budi', 'email': 'baru@eyelens.test'},
+            'user': {'id': 7, 'email': 'baru@eyelens.test'},
           }),
           201,
         );
@@ -84,7 +89,6 @@ void main() {
 
       final service = AuthService(client: client, staticLogin: false);
       await service.register(
-        name: 'Budi',
         email: 'baru@eyelens.test',
         password: 'Password1!',
         passwordConfirmation: 'Password1!',
@@ -92,6 +96,7 @@ void main() {
       );
 
       expect(capturedBody?['registration_token'], 'reg-token-xyz');
+      expect(capturedBody?.containsKey('name'), isFalse);
       expect(await service.getToken(), 'tok-123');
     });
   });

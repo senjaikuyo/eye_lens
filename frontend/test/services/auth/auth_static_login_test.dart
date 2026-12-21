@@ -21,20 +21,22 @@ void main() {
     staticAuth = AuthService(client: mockClient, staticLogin: true);
   });
 
-  test('login statis langsung berhasil tanpa input dan tanpa HTTP request', () async {
-    final result = await staticAuth.login(email: '', password: '');
+  test(
+    'login statis langsung berhasil tanpa input dan tanpa HTTP request',
+    () async {
+      final result = await staticAuth.login(email: '', password: '');
 
-    expect(networkCallCount, 0);
-    expect(result['access_token'], isNotEmpty);
-    final session = await staticAuth.getSession();
-    expect(session, isNotNull);
-    expect(session!.userId, 1);
-    expect(await staticAuth.validateSession(), SessionValidation.valid);
-  });
+      expect(networkCallCount, 0);
+      expect(result['access_token'], isNotEmpty);
+      final session = await staticAuth.getSession();
+      expect(session, isNotNull);
+      expect(session!.userId, 1);
+      expect(await staticAuth.validateSession(), SessionValidation.valid);
+    },
+  );
 
   test('register, forgot password, change password, dan logout berjalan statis offline', () async {
     await staticAuth.register(
-      name: '',
       email: '',
       password: '',
       passwordConfirmation: '',

@@ -13,11 +13,7 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues({
           'auth_token': 'sample_sanctum_token_123',
-          'auth_user': jsonEncode({
-            'id': 1,
-            'name': 'Budi',
-            'email': 'budi@example.com',
-          }),
+          'auth_user': jsonEncode({'id': 1, 'email': 'budi@example.com'}),
         });
 
         final authService = AuthService();
@@ -26,8 +22,7 @@ void main() {
 
         expect(token, 'sample_sanctum_token_123');
         expect(user, isNotNull);
-        expect(user!['name'], 'Budi');
-        expect(user['email'], 'budi@example.com');
+        expect(user!['email'], 'budi@example.com');
       },
     );
 
@@ -52,7 +47,7 @@ void main() {
 
     test('3. baseUrl mengembalikan fallback host yang valid', () {
       final url = AuthService.baseUrl;
-      expect(url.startsWith('http://'), isTrue);
+      expect(url.startsWith('http://') || url.startsWith('https://'), isTrue);
       expect(url.endsWith('/api'), isTrue);
     });
   });

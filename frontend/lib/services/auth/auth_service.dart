@@ -97,7 +97,10 @@ class AuthService {
     }
     if (!AuthHttpHelper.isSuccess(response.statusCode)) {
       throw Exception(
-        AuthHttpHelper.extractErrorMessage(data, 'Kode verifikasi tidak valid.'),
+        AuthHttpHelper.extractErrorMessage(
+          data,
+          'Kode verifikasi tidak valid.',
+        ),
       );
     }
 
@@ -107,14 +110,13 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> register({
-    required String name,
     required String email,
     required String password,
     required String passwordConfirmation,
     String? registrationToken,
   }) async {
     if (_staticLogin) {
-      final data = _buildStaticAuthPayload(name: name, email: email);
+      final data = _buildStaticAuthPayload(email: email);
       await _storage.saveSessionFromResponse(data);
       return data;
     }
@@ -122,7 +124,6 @@ class AuthService {
     return _postAuth(
       endpoint: '/register',
       body: {
-        'name': name,
         'email': email,
         'password': password,
         'password_confirmation': passwordConfirmation,
@@ -275,14 +276,12 @@ class AuthService {
     return SessionValidation.offline;
   }
 
-  Map<String, dynamic> _buildStaticAuthPayload({String? name, String? email}) {
+  Map<String, dynamic> _buildStaticAuthPayload({String? email}) {
     final cleanEmail = (email ?? '').trim();
-    final cleanName = (name ?? '').trim();
     return {
       'access_token': 'static-local-token',
       'user': {
         'id': 1,
-        'name': cleanName.isNotEmpty ? cleanName : 'Pengguna EyeLens',
         'email': cleanEmail.isNotEmpty ? cleanEmail : 'user@eyelens.local',
       },
     };

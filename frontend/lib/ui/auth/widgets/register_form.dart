@@ -8,14 +8,12 @@ import 'package:eye_lens/ui/shared/eyelash_icon.dart';
 import 'package:eye_lens/ui/shared/password_strength_bar.dart';
 import 'package:eye_lens/utils/form_validators.dart';
 
-/// Langkah 3 registrasi OTP: form nama, kata sandi (+ indikator kekuatan), dan konfirmasi.
+/// Langkah 3 registrasi OTP: kata sandi (+ indikator kekuatan) dan konfirmasi.
 /// Dipakai oleh: [RegisterStepBody].
 class RegisterForm extends StatelessWidget {
   final String verifiedEmail;
-  final TextEditingController nameController;
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
-  final FocusNode nameFocus;
   final FocusNode passwordFocus;
   final FocusNode confirmPasswordFocus;
   final bool obscurePassword;
@@ -31,10 +29,8 @@ class RegisterForm extends StatelessWidget {
   const RegisterForm({
     super.key,
     required this.verifiedEmail,
-    required this.nameController,
     required this.passwordController,
     required this.confirmPasswordController,
-    required this.nameFocus,
     required this.passwordFocus,
     required this.confirmPasswordFocus,
     required this.obscurePassword,
@@ -96,16 +92,6 @@ class RegisterForm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        CustomAuthField(
-          label: strings.name,
-          controller: nameController,
-          focusNode: nameFocus,
-          keyboardType: TextInputType.name,
-          textInputAction: TextInputAction.next,
-          onFieldSubmitted: (_) => passwordFocus.requestFocus(),
-          validator: (v) => FormValidators.required(v, strings.nameRequired),
-        ),
-        const SizedBox(height: 18),
         CustomAuthField(
           label: strings.password,
           controller: passwordController,

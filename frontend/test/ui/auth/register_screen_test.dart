@@ -36,10 +36,11 @@ void main() {
       if (request.url.path.endsWith('/register')) {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['registration_token'], 'reg-tok-99');
+        expect(body.containsKey('name'), isFalse);
         return http.Response(
           jsonEncode({
             'access_token': 'tok-abc',
-            'user': {'id': 2, 'name': 'Siti', 'email': 'siti@eyelens.test'},
+            'user': {'id': 2, 'email': 'siti@eyelens.test'},
           }),
           201,
         );

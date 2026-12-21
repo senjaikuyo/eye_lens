@@ -13,10 +13,8 @@ class RegisterStepBody extends StatelessWidget {
   final AppStrings strings;
   final bool isDark;
   final TextEditingController emailController;
-  final TextEditingController nameController;
   final TextEditingController passwordController;
   final TextEditingController confirmController;
-  final FocusNode nameFocus;
   final FocusNode passwordFocus;
   final FocusNode confirmFocus;
   final bool obscurePassword;
@@ -36,10 +34,8 @@ class RegisterStepBody extends StatelessWidget {
     required this.strings,
     required this.isDark,
     required this.emailController,
-    required this.nameController,
     required this.passwordController,
     required this.confirmController,
-    required this.nameFocus,
     required this.passwordFocus,
     required this.confirmFocus,
     required this.obscurePassword,
@@ -82,10 +78,8 @@ class RegisterStepBody extends StatelessWidget {
       ),
       RegisterStep.details => RegisterForm(
         verifiedEmail: controller.email,
-        nameController: nameController,
         passwordController: passwordController,
         confirmPasswordController: confirmController,
-        nameFocus: nameFocus,
         passwordFocus: passwordFocus,
         confirmPasswordFocus: confirmFocus,
         obscurePassword: obscurePassword,

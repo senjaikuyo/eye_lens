@@ -81,7 +81,6 @@ void main() {
               children: [
                 ScanBottomBar(
                   bottomPadding: 0,
-                  galleryText: 'Galeri',
                   onGalleryPressed: () {},
                   onCapturePressed: () {
                     capturePressed = true;
@@ -94,10 +93,10 @@ void main() {
         ),
       );
 
-      final shutterIcon = find.byIcon(Icons.camera_alt_outlined);
-      expect(shutterIcon, findsOneWidget);
+      final shutterButton = find.byKey(const Key('camera_shutter_button'));
+      expect(shutterButton, findsOneWidget);
 
-      await tester.tap(shutterIcon);
+      await tester.tap(shutterButton);
       await tester.pump();
       expect(capturePressed, isFalse);
     });
@@ -114,7 +113,6 @@ void main() {
               children: [
                 ScanBottomBar(
                   bottomPadding: 0,
-                  galleryText: 'Galeri',
                   onGalleryPressed: () {},
                   onCapturePressed: () {
                     capturePressed = true;
@@ -127,8 +125,8 @@ void main() {
         ),
       );
 
-      final shutterIcon = find.byIcon(Icons.camera_alt_outlined);
-      await tester.tap(shutterIcon);
+      final shutterButton = find.byKey(const Key('camera_shutter_button'));
+      await tester.tap(shutterButton);
       await tester.pump();
       expect(capturePressed, isTrue);
     });

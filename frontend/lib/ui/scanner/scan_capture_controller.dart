@@ -10,6 +10,7 @@ import 'package:eye_lens/models/ocr_element.dart';
 import 'package:eye_lens/services/camera/camera_lifecycle_manager.dart';
 import 'package:eye_lens/services/camera/camera_service.dart';
 import 'package:eye_lens/services/camera/image_blur_detector.dart';
+import 'package:eye_lens/services/gallery/gallery_thumbnail_service.dart';
 import 'package:eye_lens/services/hardware/hardware_key_service.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/services/ocr/ocr_service.dart';
@@ -51,6 +52,11 @@ class ScanCaptureController extends ChangeNotifier {
   final ImagePicker _imagePicker = ImagePicker();
   final HardwareKeyService _hardwareKeyService = HardwareKeyService();
   final TtsService _ttsService = TtsService();
+  final GalleryThumbnailService _galleryThumbnailService;
+
+  ScanCaptureController({GalleryThumbnailService? galleryThumbnailService})
+    : _galleryThumbnailService =
+          galleryThumbnailService ?? GalleryThumbnailService.instance;
 
   ScanStatus _status = ScanStatus.initializing;
   double _currentZoom = 1.0;
@@ -61,6 +67,9 @@ class ScanCaptureController extends ChangeNotifier {
   String _alertMessage = '';
   Timer? _alertTimer;
   bool _disposed = false;
+  Uint8List? _galleryThumbnail;
+  bool _isGalleryThumbnailLoading = false;
+  int _thumbnailRequestId = 0;
 
   ScanStatus get status => _status;
   bool get isProcessingOcr => _status == ScanStatus.processingOcr;
@@ -74,6 +83,8 @@ class ScanCaptureController extends ChangeNotifier {
   bool get isFlashOn => _isFlashOn;
   String get alertTitle => _alertTitle;
   String get alertMessage => _alertMessage;
+  Uint8List? get galleryThumbnail => _galleryThumbnail;
+  bool get isGalleryThumbnailLoading => _isGalleryThumbnailLoading;
 
   Future<void> initialize({required VoidCallback onHardwareCapture}) async {
     cameraService.lifecycle.addListener(_syncFromCamera);
@@ -83,9 +94,34 @@ class ScanCaptureController extends ChangeNotifier {
       }
     });
     final ok = await cameraService.initialize();
-    if (_disposed || !ok) return;
-    _syncFromCamera();
-    unawaited(_ocrService.prewarm());
+    if (_disposed) return;
+    if (ok) {
+      _syncFromCamera();
+      unawaited(_ocrService.prewarm());
+    }
+    // Diminta setelah inisialisasi kamera agar dialog izin tidak bertumpuk.
+    unawaited(refreshGalleryThumbnail(requestPermission: true));
+  }
+
+  /// Memuat ulang thumbnail foto terbaru dari galeri tanpa mengganggu kamera.
+  Future<void> refreshGalleryThumbnail({bool requestPermission = false}) async {
+    if (_disposed) return;
+    // Jangan ganggu permintaan izin yang sedang berjalan (mis. saat dialog
+    // izin memicu lifecycle resumed) dengan refresh tanpa izin.
+    if (_isGalleryThumbnailLoading && !requestPermission) return;
+    final requestId = ++_thumbnailRequestId;
+    if (!_isGalleryThumbnailLoading) {
+      _isGalleryThumbnailLoading = true;
+      _notify();
+    }
+
+    final bytes = await _galleryThumbnailService.loadLatestThumbnail(
+      requestPermission: requestPermission,
+    );
+    if (_disposed || requestId != _thumbnailRequestId) return;
+    _galleryThumbnail = bytes;
+    _isGalleryThumbnailLoading = false;
+    _notify();
   }
 
   void pauseCamera() => cameraService.stop();
@@ -210,7 +246,10 @@ class ScanCaptureController extends ChangeNotifier {
       _setStatus(ScanStatus.ready);
       return null;
     } finally {
-      if (picked != null) await _cleanupPickedFile(picked.path);
+      if (picked != null) {
+        await _cleanupPickedFile(picked.path);
+        unawaited(refreshGalleryThumbnail());
+      }
     }
   }
 

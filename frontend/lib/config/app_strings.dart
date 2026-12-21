@@ -118,6 +118,22 @@ class AppStrings {
       : 'Camera failed to initialize. Please check permissions.';
   String get retry => isIndonesian ? 'Coba Lagi' : 'Retry';
   String get gallery => isIndonesian ? 'Galeri' : 'Gallery';
+  String get galleryLatestSemantics => isIndonesian
+      ? 'Buka galeri, foto terakhir'
+      : 'Open gallery, latest photo';
+  String get shutterSemantics => isIndonesian
+      ? 'Ambil foto untuk pindai teks'
+      : 'Take a photo to scan text';
+  String zoomLevelSemantics(String label) =>
+      isIndonesian ? 'Perbesar $label' : 'Zoom $label';
+  String zoomPresetLabel(double zoom) {
+    final isWhole = (zoom - zoom.round()).abs() < 0.01;
+    final text = isWhole
+        ? '${zoom.round()}'
+        : zoom.toStringAsFixed(1).replaceAll('.', isIndonesian ? ',' : '.');
+    return '$text×';
+  }
+
   String get noTextFoundAlert => isIndonesian
       ? 'Teks tidak ditemukan. Arahkan kamera ke teks dan coba lagi.'
       : 'No text found. Point the camera at text and try again.';

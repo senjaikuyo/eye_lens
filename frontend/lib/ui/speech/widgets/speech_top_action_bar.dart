@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/shared/app_back_button.dart';
 
@@ -71,7 +72,7 @@ class SpeechTopActionBar extends StatelessWidget {
             ),
             child: PopupMenuButton<String>(
               icon: const Icon(
-                Icons.more_vert_rounded,
+                AppIcons.moreOptions,
                 color: Colors.black,
                 size: 26,
               ),

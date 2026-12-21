@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 
 class CustomAuthField extends StatelessWidget {
@@ -131,7 +132,7 @@ class CustomAuthField extends StatelessWidget {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.error_outline_rounded,
+                      AppIcons.error,
                       color: Color(0xFFEF4444),
                       size: 16,
                     ),

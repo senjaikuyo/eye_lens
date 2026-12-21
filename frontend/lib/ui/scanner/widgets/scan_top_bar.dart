@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/feedback/feedback_dialog.dart';
 import 'package:eye_lens/ui/history/history_screen.dart';
@@ -72,7 +73,7 @@ class ScanTopBar extends StatelessWidget {
                   ),
                   child: PopupMenuButton<String>(
                     icon: const Icon(
-                      Icons.more_vert_rounded,
+                      AppIcons.moreOptions,
                       color: Colors.black,
                       size: 26,
                     ),

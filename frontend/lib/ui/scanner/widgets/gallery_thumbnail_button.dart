@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 
 /// Tombol galeri berbentuk thumbnail foto terbaru dari galeri perangkat.
 ///
@@ -78,7 +79,7 @@ class GalleryThumbnailButton extends StatelessWidget {
                     )
                   : const Center(
                       child: Icon(
-                        Icons.photo_library_outlined,
+                        AppIcons.gallery,
                         color: Colors.white,
                         size: 28,
                       ),

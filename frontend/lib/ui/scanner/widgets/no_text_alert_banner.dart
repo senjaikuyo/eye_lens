@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 
 /// Floating alert banner bertema merah untuk menginformasikan kondisi kesalahan / teks tidak ditemukan.
@@ -79,7 +80,7 @@ class NoTextAlertBanner extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: const Icon(
-                    Icons.close_rounded,
+                    AppIcons.close,
                     color: AppColors.alertErrorBg,
                     size: 20,
                   ),
@@ -126,7 +127,7 @@ class NoTextAlertBanner extends StatelessWidget {
                     height: 48,
                     alignment: Alignment.center,
                     child: Icon(
-                      Icons.close_rounded,
+                      AppIcons.close,
                       color: Colors.white.withValues(alpha: 0.85),
                       size: 20,
                     ),

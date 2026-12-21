@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/services/camera/camera_service.dart';
 import 'package:eye_lens/services/camera/camera_input_policy.dart';
 import 'package:eye_lens/services/ocr/lens_selection_helper.dart';
@@ -209,7 +210,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.error_outline_rounded,
+                      AppIcons.error,
                       color: AppColors.alertErrorBg,
                       size: 56,
                     ),
@@ -228,7 +229,7 @@ class _CameraViewfinderState extends State<CameraViewfinder> {
                     if (widget.onRetry != null)
                       ElevatedButton.icon(
                         onPressed: widget.onRetry,
-                        icon: const Icon(Icons.refresh_rounded),
+                        icon: const Icon(AppIcons.refresh),
                         label: Text(
                           widget.retryText ?? 'Coba Lagi',
                           style: const TextStyle(

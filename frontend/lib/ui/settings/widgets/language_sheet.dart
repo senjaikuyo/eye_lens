@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 
 class LanguageBottomSheet {
@@ -22,9 +23,7 @@ class LanguageBottomSheet {
         return Container(
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: SafeArea(
@@ -50,117 +49,119 @@ class LanguageBottomSheet {
                           ),
                         ),
                       ),
-                  IconButton(
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    onPressed: () => Navigator.of(bottomSheetContext).pop(),
-                    icon: Icon(
-                      Icons.close,
-                      color: isDark ? Colors.white : AppColors.black,
-                      size: 26,
-                    ),
+                      IconButton(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        onPressed: () => Navigator.of(bottomSheetContext).pop(),
+                        icon: Icon(
+                          AppIcons.close,
+                          color: isDark ? Colors.white : AppColors.black,
+                          size: 26,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-              // Option 1: Auto (ID / EN)
-              _buildLanguageOption(
-                title: strings.speechLanguageAuto,
-                subtitle: strings.speechLanguageAutoSubtitle,
-                leading: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isDark
-                        ? const Color(0xFF3B82F6).withValues(alpha: 0.22)
-                        : const Color(0xFFDBEAFE),
-                  ),
-                  child: Icon(
-                    Icons.translate_rounded,
-                    size: 20,
-                    color: isDark
-                        ? const Color(0xFF93C5FD)
-                        : const Color(0xFF1D4ED8),
-                  ),
-                ),
-                isSelected: selectedLanguage == 'Auto',
-                isDark: isDark,
-                onTap: () {
-                  onLanguageSelected('Auto');
-                  Navigator.of(bottomSheetContext).pop();
-                },
-              ),
-              const SizedBox(height: 14),
-
-              // Option 2: Indonesia
-              _buildLanguageOption(
-                title: 'Indonesia',
-                subtitle: indonesianVoiceAvailable
-                    ? null
-                    : strings.voicePackMissingBadge,
-                subtitleIsWarning: !indonesianVoiceAvailable,
-                leading: _buildFlagIcon('assets/images/flag_indonesia.png'),
-                isSelected: selectedLanguage == 'Indonesia',
-                isDark: isDark,
-                onTap: () {
-                  onLanguageSelected('Indonesia');
-                  Navigator.of(bottomSheetContext).pop();
-                },
-              ),
-              const SizedBox(height: 14),
-
-              // Option 3: English
-              _buildLanguageOption(
-                title: 'English',
-                subtitle: englishVoiceAvailable
-                    ? null
-                    : strings.voicePackMissingBadge,
-                subtitleIsWarning: !englishVoiceAvailable,
-                leading: _buildFlagIcon('assets/images/flag_usa.png'),
-                isSelected: selectedLanguage == 'English',
-                isDark: isDark,
-                onTap: () {
-                  onLanguageSelected('English');
-                  Navigator.of(bottomSheetContext).pop();
-                },
-              ),
-
-              if ((!indonesianVoiceAvailable || !englishVoiceAvailable) &&
-                  onDownloadVoiceTap != null) ...[
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(bottomSheetContext).pop();
-                    onDownloadVoiceTap();
-                  },
-                  icon: const Icon(Icons.download_rounded),
-                  label: Text(
-                    strings.downloadVoicePack,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                  // Option 1: Auto (ID / EN)
+                  _buildLanguageOption(
+                    title: strings.speechLanguageAuto,
+                    subtitle: strings.speechLanguageAutoSubtitle,
+                    leading: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isDark
+                            ? const Color(0xFF3B82F6).withValues(alpha: 0.22)
+                            : const Color(0xFFDBEAFE),
+                      ),
+                      child: Icon(
+                        Icons.translate_rounded,
+                        size: 20,
+                        color: isDark
+                            ? const Color(0xFF93C5FD)
+                            : const Color(0xFF1D4ED8),
+                      ),
                     ),
+                    isSelected: selectedLanguage == 'Auto',
+                    isDark: isDark,
+                    onTap: () {
+                      onLanguageSelected('Auto');
+                      Navigator.of(bottomSheetContext).pop();
+                    },
                   ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    foregroundColor: isDark ? Colors.white : AppColors.black,
-                    side: BorderSide(
-                      color: isDark
-                          ? const Color(0xFF60A5FA)
-                          : AppColors.black,
-                      width: 1.4,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  const SizedBox(height: 14),
+
+                  // Option 2: Indonesia
+                  _buildLanguageOption(
+                    title: 'Indonesia',
+                    subtitle: indonesianVoiceAvailable
+                        ? null
+                        : strings.voicePackMissingBadge,
+                    subtitleIsWarning: !indonesianVoiceAvailable,
+                    leading: _buildFlagIcon('assets/images/flag_indonesia.png'),
+                    isSelected: selectedLanguage == 'Indonesia',
+                    isDark: isDark,
+                    onTap: () {
+                      onLanguageSelected('Indonesia');
+                      Navigator.of(bottomSheetContext).pop();
+                    },
                   ),
-                ),
-              ],
-              const SizedBox(height: 24),
+                  const SizedBox(height: 14),
+
+                  // Option 3: English
+                  _buildLanguageOption(
+                    title: 'English',
+                    subtitle: englishVoiceAvailable
+                        ? null
+                        : strings.voicePackMissingBadge,
+                    subtitleIsWarning: !englishVoiceAvailable,
+                    leading: _buildFlagIcon('assets/images/flag_usa.png'),
+                    isSelected: selectedLanguage == 'English',
+                    isDark: isDark,
+                    onTap: () {
+                      onLanguageSelected('English');
+                      Navigator.of(bottomSheetContext).pop();
+                    },
+                  ),
+
+                  if ((!indonesianVoiceAvailable || !englishVoiceAvailable) &&
+                      onDownloadVoiceTap != null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(bottomSheetContext).pop();
+                        onDownloadVoiceTap();
+                      },
+                      icon: const Icon(AppIcons.download),
+                      label: Text(
+                        strings.downloadVoicePack,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        foregroundColor: isDark
+                            ? Colors.white
+                            : AppColors.black,
+                        side: BorderSide(
+                          color: isDark
+                              ? const Color(0xFF60A5FA)
+                              : AppColors.black,
+                          width: 1.4,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -176,12 +177,7 @@ class LanguageBottomSheet {
       height: 36,
       decoration: const BoxDecoration(shape: BoxShape.circle),
       child: ClipOval(
-        child: Image.asset(
-          flagAsset,
-          width: 36,
-          height: 36,
-          fit: BoxFit.cover,
-        ),
+        child: Image.asset(flagAsset, width: 36, height: 36, fit: BoxFit.cover),
       ),
     );
   }
@@ -234,8 +230,9 @@ class LanguageBottomSheet {
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.black,
                         fontSize: 19,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                       ),
                     ),
                     if (subtitle != null) ...[

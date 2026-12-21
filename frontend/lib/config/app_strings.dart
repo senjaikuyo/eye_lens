@@ -337,6 +337,9 @@ class AppStrings {
   String get logOutConfirmMessage => isIndonesian
       ? 'Apakah Anda yakin ingin keluar dari EyeLens?'
       : 'Are you sure you want to log out of EyeLens?';
+  String get logOutOfflineMessage => isIndonesian
+      ? 'Logout butuh koneksi internet'
+      : 'Logging out requires an internet connection';
 
   // --- Appearance ---
   String get theme => isIndonesian ? 'Tema' : 'Theme';

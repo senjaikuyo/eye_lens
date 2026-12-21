@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
@@ -177,14 +178,15 @@ void main() {
 
       expect(find.text('Catatan Belanja'), findsOneWidget);
       expect(find.textContaining('125 kata'), findsOneWidget);
-      expect(find.text('Belum tersinkron'), findsOneWidget);
+      expect(find.textContaining('tersinkron'), findsNothing);
       expect(find.text('Buka & Bacakan'), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
+      expect(find.byIcon(Icons.cleaning_services_rounded), findsOneWidget);
     },
   );
 
   testWidgets(
-    'HistoryPhotoCard menampilkan sumber galeri dan status tersinkron di sheet',
+    'HistoryPhotoCard menampilkan sumber galeri tanpa status sinkron di sheet',
     (tester) async {
       await pumpCard(
         tester,
@@ -204,7 +206,7 @@ void main() {
       await tester.tap(find.byTooltip('Opsi lainnya'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tersinkron'), findsOneWidget);
+      expect(find.textContaining('Tersinkron'), findsNothing);
       expect(find.textContaining('Galeri'), findsOneWidget);
     },
   );
@@ -317,11 +319,11 @@ void main() {
 
     expect(find.text('Riwayat'), findsOneWidget);
     expect(find.byTooltip('Hapus Semua'), findsOneWidget);
-    expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
-    final deleteIcon = tester.widget<Icon>(
-      find.byIcon(Icons.delete_outline_rounded),
+    expect(find.byIcon(Icons.cleaning_services_rounded), findsOneWidget);
+    final clearIcon = tester.widget<Icon>(
+      find.byIcon(Icons.cleaning_services_rounded),
     );
-    expect(deleteIcon.color, Colors.white);
+    expect(clearIcon.color, AppColors.clearActionRed);
     expect(find.byTooltip('Sinkronkan sekarang'), findsNothing);
     expect(find.byTooltip('Isi data dummy'), findsNothing);
     expect(find.byIcon(Icons.sync_rounded), findsNothing);

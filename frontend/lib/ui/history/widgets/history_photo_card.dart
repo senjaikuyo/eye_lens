@@ -7,6 +7,7 @@ import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/ui/history/widgets/history_photo_card_meta.dart';
 
 /// Kartu foto riwayat ala Google Lens: thumbnail persegi sudut membulat di atas,
@@ -78,10 +79,10 @@ class _HistoryPhotoCardState extends State<HistoryPhotoCard> {
   IconData get _sourceIcon {
     final source = widget.item.sumber.toLowerCase();
     if (source.contains('galeri') || source.contains('gallery')) {
-      return Icons.photo_library_outlined;
+      return AppIcons.gallery;
     }
     if (source.contains('kamera') || source.contains('camera')) {
-      return Icons.photo_camera_outlined;
+      return AppIcons.camera;
     }
     return Icons.description_outlined;
   }
@@ -112,10 +113,7 @@ class _HistoryPhotoCardState extends State<HistoryPhotoCard> {
               ),
             ),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: widget.onTap,
-              child: _buildPhoto(context),
-            ),
+            child: InkWell(onTap: widget.onTap, child: _buildPhoto(context)),
           ),
         ),
         const SizedBox(height: 6),

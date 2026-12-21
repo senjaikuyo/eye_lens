@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Dialog konfirmasi penghapusan satu item atau seluruh riwayat.
@@ -59,14 +60,14 @@ class HistoryDeleteDialog {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            color: AppColors.alertErrorBg.withValues(
+            color: AppColors.clearActionRed.withValues(
               alpha: isDark ? 0.18 : 0.1,
             ),
             shape: BoxShape.circle,
           ),
           child: const Icon(
-            Icons.delete_outline_rounded,
-            color: AppColors.alertErrorBg,
+            AppIcons.clear,
+            color: AppColors.clearActionRed,
             size: 26,
           ),
         ),
@@ -108,8 +109,8 @@ class HistoryDeleteDialog {
           FilledButton(
             onPressed: () => context.navigator.pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.alertErrorBg,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.clearActionRed,
+              foregroundColor: AppColors.black,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

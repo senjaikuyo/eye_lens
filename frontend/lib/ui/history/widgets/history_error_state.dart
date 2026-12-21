@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
 
 /// Tampilan galat saat daftar riwayat gagal dimuat dari penyimpanan lokal.
@@ -72,7 +73,7 @@ class HistoryErrorState extends StatelessWidget {
                   const SizedBox(height: 24),
                   OutlinedButton.icon(
                     onPressed: onRetry,
-                    icon: const Icon(Icons.refresh_rounded, size: 20),
+                    icon: const Icon(AppIcons.refresh, size: 20),
                     label: Text(strings.retry),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: titleColor,

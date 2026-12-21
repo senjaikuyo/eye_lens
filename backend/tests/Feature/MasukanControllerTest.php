@@ -26,7 +26,6 @@ class MasukanControllerTest extends TestCase
 
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
             $table->timestamp('email_verified_at')->nullable();
@@ -146,7 +145,7 @@ class MasukanControllerTest extends TestCase
 
     public function test_admin_can_list_feedback_with_statistics_and_meta(): void
     {
-        $author = User::factory()->create(['name' => 'Budi']);
+        $author = User::factory()->create(['email' => 'budi@example.com']);
 
         Masukan::query()->create([
             'user_id' => $author->id,
@@ -161,7 +160,8 @@ class MasukanControllerTest extends TestCase
             ->assertJsonPath('stats.total', 1)
             ->assertJsonPath('stats.today', 1)
             ->assertJsonPath('data.0.pesan', 'Mode gelap sangat membantu')
-            ->assertJsonPath('data.0.user.name', 'Budi')
+            ->assertJsonPath('data.0.user.email', 'budi@example.com')
+            ->assertJsonMissingPath('data.0.user.name')
             ->assertJsonPath('meta.per_page', 10)
             ->assertJsonPath('meta.total', 1);
     }

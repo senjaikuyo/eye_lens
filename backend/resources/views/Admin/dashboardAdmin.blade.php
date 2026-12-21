@@ -174,7 +174,7 @@
                                 {{ \Illuminate\Support\Str::limit($feedback->pesan ?: 'Masukan dari pengguna', 80) }}
                             </p>
                             <p class="list-description">
-                                {{ $feedback->user->name ?? 'Pengguna' }} · Feedback dari pengguna
+                                {{ $feedback->user->email ?? 'Pengguna' }} · Feedback dari pengguna
                             </p>
                         </div>
 

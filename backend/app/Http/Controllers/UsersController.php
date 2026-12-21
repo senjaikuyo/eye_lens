@@ -111,7 +111,6 @@ class UsersController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'registration_token' => ['required', 'string'],
             'password' => [
@@ -132,7 +131,6 @@ class UsersController extends Controller
         );
 
         $user = User::create([
-            'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);
@@ -152,7 +150,6 @@ class UsersController extends Controller
             'message' => 'Registration successful',
             'user' => [
                 'id' => $user->id,
-                'name' => $user->name,
                 'email' => $user->email,
             ],
             'access_token' => $token,
@@ -205,7 +202,6 @@ class UsersController extends Controller
             'message' => 'Login successful',
             'user' => [
                 'id' => $user->id,
-                'name' => $user->name,
                 'email' => $user->email,
             ],
             'access_token' => $token,
@@ -224,8 +220,13 @@ class UsersController extends Controller
 
     public function getProfile(Request $request): JsonResponse
     {
+        $user = $request->user();
+
         return response()->json([
-            'user' => $request->user(),
+            'user' => [
+                'id' => $user->id,
+                'email' => $user->email,
+            ],
         ]);
     }
 }

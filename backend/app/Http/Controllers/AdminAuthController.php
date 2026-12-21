@@ -45,7 +45,7 @@ class AdminAuthController extends Controller
             'who' => Str::limit($who, 100, ''),
             'what' => Str::limit($what, 100, ''),
             'event_time' => now(),
-            'endpoint' => Str::limit('/' . $request->path(), 100, ''),
+            'endpoint' => Str::limit('/'.$request->path(), 100, ''),
             'object_name' => Str::limit($object, 100, ''),
             'result' => Str::limit($result, 50, ''),
             'db_user' => Str::limit($dbUser, 100, ''),
@@ -66,10 +66,10 @@ class AdminAuthController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         // Login gagal karena email atau password tidak sesuai.
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             $this->recordAudit(
                 $request,
-                $user?->name ?? $credentials['email'],
+                $user?->email ?? $credentials['email'],
                 'USER_LOGIN_FAILED',
                 'Admin Login Page',
                 'FAILED',
@@ -86,10 +86,10 @@ class AdminAuthController extends Controller
         $authenticatedUser = Auth::user();
 
         // Login berhasil, tetapi akun bukan administrator.
-        if (!$authenticatedUser->isAdmin()) {
+        if (! $authenticatedUser->isAdmin()) {
             $this->recordAudit(
                 $request,
-                $authenticatedUser->name,
+                $authenticatedUser->email,
                 'USER_LOGIN_FAILED',
                 'Admin Login Page',
                 'FAILED',
@@ -113,7 +113,7 @@ class AdminAuthController extends Controller
 
         $this->recordAudit(
             $request,
-            $authenticatedUser->name,
+            $authenticatedUser->email,
             'USER_LOGIN_SUCCESS',
             'Admin Dashboard',
             'SUCCESS',
@@ -133,7 +133,7 @@ class AdminAuthController extends Controller
 
             $this->recordAudit(
                 $request,
-                $user->name,
+                $user->email,
                 'USER_LOGOUT',
                 'Admin Dashboard',
                 'SUCCESS',

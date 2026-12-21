@@ -36,7 +36,7 @@ class AuditLogService
         AuditLog::create([
             'audit_id' => Str::limit((string) ($context['audit_id'] ?? (string) Str::uuid()), 100, ''),
             'user_id' => $user?->id,
-            'who' => Str::limit((string) ($user?->name ?? 'unknown'), 100, ''),
+            'who' => Str::limit((string) ($user?->email ?? 'unknown'), 100, ''),
             'what' => Str::limit($aksi, 100, ''),
             'event_time' => now(),
             'endpoint' => Str::limit((string) ($context['endpoint'] ?? $request->path()), 100, ''),

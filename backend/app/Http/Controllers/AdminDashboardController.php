@@ -21,7 +21,7 @@ class AdminDashboardController extends Controller
             ->get();
 
         $totalFeedback = Masukan::count();
-        $recentFeedbacks = Masukan::with('user')
+        $recentFeedbacks = Masukan::with('user:id,email')
             ->orderByDesc('created_at')
             ->take(3)
             ->get();

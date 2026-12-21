@@ -4,6 +4,7 @@ import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_design_tokens.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/shared/app_back_button.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 
 /// Header layar riwayat berisi tombol kembali, judul, dan hapus semua.
 class HistoryHeader extends StatelessWidget {
@@ -60,9 +61,9 @@ class HistoryHeader extends StatelessWidget {
                 tooltip: strings.clearAll,
                 onPressed: onClearAll,
                 icon: const Icon(
-                  Icons.cleaning_services_rounded,
+                  AppIcons.clear,
                   size: 28,
-                  color: AppColors.clearActionRed,
+                  color: Colors.white,
                 ),
               ),
             ),

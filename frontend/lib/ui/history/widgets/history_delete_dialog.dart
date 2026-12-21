@@ -67,7 +67,7 @@ class HistoryDeleteDialog {
           ),
           child: const Icon(
             AppIcons.clear,
-            color: AppColors.clearActionRed,
+            color: Colors.white,
             size: 26,
           ),
         ),
@@ -92,6 +92,7 @@ class HistoryDeleteDialog {
             height: 1.45,
           ),
         ),
+        actionsAlignment: MainAxisAlignment.end,
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           TextButton(
@@ -110,7 +111,7 @@ class HistoryDeleteDialog {
             onPressed: () => context.navigator.pop(true),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.clearActionRed,
-              foregroundColor: AppColors.black,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

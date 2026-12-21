@@ -5,7 +5,7 @@ class AppIcons {
   AppIcons._();
 
   /// Brush symbol used for clearing or removing history items.
-  static const IconData clear = Icons.cleaning_services_rounded;
+  static const IconData clear = Icons.brush_rounded;
 
   /// Navigate back to the previous screen.
   static const IconData back = Icons.arrow_back_rounded;

@@ -8,6 +8,7 @@ import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/ui/history/history_month_grouper.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/history/history_view_mode.dart';
@@ -181,7 +182,7 @@ void main() {
       expect(find.textContaining('tersinkron'), findsNothing);
       expect(find.text('Buka & Bacakan'), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
-      expect(find.byIcon(Icons.cleaning_services_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.clear), findsOneWidget);
     },
   );
 
@@ -319,11 +320,9 @@ void main() {
 
     expect(find.text('Riwayat'), findsOneWidget);
     expect(find.byTooltip('Hapus Semua'), findsOneWidget);
-    expect(find.byIcon(Icons.cleaning_services_rounded), findsOneWidget);
-    final clearIcon = tester.widget<Icon>(
-      find.byIcon(Icons.cleaning_services_rounded),
-    );
-    expect(clearIcon.color, AppColors.clearActionRed);
+    expect(find.byIcon(AppIcons.clear), findsOneWidget);
+    final clearIcon = tester.widget<Icon>(find.byIcon(AppIcons.clear));
+    expect(clearIcon.color, Colors.white);
     expect(find.byTooltip('Sinkronkan sekarang'), findsNothing);
     expect(find.byTooltip('Isi data dummy'), findsNothing);
     expect(find.byIcon(Icons.sync_rounded), findsNothing);

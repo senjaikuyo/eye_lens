@@ -338,8 +338,8 @@ class AppStrings {
       ? 'Apakah Anda yakin ingin keluar dari EyeLens?'
       : 'Are you sure you want to log out of EyeLens?';
   String get logOutOfflineMessage => isIndonesian
-      ? 'Logout butuh koneksi internet'
-      : 'Logging out requires an internet connection';
+      ? 'Kamu lagi offline. Data yang belum kesinkron tetap kesimpan di HP dan lanjut kesinkron pas login lagi pakai akun yang sama.'
+      : 'You are offline. Unsynced data stays on this phone and will sync when you sign in again with the same account.';
 
   // --- Appearance ---
   String get theme => isIndonesian ? 'Tema' : 'Theme';

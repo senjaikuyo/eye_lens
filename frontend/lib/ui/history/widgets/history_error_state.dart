@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 
 /// Tampilan galat saat daftar riwayat gagal dimuat dari penyimpanan lokal.
 class HistoryErrorState extends StatelessWidget {
@@ -18,10 +19,9 @@ class HistoryErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDark ? Colors.white : AppColors.black;
-    final mutedColor = isDark
-        ? const Color(0xFF999999)
-        : const Color(0xFF718096);
+    final palette = HistoryPalette(isDark: isDark);
+    final titleColor = palette.foreground;
+    final mutedColor = palette.mutedDefault;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -76,11 +76,7 @@ class HistoryErrorState extends StatelessWidget {
                     label: Text(strings.retry),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: titleColor,
-                      side: BorderSide(
-                        color: isDark
-                            ? const Color(0xFF555555)
-                            : const Color(0xFFCBD5E0),
-                      ),
+                      side: BorderSide(color: palette.controlBorderDefault),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 22,
                         vertical: 12,

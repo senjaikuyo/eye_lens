@@ -107,6 +107,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Kunci Enkripsi Data Riwayat (AES-256-GCM)
+    |--------------------------------------------------------------------------
+    |
+    | Kunci khusus untuk enkripsi otomatis kolom riwayat.isi_teks. Dipisah
+    | dari APP_KEY agar rotasi atau perubahan APP_KEY tidak memengaruhi data
+    | lama. Kunci diturunkan menjadi 32 byte via SHA-256 di dalam aplikasi.
+    |
+    */
+
+    'db_encryption_key' => env('DB_ENCRYPTION_KEY'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Maintenance Mode Driver
     |--------------------------------------------------------------------------
     |

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/history_view_mode.dart';
 
 /// Kontrol dua keadaan untuk beralih antara tampilan foto dan tampilan daftar.
@@ -23,14 +23,16 @@ class HistoryViewToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = isDark ? Colors.white : AppColors.black;
-    final borderColor = isHighContrast
-        ? foreground
-        : (isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD0D7DE));
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    final foreground = palette.foreground;
+    final borderColor = palette.toggleBorder;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF4F6F9),
+        color: palette.toggleBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor, width: isHighContrast ? 1.5 : 1),
       ),
@@ -63,9 +65,13 @@ class HistoryViewToggle extends StatelessWidget {
     required String label,
     required Color foreground,
   }) {
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
     final selected = mode == modeValue;
-    final selectedBackground = isDark ? Colors.white : AppColors.black;
-    final selectedForeground = isDark ? Colors.black : Colors.white;
+    final selectedBackground = palette.foreground;
+    final selectedForeground = palette.background;
     return Semantics(
       button: true,
       selected: selected,

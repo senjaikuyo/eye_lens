@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/history/history_filter.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/widgets/history_filter_choice_chip.dart';
+import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Lembar pilihan filter waktu riwayat.
 ///
@@ -16,14 +17,14 @@ Future<HistoryTimeFilter?> showHistoryTimeFilterSheet(
   required bool isDark,
   required bool isHighContrast,
 }) {
-  final titleColor = isDark ? AppColors.white : AppColors.black;
-  final sheetBg = isDark ? const Color(0xFF141414) : AppColors.white;
-  final borderColor = isHighContrast
-      ? titleColor
-      : (isDark ? const Color(0xFF555555) : const Color(0xFFCBD5E0));
-  final handleColor = isDark
-      ? const Color(0xFF555555)
-      : const Color(0xFFCBD5E0);
+  final palette = HistoryPalette(
+    isDark: isDark,
+    isHighContrast: isHighContrast,
+  );
+  final titleColor = palette.foreground;
+  final sheetBg = palette.sheetBackground;
+  final borderColor = palette.controlBorder;
+  final handleColor = palette.controlBorderDefault;
 
   return showModalBottomSheet<HistoryTimeFilter>(
     context: context,
@@ -69,7 +70,7 @@ Future<HistoryTimeFilter?> showHistoryTimeFilterSheet(
                   isDark: isDark,
                   isHighContrast: isHighContrast,
                   borderColor: borderColor,
-                  onTap: () => Navigator.of(sheetContext).pop(option),
+                  onTap: () => sheetContext.navigator.pop(option),
                 ),
                 if (option != HistoryTimeFilter.values.last)
                   const SizedBox(height: 8),

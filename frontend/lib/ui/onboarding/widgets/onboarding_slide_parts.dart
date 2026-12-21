@@ -46,8 +46,14 @@ class OnboardingTopGraphic extends StatelessWidget {
     required this.topPadding,
   });
 
+  double _diagonalY(double x) {
+    final safeWidth = size.width <= 0 ? 1.0 : size.width;
+    return size.height * (0.607 - 0.485 * (x / safeWidth));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final logoHeaderTop = topPadding + 14;
     if (index == 0) {
       // Keep the logo fully inside the white area above the diagonal, whatever
       // the window aspect ratio is. The diagonal runs from 60.7% height at the
@@ -65,7 +71,7 @@ class OnboardingTopGraphic extends StatelessWidget {
           (logoAspect + diagonalSlope);
       final double logoWidth = math
           .min(size.width * 0.42, widthFittingAboveDiagonal)
-          .clamp(120.0, 400.0);
+          .clamp(96.0, 360.0);
 
       return Stack(
         children: [
@@ -82,10 +88,20 @@ class OnboardingTopGraphic extends StatelessWidget {
       );
     }
     if (index == 1) {
+      final double magnifierWidth = math
+          .min(size.width * 0.24, size.height * 0.14)
+          .clamp(64.0, 140.0);
+      final double magnifierLeft = size.width * 0.28;
+      final double maxTop =
+          _diagonalY(magnifierLeft + magnifierWidth) - magnifierWidth - 12;
+      final double magnifierTop = math
+          .min(topPadding + size.height * 0.12, maxTop)
+          .clamp(logoHeaderTop + 44, math.max(logoHeaderTop + 44, maxTop));
+
       return Stack(
         children: [
           Positioned(
-            top: topPadding + 14,
+            top: logoHeaderTop,
             left: 20,
             child: Image.asset(
               'assets/images/logo_horizontal.png',
@@ -95,21 +111,27 @@ class OnboardingTopGraphic extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: topPadding + size.height * 0.13,
-            left: size.width * 0.35,
+            top: magnifierTop,
+            left: magnifierLeft,
             child: Image.asset(
               'assets/images/icon_magnifier.png',
-              width: size.width * 0.22,
+              width: magnifierWidth,
               fit: BoxFit.contain,
             ),
           ),
         ],
       );
     }
+
+    final double textLeft = (size.width * 0.08).clamp(20.0, 48.0);
+    final double textMaxWidth = (size.width * 0.56).clamp(150.0, 360.0);
+    final double textFontSize = (size.width * 0.085).clamp(24.0, 38.0);
+    final double textTop = logoHeaderTop + math.max(52.0, size.height * 0.075);
+
     return Stack(
       children: [
         Positioned(
-          top: topPadding + 14,
+          top: logoHeaderTop,
           left: 20,
           child: Image.asset(
             'assets/images/logo_horizontal.png',
@@ -119,15 +141,22 @@ class OnboardingTopGraphic extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: topPadding + size.height * 0.10,
-          left: size.width * 0.14,
-          child: const Text(
-            '\u201cPharmacy\u201d',
-            style: TextStyle(
-              color: AppColors.black,
-              fontSize: 35,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
+          top: textTop,
+          left: textLeft,
+          width: textMaxWidth,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Zoom ke\narah teks',
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                color: AppColors.black,
+                fontSize: textFontSize,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+                letterSpacing: -0.5,
+              ),
             ),
           ),
         ),

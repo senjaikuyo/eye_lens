@@ -4,7 +4,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json .npmrc ./
 
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund --fetch-retries=5 --fetch-timeout=120000
 
 COPY . .
 
@@ -18,9 +18,10 @@ RUN apk add --no-cache \
     libxml2-dev \
     zip \
     unzip \
-    oniguruma-dev
+    oniguruma-dev \
+    icu-dev
 
-RUN docker-php-ext-install pdo pdo_mysql bcmath
+RUN docker-php-ext-install pdo pdo_mysql bcmath intl
 
 COPY docker/php/opcache.ini /usr/local/etc/php/conf.d/opcache.ini
 

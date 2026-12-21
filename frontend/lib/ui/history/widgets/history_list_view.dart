@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
+import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/widgets/history_list_item.dart';
 
 /// Daftar datar riwayat untuk mode tampilan daftar.
@@ -31,17 +31,18 @@ class HistoryListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dividerColor = isHighContrast
-        ? (isDark ? AppColors.white : AppColors.black)
-        : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFEDEDED));
+    final palette = HistoryPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
 
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       itemCount: items.length,
       separatorBuilder: (context, index) => Divider(
-        color: dividerColor,
-        thickness: isHighContrast ? 1.5 : 0.8,
+        color: palette.divider,
+        thickness: palette.dividerThickness,
         height: 1,
         indent: 20,
         endIndent: 20,

@@ -21,38 +21,52 @@ class OnboardingSlideBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final textWidth = (size.width * 0.68).clamp(200.0, 560.0);
+    final titleFontSize = (size.width * 0.064).clamp(21.0, 28.0);
+    final subtitleFontSize = (size.width * 0.038).clamp(13.5, 16.5);
+    final textTop = (size.height * 0.46).clamp(
+      topPadding + 180.0,
+      size.height * 0.56,
+    );
+
     return Stack(
       children: [
         OnboardingTopGraphic(index: index, size: size, topPadding: topPadding),
         Positioned(
-          right: 16,
-          width: (size.width * 0.66).clamp(0.0, 560.0),
-          top: size.height * 0.52,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                item.title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textOnDark,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  height: 1.25,
-                ),
+          right: (size.width * 0.05).clamp(16.0, 32.0),
+          width: textWidth,
+          top: textTop,
+          bottom: bottomPadding + 108,
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textOnDark,
+                      fontSize: titleFontSize,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    item.subtitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textOnDark,
+                      fontSize: subtitleFontSize,
+                      fontWeight: FontWeight.w400,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                item.subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textOnDark,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                  height: 1.4,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ],

@@ -29,6 +29,7 @@ class AppColors {
   // Accent & Links
   static const Color linkBlue = Color(0xFF3B82F6);
   static const Color accentGreen = Color(0xFF22C55E);
+  static const Color accentYellow = Color(0xFFFACC15);
 
   // Status
   static const Color statusSyncedDark = Color(0xFF34D399);

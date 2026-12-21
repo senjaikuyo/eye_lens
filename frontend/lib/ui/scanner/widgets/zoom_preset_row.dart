@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/services/camera/zoom_preset_policy.dart';
 
 /// Deretan tombol bulat preset perbesaran kamera (gaya kamera iPhone).
 ///
@@ -13,7 +15,7 @@ class ZoomPresetRow extends StatelessWidget {
   final ValueChanged<double> onZoomSelected;
   final AppStrings strings;
 
-  static const Color activeColor = Color(0xFFFACC15);
+  static const Color activeColor = AppColors.accentYellow;
   static const double buttonSize = 50;
 
   const ZoomPresetRow({
@@ -25,37 +27,12 @@ class ZoomPresetRow extends StatelessWidget {
     required this.strings,
   });
 
-  /// Membangun maksimal 4 preset dari rentang zoom yang tersedia.
-  static List<double> buildPresets({
-    required double minZoom,
-    required double maxZoom,
-  }) {
-    const candidates = <double>[0.5, 1.0, 2.0, 5.0, 10.0];
-    final safeMin = minZoom > 0 ? minZoom : 1.0;
-    final safeMax = maxZoom >= safeMin ? maxZoom : safeMin;
-
-    var presets = candidates
-        .where((z) => z >= safeMin - 0.01 && z <= safeMax + 0.01)
-        .toList();
-    if (presets.isEmpty) {
-      presets = [safeMin];
-    }
-    if (safeMin < 0.99 && !presets.any((z) => (z - 0.5).abs() < 0.01)) {
-      // Perangkat dengan minZoom di antara 0,5x dan 1x tetap mendapat tombol
-      // terendah yang benar-benar didukung.
-      presets = [safeMin, ...presets];
-    }
-    if (presets.length > 4) {
-      // Utamakan preset terendah (0,5x, 1x, 2x, ...) saat perangkat mendukung
-      // banyak preset, sesuai gaya kamera iPhone.
-      presets = presets.sublist(0, 4);
-    }
-    return presets;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final presets = buildPresets(minZoom: minZoom, maxZoom: maxZoom);
+    final presets = ZoomPresetPolicy.buildPresets(
+      minZoom: minZoom,
+      maxZoom: maxZoom,
+    );
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -64,7 +41,10 @@ class ZoomPresetRow extends StatelessWidget {
           if (i > 0) const SizedBox(width: 12),
           _ZoomPresetButton(
             zoom: presets[i],
-            isActive: (currentZoom - presets[i]).abs() <= 0.05,
+            isActive: ZoomPresetPolicy.isActive(
+              currentZoom: currentZoom,
+              preset: presets[i],
+            ),
             label: strings.zoomPresetLabel(presets[i]),
             semanticsLabel: strings.zoomLevelSemantics(
               strings.zoomPresetLabel(presets[i]),

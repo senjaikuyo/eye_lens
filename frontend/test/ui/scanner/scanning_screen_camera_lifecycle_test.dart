@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/scanner/widgets/camera_viewfinder.dart';
 import 'package:eye_lens/ui/scanner/widgets/scan_bottom_bar.dart';
 import 'package:eye_lens/services/camera/camera_service.dart';
 
 void main() {
+  const strings = AppStrings(isIndonesian: true);
+
   group('Camera Viewfinder & Controls Lifecycle UI Tests', () {
     testWidgets(
       '1. Menampilkan indikator loading saat kamera sedang starting',
@@ -81,6 +84,8 @@ void main() {
               children: [
                 ScanBottomBar(
                   bottomPadding: 0,
+                  gallerySemanticsLabel: strings.galleryLatestSemantics,
+                  captureSemanticsLabel: strings.shutterSemantics,
                   onGalleryPressed: () {},
                   onCapturePressed: () {
                     capturePressed = true;
@@ -113,6 +118,8 @@ void main() {
               children: [
                 ScanBottomBar(
                   bottomPadding: 0,
+                  gallerySemanticsLabel: strings.galleryLatestSemantics,
+                  captureSemanticsLabel: strings.shutterSemantics,
                   onGalleryPressed: () {},
                   onCapturePressed: () {
                     capturePressed = true;

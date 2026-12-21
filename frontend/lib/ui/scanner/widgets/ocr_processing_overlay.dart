@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 
 class OcrProcessingOverlay extends StatelessWidget {
@@ -16,7 +17,7 @@ class OcrProcessingOverlay extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const CircularProgressIndicator(
-              color: Color(0xFFFACC15),
+              color: AppColors.accentYellow,
               strokeWidth: 3,
             ),
             const SizedBox(height: 16),

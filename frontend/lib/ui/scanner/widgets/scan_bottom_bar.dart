@@ -18,10 +18,10 @@ class ScanBottomBar extends StatelessWidget {
   const ScanBottomBar({
     super.key,
     required this.bottomPadding,
+    required this.gallerySemanticsLabel,
+    required this.captureSemanticsLabel,
     required this.onGalleryPressed,
     required this.onCapturePressed,
-    this.gallerySemanticsLabel = 'Buka galeri, foto terakhir',
-    this.captureSemanticsLabel = 'Ambil foto untuk pindai teks',
     this.galleryThumbnail,
     this.isGalleryThumbnailLoading = false,
     this.isProcessing = false,

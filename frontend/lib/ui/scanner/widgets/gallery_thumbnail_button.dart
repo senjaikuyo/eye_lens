@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'package:eye_lens/config/app_colors.dart';
+
 /// Tombol galeri berbentuk thumbnail foto terbaru dari galeri perangkat.
 ///
 /// Jika thumbnail belum tersedia (izin ditolak, galeri kosong, atau masih
@@ -44,7 +46,7 @@ class GalleryThumbnailButton extends StatelessWidget {
               width: thumbnailSize,
               height: thumbnailSize,
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1E1E).withValues(alpha: 0.85),
+                color: AppColors.darkSurface.withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: [

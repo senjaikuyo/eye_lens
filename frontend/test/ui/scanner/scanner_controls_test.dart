@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/services/camera/zoom_preset_policy.dart';
 import 'package:eye_lens/services/gallery/gallery_thumbnail_service.dart';
 import 'package:eye_lens/ui/scanner/widgets/gallery_thumbnail_button.dart';
 import 'package:eye_lens/ui/scanner/widgets/scan_bottom_bar.dart';
@@ -23,33 +24,33 @@ void main() {
 
   group('ZoomPresetRow', () {
     test('preset adaptif terhadap rentang zoom perangkat', () {
-      expect(ZoomPresetRow.buildPresets(minZoom: 1.0, maxZoom: 10.0), [
+      expect(ZoomPresetPolicy.buildPresets(minZoom: 1.0, maxZoom: 10.0), [
         1.0,
         2.0,
         5.0,
         10.0,
       ]);
-      expect(ZoomPresetRow.buildPresets(minZoom: 0.5, maxZoom: 2.0), [
+      expect(ZoomPresetPolicy.buildPresets(minZoom: 0.5, maxZoom: 2.0), [
         0.5,
         1.0,
         2.0,
       ]);
-      expect(ZoomPresetRow.buildPresets(minZoom: 0.5, maxZoom: 10.0), [
+      expect(ZoomPresetPolicy.buildPresets(minZoom: 0.5, maxZoom: 10.0), [
         0.5,
         1.0,
         2.0,
         5.0,
       ]);
-      expect(ZoomPresetRow.buildPresets(minZoom: 0.6, maxZoom: 2.0), [
+      expect(ZoomPresetPolicy.buildPresets(minZoom: 0.6, maxZoom: 2.0), [
         0.6,
         1.0,
         2.0,
       ]);
-      expect(ZoomPresetRow.buildPresets(minZoom: 1.0, maxZoom: 4.0), [
+      expect(ZoomPresetPolicy.buildPresets(minZoom: 1.0, maxZoom: 4.0), [
         1.0,
         2.0,
       ]);
-      expect(ZoomPresetRow.buildPresets(minZoom: 1.0, maxZoom: 1.0), [1.0]);
+      expect(ZoomPresetPolicy.buildPresets(minZoom: 1.0, maxZoom: 1.0), [1.0]);
     });
 
     testWidgets(
@@ -213,6 +214,8 @@ void main() {
               children: [
                 ScanBottomBar(
                   bottomPadding: 0,
+                  gallerySemanticsLabel: indoStrings.galleryLatestSemantics,
+                  captureSemanticsLabel: indoStrings.shutterSemantics,
                   onGalleryPressed: () => galleryTapped = true,
                   onCapturePressed: () {},
                   isProcessing: true,

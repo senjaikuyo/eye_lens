@@ -24,25 +24,22 @@ void main() {
 
   group('ZoomPresetRow', () {
     test('preset adaptif terhadap rentang zoom perangkat', () {
+      // Maksimal 3 tombol, selalu mulai 1x: tanpa 0,5x dan tanpa 10x.
       expect(ZoomPresetPolicy.buildPresets(minZoom: 1.0, maxZoom: 10.0), [
         1.0,
         2.0,
         5.0,
-        10.0,
       ]);
       expect(ZoomPresetPolicy.buildPresets(minZoom: 0.5, maxZoom: 2.0), [
-        0.5,
         1.0,
         2.0,
       ]);
       expect(ZoomPresetPolicy.buildPresets(minZoom: 0.5, maxZoom: 10.0), [
-        0.5,
         1.0,
         2.0,
         5.0,
       ]);
       expect(ZoomPresetPolicy.buildPresets(minZoom: 0.6, maxZoom: 2.0), [
-        0.6,
         1.0,
         2.0,
       ]);
@@ -80,7 +77,7 @@ void main() {
           ),
         );
 
-        expect(find.text('0,5×'), findsOneWidget);
+        expect(find.text('0,5×'), findsNothing);
         expect(find.text('1×'), findsOneWidget);
         expect(find.text('2×'), findsOneWidget);
 
@@ -116,7 +113,7 @@ void main() {
       },
     );
 
-    testWidgets('format desimal mengikuti bahasa Inggris', (tester) async {
+    testWidgets('tanpa preset 0.5× walau perangkat mendukung', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -133,7 +130,9 @@ void main() {
         ),
       );
 
-      expect(find.text('0.5×'), findsOneWidget);
+      expect(find.text('0.5×'), findsNothing);
+      expect(find.text('1×'), findsOneWidget);
+      expect(find.text('2×'), findsOneWidget);
     });
   });
 

@@ -7,7 +7,8 @@ import 'package:eye_lens/services/camera/zoom_preset_policy.dart';
 /// Deretan tombol bulat preset perbesaran kamera (gaya kamera iPhone).
 ///
 /// Preset dibangkitkan dari rentang zoom perangkat agar tidak menawarkan nilai
-/// yang tidak didukung hardware (mis. 0,5x hanya muncul jika tersedia).
+/// yang tidak didukung hardware. Tanpa background pill: hanya lingkaran
+/// hitam tiap tombol, yang aktif membesar berwarna kuning.
 class ZoomPresetRow extends StatelessWidget {
   final double currentZoom;
   final double minZoom;
@@ -35,22 +36,9 @@ class ZoomPresetRow extends StatelessWidget {
       maxZoom: maxZoom,
     );
 
-    // Semua preset dibungkus satu pill hitam transparan bergaris putih
-    // tipis (gaya kamera iPhone) agar tetap terlihat di latar apa pun,
-    // termasuk kertas putih.
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.35),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         for (var i = 0; i < presets.length; i++) ...[
           if (i > 0) const SizedBox(width: 16),
           _ZoomPresetButton(
@@ -66,8 +54,7 @@ class ZoomPresetRow extends StatelessWidget {
             onTap: () => onZoomSelected(presets[i]),
           ),
         ],
-        ],
-      ),
+      ],
     );
   }
 }

@@ -5,7 +5,6 @@ import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/settings/widgets/appearance/cursor_color_tile.dart';
-import 'package:eye_lens/ui/settings/widgets/appearance/high_contrast_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/appearance/text_size_slider_tile.dart';
 
 class AppearanceBottomSheet {
@@ -102,22 +101,7 @@ class AppearanceBottomSheet {
 
                       const SizedBox(height: 12),
 
-                      // 2. High Contrast Box
-                      HighContrastTile(
-                        isDark: currentIsDark,
-                        isHighContrast: currentHighContrast,
-                        label: strings.highContrast,
-                        onToggle: () {
-                          themeProvider.toggleHighContrast(
-                            !currentHighContrast,
-                          );
-                          setSheetState(() {});
-                        },
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // 3. Text Size Slider Box
+                      // 2. Text Size Slider Box
                       TextSizeSliderTile(
                         isDark: currentIsDark,
                         isHighContrast: currentHighContrast,

@@ -8,6 +8,7 @@ import 'package:eye_lens/ui/settings/change_password_screen.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/settings/language_provider.dart';
 import 'package:eye_lens/ui/settings/settings_provider.dart';
+import 'package:eye_lens/ui/settings/widgets/appearance/high_contrast_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/language_selector_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/logout_dialog.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_auto_play_tile.dart';
@@ -92,6 +93,17 @@ class SettingsSections extends StatelessWidget {
           strings: strings,
           selectedThemeMode: display.themeMode,
           onThemeSelected: display.setThemeMode,
+        ),
+        divider,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: HighContrastTile(
+            isDark: isDark,
+            isHighContrast: display.isHighContrast,
+            label: strings.highContrast,
+            onToggle: () =>
+                display.toggleHighContrast(!display.isHighContrast),
+          ),
         ),
         divider,
         LanguageSelectorTile(

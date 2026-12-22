@@ -23,7 +23,6 @@ class AdminFeedbackPageTest extends TestCase
 
         Schema::create('users', function (Blueprint $table): void {
             $table->id();
-            $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
             $table->timestamp('email_verified_at')->nullable();
@@ -44,7 +43,7 @@ class AdminFeedbackPageTest extends TestCase
 
     public function test_admin_can_view_feedback_with_statistics(): void
     {
-        $author = User::factory()->create(['name' => 'Sari']);
+        $author = User::factory()->create(['email' => 'sari@example.com']);
         $this->createFeedback($author, 'Saran mode gelap');
         $this->createFeedback($author, 'Kendala suara');
 
@@ -57,20 +56,23 @@ class AdminFeedbackPageTest extends TestCase
             ->assertViewHas('search', '')
             ->assertViewHas('period', 'all')
             ->assertSee('Saran mode gelap')
-            ->assertSee('Sari');
+            ->assertSee('sari@example.com');
     }
 
     public function test_feedback_page_filters_by_search(): void
     {
-        $author = User::factory()->create();
+        $author = User::factory()->create(['email' => 'sari@example.com']);
+        $otherAuthor = User::factory()->create(['email' => 'other@example.com']);
         $this->createFeedback($author, 'Saran mode gelap');
-        $this->createFeedback($author, 'Kendala suara');
+        $this->createFeedback($otherAuthor, 'Kendala suara');
 
         $this->actingAs(User::factory()->admin()->create())
-            ->get('/admin/feedback?search=gelap')
+            ->get('/admin/feedback?search=sari@example.com')
             ->assertOk()
-            ->assertViewHas('search', 'gelap')
+            ->assertViewHas('search', 'sari@example.com')
             ->assertSee('Saran mode gelap')
+            ->assertSee('sari@example.com')
+            ->assertDontSee('Sari')
             ->assertDontSee('Kendala suara');
     }
 

@@ -5,6 +5,7 @@ import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_month_grouper.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/history/widgets/history_item_options_sheet.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 
 /// Baris daftar riwayat: judul hasil OCR sebagai info utama dan waktu
 /// pemindaian sebagai info tambahan, tanpa foto/sumber/status sinkron.
@@ -103,10 +104,9 @@ class HistoryListItem extends StatelessWidget {
                       onOpen: onTap,
                       onDelete: onDelete,
                       showSource: false,
-                      showSyncStatus: false,
                     ),
                     icon: Icon(
-                      Icons.more_vert_rounded,
+                      AppIcons.moreOptions,
                       size: 20,
                       color: iconColor,
                     ),

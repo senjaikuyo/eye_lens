@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 
 /// Banner non-intrusif di bagian atas layar baca ketika paket suara offline
@@ -136,7 +137,7 @@ class MissingVoicePackBanner extends StatelessWidget {
                       ),
                       ElevatedButton.icon(
                         onPressed: onDownloadTap,
-                        icon: const Icon(Icons.download_rounded, size: 18),
+                        icon: const Icon(AppIcons.download, size: 18),
                         label: Text(
                           strings.downloadVoicePack,
                           style: const TextStyle(

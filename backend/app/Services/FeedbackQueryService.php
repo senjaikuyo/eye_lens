@@ -15,7 +15,7 @@ class FeedbackQueryService
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = Masukan::query()
-            ->with('user:id,name,email')
+            ->with('user:id,email')
             ->latest()
             ->orderByDesc('id');
 
@@ -34,8 +34,7 @@ class FeedbackQueryService
             $query->where(function (Builder $query) use ($search): void {
                 $query->where('pesan', 'like', "%{$search}%")
                     ->orWhereHas('user', function (Builder $userQuery) use ($search): void {
-                        $userQuery->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
+                        $userQuery->where('email', 'like', "%{$search}%");
                     });
             });
         }

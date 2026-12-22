@@ -58,5 +58,6 @@ class AppColors {
   // Error & Alerts
   // Merah cerah terkalibrasi (#D8224E) dengan rasio kontras 4.9:1 terhadap teks putih (lulus WCAG AA)
   static const Color alertErrorBg = Color(0xFFD8224E);
+  static const Color clearActionRed = Color(0xFFFF0006);
   static const Color alertErrorBorder = Color(0xFFB71C40);
 }

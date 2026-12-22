@@ -47,7 +47,7 @@ class ChangePasswordTest extends TestCase
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
-            'who' => $user->name,
+            'who' => $user->email,
             'what' => 'CHANGE_PASSWORD',
             'object_name' => 'users',
             'result' => 'SUCCESS',

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_design_tokens.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/settings/change_password_screen.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
-import 'package:eye_lens/ui/settings/faq_screen.dart';
 import 'package:eye_lens/ui/settings/language_provider.dart';
 import 'package:eye_lens/ui/settings/settings_provider.dart';
 import 'package:eye_lens/ui/settings/widgets/language_selector_tile.dart';
@@ -52,7 +52,7 @@ class SettingsSections extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.sm),
         _buildHeader(context),
         const SizedBox(height: 24),
         SettingsEmailTile(
@@ -103,16 +103,6 @@ class SettingsSections extends StatelessWidget {
         ),
         divider,
         SettingsNavTile(
-          iconData: Icons.help_outline_rounded,
-          label: strings.faq,
-          isDark: isDark,
-          isHighContrast: isHighContrast,
-          onTap: () => context.navigator.push(
-            MaterialPageRoute(builder: (_) => const FaqScreen()),
-          ),
-        ),
-        divider,
-        SettingsNavTile(
           iconData: Icons.info_outline_rounded,
           label: strings.about,
           isDark: isDark,
@@ -152,11 +142,8 @@ class SettingsSections extends StatelessWidget {
               strings.settings,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.black,
-                fontSize: 29,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
+              style: AppTypography.pageTitle(
+                isDark ? Colors.white : AppColors.black,
               ),
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/settings/widgets/appearance/cursor_color_tile.dart';
@@ -64,75 +65,77 @@ class AppearanceBottomSheet {
                               ),
                             ),
                           ),
-                        IconButton(
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
+                          IconButton(
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            onPressed: () =>
+                                Navigator.of(bottomSheetContext).pop(),
+                            icon: Icon(
+                              AppIcons.close,
+                              color: currentIsDark
+                                  ? Colors.white
+                                  : AppColors.black,
+                              size: 26,
+                            ),
                           ),
-                          onPressed: () =>
-                              Navigator.of(bottomSheetContext).pop(),
-                          icon: Icon(
-                            Icons.close,
-                            color: currentIsDark
-                                ? Colors.white
-                                : AppColors.black,
-                            size: 26,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
 
-                    // 1. Cursor Color Box
-                    CursorColorTile(
-                      isDark: currentIsDark,
-                      isHighContrast: currentHighContrast,
-                      label: strings.cursorColor,
-                      highlightColor: themeProvider.highlightColor,
-                      isCursorColorActive: themeProvider.cursorColor,
-                      onColorSelected: (color) {
-                        themeProvider.setHighlightColor(color);
-                        if (!themeProvider.cursorColor) {
-                          themeProvider.toggleCursorColor(true);
-                        }
-                        setSheetState(() {});
-                      },
-                    ),
+                      // 1. Cursor Color Box
+                      CursorColorTile(
+                        isDark: currentIsDark,
+                        isHighContrast: currentHighContrast,
+                        label: strings.cursorColor,
+                        highlightColor: themeProvider.highlightColor,
+                        isCursorColorActive: themeProvider.cursorColor,
+                        onColorSelected: (color) {
+                          themeProvider.setHighlightColor(color);
+                          if (!themeProvider.cursorColor) {
+                            themeProvider.toggleCursorColor(true);
+                          }
+                          setSheetState(() {});
+                        },
+                      ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
 
-                    // 2. High Contrast Box
-                    HighContrastTile(
-                      isDark: currentIsDark,
-                      isHighContrast: currentHighContrast,
-                      label: strings.highContrast,
-                      onToggle: () {
-                        themeProvider.toggleHighContrast(!currentHighContrast);
-                        setSheetState(() {});
-                      },
-                    ),
+                      // 2. High Contrast Box
+                      HighContrastTile(
+                        isDark: currentIsDark,
+                        isHighContrast: currentHighContrast,
+                        label: strings.highContrast,
+                        onToggle: () {
+                          themeProvider.toggleHighContrast(
+                            !currentHighContrast,
+                          );
+                          setSheetState(() {});
+                        },
+                      ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
 
-                    // 3. Text Size Slider Box
-                    TextSizeSliderTile(
-                      isDark: currentIsDark,
-                      isHighContrast: currentHighContrast,
-                      label: strings.textSize,
-                      fontSize: currentFontSize,
-                      onFontSizeChanged: (newSize) {
-                        currentFontSize = newSize;
-                        onFontSizeChanged(newSize);
-                      },
-                      onFontSizeChangeEnd: (finalSize) {
-                        currentFontSize = finalSize;
-                        if (onFontSizeChangeEnd != null) {
-                          onFontSizeChangeEnd(finalSize);
-                        }
-                      },
-                    ),
+                      // 3. Text Size Slider Box
+                      TextSizeSliderTile(
+                        isDark: currentIsDark,
+                        isHighContrast: currentHighContrast,
+                        label: strings.textSize,
+                        fontSize: currentFontSize,
+                        onFontSizeChanged: (newSize) {
+                          currentFontSize = newSize;
+                          onFontSizeChanged(newSize);
+                        },
+                        onFontSizeChangeEnd: (finalSize) {
+                          currentFontSize = finalSize;
+                          if (onFontSizeChangeEnd != null) {
+                            onFontSizeChangeEnd(finalSize);
+                          }
+                        },
+                      ),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
                     ],
                   ),
                 ),

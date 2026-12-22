@@ -222,7 +222,7 @@
 
                             <div class="feedback-user">
 
-                                <h4>{{ $item->user->name ?? 'Pengguna' }}</h4>
+                                <h4>{{ $item->user->email ?? 'Pengguna' }}</h4>
 
                                 <span>{{ $item->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span>
 

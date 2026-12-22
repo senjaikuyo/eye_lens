@@ -141,7 +141,6 @@ class RegisterController extends ChangeNotifier {
   }
 
   Future<String?> submitRegistration({
-    required String name,
     required String password,
     required String confirmation,
   }) async {
@@ -151,7 +150,6 @@ class RegisterController extends ChangeNotifier {
 
     try {
       await _authService.register(
-        name: name.trim(),
         email: _email,
         password: password,
         passwordConfirmation: confirmation,

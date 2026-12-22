@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_design_tokens.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/settings/faq_tts_controller.dart';
 import 'package:eye_lens/ui/settings/widgets/faq_item_tile.dart';
@@ -65,11 +66,8 @@ class _FaqScreenState extends State<FaqScreen> {
                       strings.faq,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark ? Colors.white : AppColors.black,
-                        fontSize: 29,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                      style: AppTypography.pageTitle(
+                        isDark ? Colors.white : AppColors.black,
                       ),
                     ),
                   ),

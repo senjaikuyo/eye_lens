@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:eye_lens/config/app_design_tokens.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
+
 /// Tombol panah kembali polos tanpa bulatan latar agar konsisten di semua
 /// halaman.
 class AppBackButton extends StatelessWidget {
@@ -17,13 +20,13 @@ class AppBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 44,
-      height: 44,
+      width: AppSpacing.touchTarget,
+      height: AppSpacing.touchTarget,
       child: IconButton(
         padding: EdgeInsets.zero,
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: Icon(Icons.arrow_back_rounded, color: color, size: 24),
+        icon: Icon(AppIcons.back, color: color, size: 24),
       ),
     );
   }

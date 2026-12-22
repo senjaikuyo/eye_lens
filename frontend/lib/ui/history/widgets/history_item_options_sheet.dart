@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
@@ -16,9 +17,7 @@ Future<void> showHistoryItemOptionsSheet(
   required VoidCallback onOpen,
   required Future<bool> Function() onDelete,
   bool showSource = true,
-  bool showSyncStatus = true,
 }) {
-  final isSynced = item.statusSinkron == 1;
   final palette = HistoryPalette(
     isDark: isDark,
     isHighContrast: isHighContrast,
@@ -26,7 +25,6 @@ Future<void> showHistoryItemOptionsSheet(
   final titleColor = palette.foreground;
   final sheetBg = palette.sheetBackground;
   final mutedColor = palette.muted;
-  final statusColor = palette.statusColor(isSynced: isSynced);
   final dividerColor = palette.cardBorder;
 
   final sourceLabel = _sourceLabel(item.sumber, strings);
@@ -70,28 +68,6 @@ Future<void> showHistoryItemOptionsSheet(
                     metaParts.join(' • '),
                     style: TextStyle(color: mutedColor, fontSize: 14),
                   ),
-                  if (showSyncStatus)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isSynced
-                              ? Icons.cloud_done_rounded
-                              : Icons.cloud_upload_rounded,
-                          size: 16,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          isSynced ? strings.synced : strings.notSynced,
-                          style: TextStyle(
-                            color: statusColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -116,13 +92,13 @@ Future<void> showHistoryItemOptionsSheet(
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: AppColors.alertErrorBg,
+                  AppIcons.clear,
+                  color: AppColors.clearActionRed,
                 ),
                 title: Text(
                   strings.delete,
                   style: const TextStyle(
-                    color: AppColors.alertErrorBg,
+                    color: AppColors.clearActionRed,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),

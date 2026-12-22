@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -284,7 +285,6 @@ class PasswordResetTest extends TestCase
     {
         // Gagal jika tanpa huruf besar/angka/simbol
         $response = $this->postJson('/api/register', [
-            'name' => 'Test User',
             'email' => 'newuser@example.com',
             'password' => 'weakpass',
             'password_confirmation' => 'weakpass',
@@ -292,13 +292,27 @@ class PasswordResetTest extends TestCase
         $response->assertStatus(422)->assertJsonValidationErrors(['password']);
 
         // Berhasil dengan kombinasi huruf besar, kecil, angka, simbol minimal 8 char
+        $registrationToken = 'verified-registration-token';
+        Cache::put(
+            'reg_token:validuser@example.com',
+            hash('sha256', $registrationToken),
+            now()->addMinutes(15),
+        );
+
         $validResponse = $this->postJson('/api/register', [
-            'name' => 'Valid User',
             'email' => 'validuser@example.com',
+            'registration_token' => $registrationToken,
             'password' => 'SecurePass123!',
             'password_confirmation' => 'SecurePass123!',
         ]);
-        $validResponse->assertStatus(201);
+        $validResponse->assertCreated()
+            ->assertJsonPath('user.email', 'validuser@example.com')
+            ->assertJsonMissingPath('user.name');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'validuser@example.com',
+        ]);
+        $this->assertFalse(Schema::hasColumn('users', 'name'));
     }
 
     private function seedOtp(string $email, string $otp, int $attempts = 0): void

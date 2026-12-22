@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
 
 /// Item akordeon pertanyaan, jawaban, dan tombol pembaca suara pada [FaqScreen].
@@ -37,15 +38,17 @@ class FaqItemTile extends StatelessWidget {
         tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
         onExpansionChanged: onExpansionChanged,
         trailing: Icon(
-          isExpanded
-              ? Icons.keyboard_arrow_down_rounded
-              : Icons.chevron_right_rounded,
+          isExpanded ? AppIcons.expand : AppIcons.chevronForward,
           color: fg,
           size: 28,
         ),
         title: Text(
           question,
-          style: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: fg,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         children: [
           Padding(

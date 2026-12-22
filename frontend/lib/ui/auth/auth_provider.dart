@@ -7,7 +7,12 @@ import 'package:eye_lens/services/auth/auth_service.dart';
 import 'package:eye_lens/services/sync/sync_service.dart';
 
 /// Status sesi autentikasi global.
-enum AuthStatus { initial, authenticated, offlineAuthenticated, unauthenticated }
+enum AuthStatus {
+  initial,
+  authenticated,
+  offlineAuthenticated,
+  unauthenticated,
+}
 
 /// State autentikasi yang bersumber dari [AuthService] dan menyelaraskan
 /// scope pengguna pada [DatabaseHelper].
@@ -25,7 +30,6 @@ class AuthProvider extends ChangeNotifier {
   int? _userId;
   String? _token;
   String? _email;
-  String? _name;
 
   AuthProvider({AuthService? authService})
     : _authService = authService ?? AuthService();
@@ -34,7 +38,6 @@ class AuthProvider extends ChangeNotifier {
   int? get userId => _userId;
   String? get token => _token;
   String? get email => _email;
-  String? get name => _name;
 
   bool get isLoaded => _status != AuthStatus.initial;
   bool get isOfflineSession => _status == AuthStatus.offlineAuthenticated;
@@ -106,14 +109,12 @@ class AuthProvider extends ChangeNotifier {
   void _applyUser(Map<String, dynamic>? user) {
     _userId = (user?['id'] as num?)?.toInt();
     _email = user?['email'] as String?;
-    _name = user?['name'] as String?;
   }
 
   void _resetCredentials(AuthStatus nextStatus) {
     _userId = null;
     _token = null;
     _email = null;
-    _name = null;
     _status = nextStatus;
   }
 }

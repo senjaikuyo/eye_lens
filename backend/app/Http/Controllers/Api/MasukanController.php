@@ -38,7 +38,6 @@ class MasukanController extends Controller
                 'created_at_human' => $item->created_at?->diffForHumans(),
                 'user' => $item->user ? [
                     'id' => $item->user->id,
-                    'name' => $item->user->name,
                     'email' => $item->user->email,
                 ] : null,
             ])->values(),

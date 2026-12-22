@@ -4,6 +4,7 @@ import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/ui/history/history_month_grouper.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/ui/history/widgets/history_item_options_sheet.dart';
 
 /// Baris bawah ringkas pada kartu foto riwayat: timestamp di kiri dan tombol
@@ -72,7 +73,7 @@ class HistoryPhotoCardMeta extends StatelessWidget {
               onOpen: onOpen,
               onDelete: onDelete,
             ),
-            icon: Icon(Icons.more_vert_rounded, size: 20, color: iconColor),
+            icon: Icon(AppIcons.moreOptions, size: 20, color: iconColor),
           ),
         ),
       ],

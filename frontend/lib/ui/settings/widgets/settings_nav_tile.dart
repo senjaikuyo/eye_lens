@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_list_tile.dart';
 
 class SettingsNavTile extends StatelessWidget {
@@ -28,7 +29,7 @@ class SettingsNavTile extends StatelessWidget {
         size: 24,
       ),
       trailing: Icon(
-        Icons.chevron_right_rounded,
+        AppIcons.chevronForward,
         color: isDark ? const Color(0xFF777777) : Colors.black,
         size: 26,
       ),

@@ -88,7 +88,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
         SnackBar(
           content: Text(
             widget.strings.feedbackSent,
-            style: const TextStyle(fontSize: 18),
+            style: const TextStyle(fontSize: 18, color: Colors.white),
           ),
           backgroundColor: AppColors.black,
           duration: const Duration(seconds: 2),

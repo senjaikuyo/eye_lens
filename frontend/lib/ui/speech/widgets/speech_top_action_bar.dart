@@ -128,23 +128,23 @@ class SpeechTopActionBar extends StatelessWidget {
     );
   }
 
-  // Di mode teks terang lingkaran putih menyatu dengan latar putih,
-  // jadi dibalik hitam; di atas foto/gelap tetap putih.
-  bool get _invertCircle => showAppearanceButton && !isDark;
-  Color get _circleFg => _invertCircle ? Colors.white : Colors.black;
+  // Lingkaran selalu putih dengan ikon hitam; di mode teks terang
+  // garis tepi dibuat lebih tegas agar tidak menyatu dengan latar putih.
+  bool get _onLightText => showAppearanceButton && !isDark;
+  Color get _circleFg => Colors.black;
 
   Widget _buildCircleButton({VoidCallback? onTap, required Widget child}) {
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: _invertCircle ? Colors.black : Colors.white,
+        color: Colors.white,
         shape: BoxShape.circle,
         border: Border.all(
-          color: _invertCircle
-              ? Colors.black
-              : const Color(0xFFD0D7DE),
-          width: 1.0,
+          color: _onLightText
+              ? AppColors.greyDarkBorder
+              : AppColors.lightBorderStrong,
+          width: _onLightText ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(

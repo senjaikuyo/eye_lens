@@ -235,4 +235,26 @@ void main() {
       expect(find.byIcon(Icons.image_outlined), findsNothing);
     },
   );
+
+  testWidgets(
+    'tutup sheet tampilan via area kosong tetap di mode teks',
+    (tester) async {
+      await pumpSpeech(tester, hasImage: true, openTextView: true);
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+
+      await tester.tap(find.text('Aa'));
+      await tester.pumpAndSettle();
+
+      // Ketuk area kosong di luar sheet (barrier modal).
+      await tester.tapAt(const Offset(400, 60));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SpeechScreen), findsOneWidget);
+      expect(
+        find.byIcon(Icons.image_outlined),
+        findsOneWidget,
+        reason: 'menutup sheet tidak boleh memindah ke mode gambar',
+      );
+    },
+  );
 }

@@ -116,7 +116,10 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
           body: SpeechScreenContent(
             controller: _ctrl, display: display, strings: strings, isDark: isDark, uiLanguageCode: uiLang,
             onBackPressed: _handleBack, onAppearanceOpened: () => _sheetOpen = true,
-            onAppearanceClosed: () { if (_sheetOpen && mounted) context.navigator.maybePop(); _sheetOpen = false; },
+            // Sheet sudah tertutup saat callback ini dipanggil; jangan
+            // maybePop lagi, itu memicu PopScope -> _handleBack ->
+            // switchToImageView (bug balik ke gambar).
+            onAppearanceClosed: () => _sheetOpen = false,
           ),
         ),
       ),

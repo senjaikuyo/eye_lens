@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 class AppIcons {
   AppIcons._();
 
-  /// Brush symbol used for clearing or removing history items.
-  static const IconData clear = Icons.brush_rounded;
+  /// Outline trash can used for clearing or removing history items.
+  static const IconData clear = Icons.delete_outline_rounded;
 
   /// Navigate back to the previous screen.
   static const IconData back = Icons.arrow_back_rounded;

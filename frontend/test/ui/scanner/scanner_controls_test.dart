@@ -54,20 +54,26 @@ void main() {
     });
 
     testWidgets(
-      'menampilkan tombol bulat dan memanggil callback saat ditekan',
+      'ukuran preset aktif membesar dan preset lain mengecil dengan animasi',
       (tester) async {
         double? selected;
+        var currentZoom = 1.0;
 
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
               body: Center(
-                child: ZoomPresetRow(
-                  currentZoom: 1.0,
-                  minZoom: 0.5,
-                  maxZoom: 2.0,
-                  onZoomSelected: (zoom) => selected = zoom,
-                  strings: indoStrings,
+                child: StatefulBuilder(
+                  builder: (context, setState) => ZoomPresetRow(
+                    currentZoom: currentZoom,
+                    minZoom: 0.5,
+                    maxZoom: 2.0,
+                    onZoomSelected: (zoom) => setState(() {
+                      selected = zoom;
+                      currentZoom = zoom;
+                    }),
+                    strings: indoStrings,
+                  ),
                 ),
               ),
             ),
@@ -78,9 +84,35 @@ void main() {
         expect(find.text('1×'), findsOneWidget);
         expect(find.text('2×'), findsOneWidget);
 
+        double buttonDiameter(Key key) => tester
+            .getSize(
+              find.descendant(
+                of: find.byKey(key),
+                matching: find.byType(AnimatedContainer),
+              ),
+            )
+            .width;
+
+        expect(
+          buttonDiameter(const Key('zoom_preset_1.0')),
+          ZoomPresetRow.activeButtonSize,
+        );
+        expect(
+          buttonDiameter(const Key('zoom_preset_2.0')),
+          ZoomPresetRow.inactiveButtonSize,
+        );
+
         await tester.tap(find.byKey(const Key('zoom_preset_2.0')));
         await tester.pumpAndSettle();
         expect(selected, 2.0);
+        expect(
+          buttonDiameter(const Key('zoom_preset_2.0')),
+          ZoomPresetRow.activeButtonSize,
+        );
+        expect(
+          buttonDiameter(const Key('zoom_preset_1.0')),
+          ZoomPresetRow.inactiveButtonSize,
+        );
       },
     );
 

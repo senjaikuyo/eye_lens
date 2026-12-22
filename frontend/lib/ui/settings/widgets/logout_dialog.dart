@@ -42,11 +42,9 @@ class LogoutDialog {
           actions: [
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                backgroundColor: isDark ? Colors.white : Colors.black,
+                foregroundColor: isDark ? Colors.black : Colors.white,
+                shape: const StadiumBorder(),
                 minimumSize: const Size(80, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               ),
@@ -90,9 +88,7 @@ class LogoutDialog {
             child: Text(
               strings.cancel,
               style: TextStyle(
-                color: isDark
-                    ? const Color(0xFFAAAAAA)
-                    : const Color(0xFF777777),
+                color: isDark ? Colors.white : Colors.black,
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
               ),
@@ -100,11 +96,9 @@ class LogoutDialog {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+              backgroundColor: isDark ? const Color(0xFFFF5C73) : const Color(0xFFC81E3A),
+              foregroundColor: isDark ? Colors.black : Colors.white,
+              shape: const StadiumBorder(),
               minimumSize: const Size(80, 48),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             ),

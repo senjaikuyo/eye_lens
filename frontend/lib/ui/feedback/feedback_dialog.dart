@@ -170,11 +170,9 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
       actions: [
         OutlinedButton(
           style: OutlinedButton.styleFrom(
-            foregroundColor: isDark
-                ? const Color(0xFFAAAAAA)
-                : const Color(0xFF444444),
+            foregroundColor: isDark ? Colors.white : Colors.black,
             side: BorderSide(
-              color: isDark ? const Color(0xFF555555) : const Color(0xFFCCCCCC),
+              color: isDark ? const Color(0xFF999999) : const Color(0xFF757575),
             ),
             shape: const StadiumBorder(),
             minimumSize: const Size(100, 44),

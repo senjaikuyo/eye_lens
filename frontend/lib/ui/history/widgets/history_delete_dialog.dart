@@ -110,12 +110,10 @@ class HistoryDeleteDialog {
           FilledButton(
             onPressed: () => context.navigator.pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.clearActionRed,
-              foregroundColor: Colors.white,
+              backgroundColor: palette.isDark ? const Color(0xFFFF5C73) : const Color(0xFFC81E3A),
+              foregroundColor: palette.isDark ? Colors.black : Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: const StadiumBorder(),
               textStyle: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,

@@ -35,9 +35,22 @@ class ZoomPresetRow extends StatelessWidget {
       maxZoom: maxZoom,
     );
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+    // Semua preset dibungkus satu pill hitam transparan bergaris putih
+    // tipis (gaya kamera iPhone) agar tetap terlihat di latar apa pun,
+    // termasuk kertas putih.
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.35),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
         for (var i = 0; i < presets.length; i++) ...[
           if (i > 0) const SizedBox(width: 16),
           _ZoomPresetButton(
@@ -53,7 +66,8 @@ class ZoomPresetRow extends StatelessWidget {
             onTap: () => onZoomSelected(presets[i]),
           ),
         ],
-      ],
+        ],
+      ),
     );
   }
 }

@@ -85,6 +85,7 @@ class SettingsSections extends StatelessWidget {
           onChanged: (v) =>
               context.read<SettingsProvider>().setAutoPlayAudio(v),
         ),
+        divider,
         ThemeSelectorTile(
           isDark: isDark,
           isHighContrast: isHighContrast,

@@ -32,7 +32,7 @@ class AppearanceBottomSheet {
               top: false,
               child: Container(
                 decoration: BoxDecoration(
-                  color: currentIsDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  color: currentIsDark ? AppColors.darkSurface : Colors.white,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(24),
                   ),

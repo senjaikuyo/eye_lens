@@ -58,7 +58,7 @@ class CursorColorTile extends StatelessWidget {
           PopupMenuButton<Color>(
             initialValue: highlightColor,
             onSelected: onColorSelected,
-            color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+            color: isDark ? AppColors.darkDivider : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -109,7 +109,7 @@ class CursorColorTile extends StatelessWidget {
                     isCursorColorActive ? 'Active' : 'Default',
                     style: TextStyle(
                       color: isDark
-                          ? const Color(0xFFAAAAAA)
+                          ? AppColors.darkTextSubtle
                           : const Color(0xFF666666),
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -119,7 +119,7 @@ class CursorColorTile extends StatelessWidget {
                   Icon(
                     Icons.unfold_more_rounded,
                     color: isDark
-                        ? const Color(0xFF888888)
+                        ? AppColors.darkIconHint
                         : const Color(0xFF8E9BAE),
                     size: 22,
                   ),

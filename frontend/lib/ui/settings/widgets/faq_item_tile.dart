@@ -59,8 +59,8 @@ class FaqItemTile extends StatelessWidget {
                 answer,
                 style: TextStyle(
                   color: isDark
-                      ? const Color(0xFFB0B0C3)
-                      : const Color(0xFF555555),
+                      ? AppColors.darkPhotoFallbackIcon
+                      : AppColors.darkControlBorder,
                   fontSize: 18,
                   height: 1.45,
                 ),

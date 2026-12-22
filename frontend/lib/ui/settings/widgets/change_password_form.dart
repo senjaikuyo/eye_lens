@@ -62,7 +62,7 @@ class ChangePasswordForm extends StatelessWidget {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -72,7 +72,7 @@ class ChangePasswordForm extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: const BoxDecoration(
-                color: Color(0xFF22C55E),
+                color: AppColors.accentGreen,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -228,7 +228,7 @@ class ChangePasswordForm extends StatelessWidget {
   }
 
   Widget _buildUpdateButton(Color fg) {
-    final bg = isDark ? const Color(0xFF1E1E1E) : AppColors.white;
+    final bg = isDark ? AppColors.darkSurface : AppColors.white;
     return Center(
       child: Material(
         color: bg,

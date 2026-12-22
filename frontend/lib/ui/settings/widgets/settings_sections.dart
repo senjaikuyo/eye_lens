@@ -42,7 +42,7 @@ class SettingsSections extends StatelessWidget {
 
     final dividerColor = isHighContrast
         ? (isDark ? Colors.white : Colors.black)
-        : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFEDEDED));
+        : (isDark ? AppColors.darkDivider : AppColors.lightDivider);
     final dividerThickness = isHighContrast ? 1.5 : 0.8;
     final divider = Divider(
       color: dividerColor,

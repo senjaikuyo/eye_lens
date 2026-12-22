@@ -21,7 +21,7 @@ class LogoutDialog {
       await showDialog(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
             strings.logOutConfirmTitle,
@@ -34,7 +34,7 @@ class LogoutDialog {
           content: Text(
             strings.logOutOfflineMessage,
             style: TextStyle(
-              color: isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555),
+              color: isDark ? AppColors.darkTextSecondary : AppColors.darkControlBorder,
               fontSize: 18,
               height: 1.4,
             ),
@@ -63,7 +63,7 @@ class LogoutDialog {
     await showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           strings.logOutConfirmTitle,
@@ -76,7 +76,7 @@ class LogoutDialog {
         content: Text(
           strings.logOutConfirmMessage,
           style: TextStyle(
-            color: isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555),
+            color: isDark ? AppColors.darkTextSecondary : AppColors.darkControlBorder,
             fontSize: 18,
             height: 1.4,
           ),

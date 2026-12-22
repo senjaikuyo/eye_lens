@@ -26,7 +26,7 @@ class SettingsEmailTile extends StatelessWidget {
           Text(
             emailLabel,
             style: const TextStyle(
-              color: Color(0xFF888888),
+              color: AppColors.darkIconHint,
               fontSize: 17,
               fontWeight: FontWeight.w500,
             ),

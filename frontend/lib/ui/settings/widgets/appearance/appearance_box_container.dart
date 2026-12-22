@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:eye_lens/config/app_colors.dart';
+
 /// Kotak pembungkus unit pengaturan pada bottom sheet tampilan.
 ///
 /// Bila [onTap] diberikan, seluruh kotak (termasuk padding di sekeliling isi)
@@ -28,7 +30,7 @@ class AppearanceBoxContainer extends StatelessWidget {
         border: Border.all(
           color: isHighContrast
               ? (isDark ? Colors.white : Colors.black)
-              : (isDark ? const Color(0xFF3E3E3E) : const Color(0xFFE5E7EB)),
+              : (isDark ? const Color(0xFF3E3E3E) : AppColors.lightCardBorder),
           width: isHighContrast ? 1.8 : 1.0,
         ),
       ),

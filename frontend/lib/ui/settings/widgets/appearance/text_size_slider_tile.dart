@@ -88,7 +88,7 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
                 decoration: BoxDecoration(
                   color: widget.isDark
                       ? const Color(0xFF333333)
-                      : const Color(0xFFE5E7EB),
+                      : AppColors.lightCardBorder,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -111,7 +111,7 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: widget.isDark
-                      ? const Color(0xFFAAAAAA)
+                      ? AppColors.darkTextSubtle
                       : const Color(0xFF666666),
                 ),
               ),

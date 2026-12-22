@@ -22,7 +22,7 @@ class LanguageBottomSheet {
       builder: (bottomSheetContext) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: isDark ? AppColors.darkSurface : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -75,7 +75,7 @@ class LanguageBottomSheet {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isDark
-                            ? const Color(0xFF3B82F6).withValues(alpha: 0.22)
+                            ? AppColors.linkBlue.withValues(alpha: 0.22)
                             : const Color(0xFFDBEAFE),
                       ),
                       child: Icon(
@@ -192,7 +192,7 @@ class LanguageBottomSheet {
     required VoidCallback onTap,
   }) {
     final subtitleColor = subtitleIsWarning
-        ? (isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309))
+        ? (isDark ? AppColors.statusPendingDark : AppColors.statusPendingLight)
         : (isDark ? const Color(0xFFB0B8C4) : const Color(0xFF4B5563));
 
     return Material(
@@ -205,14 +205,14 @@ class LanguageBottomSheet {
           decoration: BoxDecoration(
             color: isSelected
                 ? (isDark ? const Color(0xFF2A3444) : const Color(0xFFEDF4FC))
-                : (isDark ? const Color(0xFF252525) : const Color(0xFFF4F6F9)),
+                : (isDark ? AppColors.darkSurfaceElevated : AppColors.lightSurfaceSubtle),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
-                  ? (isDark ? const Color(0xFF3B82F6) : AppColors.black)
+                  ? (isDark ? AppColors.linkBlue : AppColors.black)
                   : (isDark
-                        ? const Color(0xFF3A3A3A)
-                        : const Color(0xFFD0D7DE)),
+                        ? AppColors.darkBorderStrong
+                        : AppColors.lightBorderStrong),
               width: isSelected ? 1.8 : 1.0,
             ),
           ),
@@ -258,10 +258,10 @@ class LanguageBottomSheet {
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: isSelected
-                        ? (isDark ? const Color(0xFF3B82F6) : AppColors.black)
+                        ? (isDark ? AppColors.linkBlue : AppColors.black)
                         : (isDark
                               ? const Color(0xFF666666)
-                              : const Color(0xFF999999)),
+                              : AppColors.darkTextMuted),
                     width: 2.0,
                   ),
                 ),
@@ -273,7 +273,7 @@ class LanguageBottomSheet {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isDark
-                                ? const Color(0xFF3B82F6)
+                                ? AppColors.linkBlue
                                 : AppColors.black,
                           ),
                         ),

@@ -30,7 +30,7 @@ class SettingsNavTile extends StatelessWidget {
       ),
       trailing: Icon(
         AppIcons.chevronForward,
-        color: isDark ? const Color(0xFF777777) : Colors.black,
+        color: isDark ? AppColors.lightTextSubtle : Colors.black,
         size: 26,
       ),
       onTap: onTap,

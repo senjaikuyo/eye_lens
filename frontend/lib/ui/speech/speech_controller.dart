@@ -146,7 +146,10 @@ class SpeechController extends ChangeNotifier {
     player.onError = (_) => onAudioError?.call();
   }
 
-  Future<void> initializePostFrame({required String uiLanguageCode}) async {
+  Future<void> initializePostFrame({
+    required String uiLanguageCode,
+    required bool autoPlayEnabled,
+  }) async {
     await _loadPersistedLanguageMode();
     if (_disposed) return;
     await ttsService.refreshVoiceAvailability(resetNotifications: true);
@@ -154,14 +157,13 @@ class SpeechController extends ChangeNotifier {
     await player.setSpeed(_speed);
     if (_disposed) return;
 
-    final waitsForOverlay = !isTextView && _displayImageBytes != null;
-    if (_hasTextInFrame && !waitsForOverlay) {
+    if (_hasTextInFrame) {
       await player.loadDocument(
         text: activeText,
         formattedResult: _currentFramedFormattedResult,
         languageMode: _languageMode,
         uiLanguageCode: uiLanguageCode,
-        autoPlay: isTextView,
+        autoPlay: autoPlayEnabled,
         prewarm: true,
       );
     }

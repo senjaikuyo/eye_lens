@@ -322,8 +322,8 @@ class AppStrings {
   String get autoPlayAudio =>
       isIndonesian ? 'Putar otomatis suara' : 'Auto-play audio';
   String get autoPlayAudioSubtitle => isIndonesian
-      ? 'Baca teks otomatis saat berpindah ke teks lain'
-      : 'Automatically read text when switching to another text block';
+      ? 'Baca teks otomatis setelah foto dan saat mengetuk teks lain'
+      : 'Read text automatically after a photo and when tapping other text';
   String autoPlayAudioSemantics(bool isEnabled) => isIndonesian
       ? 'Putar otomatis suara, status ${isEnabled ? "aktif" : "mati"}'
       : 'Auto-play audio, status ${isEnabled ? "enabled" : "disabled"}';

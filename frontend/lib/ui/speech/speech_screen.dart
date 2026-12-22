@@ -12,6 +12,7 @@ import 'package:eye_lens/services/speech/speech_back_navigation.dart';
 import 'package:eye_lens/services/speech/text_language_detector.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/settings/language_provider.dart';
+import 'package:eye_lens/ui/settings/settings_provider.dart';
 import 'package:eye_lens/ui/speech/speech_controller.dart';
 import 'package:eye_lens/ui/speech/widgets/speech_screen_content.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
@@ -57,7 +58,12 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
       initialUiLanguageCode: _uiLang, audioPlayer: widget.audioPlayer,
     )..onAnnounce = _announce..onAudioError = _showAudioError;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _ctrl.initializePostFrame(uiLanguageCode: _uiLang);
+      if (mounted) {
+        _ctrl.initializePostFrame(
+          uiLanguageCode: _uiLang,
+          autoPlayEnabled: context.read<SettingsProvider>().autoPlayAudio,
+        );
+      }
     });
   }
 

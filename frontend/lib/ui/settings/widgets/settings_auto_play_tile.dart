@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_design_tokens.dart';
+import 'package:eye_lens/ui/shared/app_switch.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_list_tile.dart';
 
 class SettingsAutoPlayTile extends StatelessWidget {
@@ -38,9 +39,12 @@ class SettingsAutoPlayTile extends StatelessWidget {
           width: 48,
           height: 48,
           child: Center(
-            child: Switch(
+            child: AppSwitch(
+              palette: ControlPalette(
+                isDark: isDark,
+                isHighContrast: isHighContrast,
+              ),
               value: value,
-              activeThumbColor: isDark ? Colors.white : Colors.black,
               onChanged: onChanged,
             ),
           ),
@@ -52,7 +56,7 @@ class SettingsAutoPlayTile extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                color: isDark ? Colors.white : AppColors.black,
+                color: ControlPalette(isDark: isDark).onSurface,
                 fontSize: 19,
                 fontWeight: isHighContrast ? FontWeight.w700 : FontWeight.w600,
               ),
@@ -61,9 +65,10 @@ class SettingsAutoPlayTile extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                color: isDark
-                    ? const Color(0xFF9E9E9E)
-                    : const Color(0xFF6E6E6E),
+                color: ControlPalette(
+                  isDark: isDark,
+                  isHighContrast: isHighContrast,
+                ).muted,
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
               ),

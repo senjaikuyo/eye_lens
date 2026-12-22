@@ -34,7 +34,7 @@ void main() {
   }
 
   group('HighContrastTile', () {
-    testWidgets('mengetuk label mengubah On/Off', (tester) async {
+    testWidgets('mengetuk label mengubah sakelar', (tester) async {
       var toggled = false;
       await pumpTile(
         tester,
@@ -42,14 +42,13 @@ void main() {
         onToggle: (value) => toggled = value,
       );
 
-      expect(find.text('Off'), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
 
       await tester.tap(find.text('Kontras Tinggi'));
       await tester.pumpAndSettle();
 
       expect(toggled, isTrue);
-      expect(find.text('On'), findsOneWidget);
-      expect(find.text('Off'), findsNothing);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     });
 
     testWidgets('mengetuk ikon juga mengubah nilai', (tester) async {
@@ -66,7 +65,7 @@ void main() {
       expect(toggled, isTrue);
     });
 
-    testWidgets('mengetuk pil On/Off hanya mengubah sekali', (tester) async {
+    testWidgets('mengetuk sakelar hanya mengubah sekali', (tester) async {
       var calls = 0;
       var value = false;
 
@@ -101,7 +100,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 1);
-      expect(find.text('On'), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     });
 
     testWidgets('mengetuk area padding di blok tetap mengubah nilai', (
@@ -124,12 +123,11 @@ void main() {
       expect(toggled, isTrue);
     });
 
-    testWidgets('state awal On tidak terbalik saat dibangun ulang', (
+    testWidgets('state awal nyala tidak terbalik saat dibangun ulang', (
       tester,
     ) async {
       await pumpTile(tester, initial: true, onToggle: (_) {});
-      expect(find.text('On'), findsOneWidget);
-      expect(find.text('Off'), findsNothing);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     });
   });
 }

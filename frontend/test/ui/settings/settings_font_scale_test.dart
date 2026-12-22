@@ -42,12 +42,14 @@ void main() {
         await tester.pumpWidget(createTestSettingsApp(textScaleFactor: 1.0));
         await tester.pumpAndSettle();
 
-        final switchFinder = find.byType(Switch);
-        expect(switchFinder, findsOneWidget);
+        final switchFinder = find.byType(Switch).last;
+        expect(find.byType(Switch), findsNWidgets(2));
 
         final switchWidget = tester.widget<Switch>(switchFinder);
         expect(switchWidget.value, isTrue);
 
+        await tester.ensureVisible(switchFinder);
+        await tester.pumpAndSettle();
         await tester.tap(switchFinder);
         await tester.pumpAndSettle();
 
@@ -63,12 +65,14 @@ void main() {
         await tester.pumpWidget(createTestSettingsApp(textScaleFactor: 1.5));
         await tester.pumpAndSettle();
 
-        final switchFinder = find.byType(Switch);
-        expect(switchFinder, findsOneWidget);
+        final switchFinder = find.byType(Switch).last;
+        expect(find.byType(Switch), findsNWidgets(2));
 
         final switchWidget = tester.widget<Switch>(switchFinder);
         expect(switchWidget.value, isTrue);
 
+        await tester.ensureVisible(switchFinder);
+        await tester.pumpAndSettle();
         await tester.tap(switchFinder);
         await tester.pumpAndSettle();
 

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Casts\EncryptedOcrText;
 use App\Models\Pengaturan;
+use App\Models\Riwayat;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -39,7 +42,7 @@ class SyncControllerTest extends TestCase
             $table->id();
             $table->foreignId('user_id');
             $table->string('client_uuid');
-            $table->string('judul');
+            $table->longText('judul');
             $table->longText('isi_teks');
             $table->unsignedInteger('jumlah_kata')->default(0);
             $table->string('sumber')->default('kamera');
@@ -145,8 +148,11 @@ class SyncControllerTest extends TestCase
         $this->assertDatabaseHas('riwayat', [
             'user_id' => $user->id,
             'client_uuid' => 'uuid-sukses',
-            'judul' => 'Hasil Scan',
         ]);
+        $this->assertSame(
+            'Hasil Scan',
+            Riwayat::where('client_uuid', 'uuid-sukses')->firstOrFail()->judul,
+        );
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
@@ -169,8 +175,70 @@ class SyncControllerTest extends TestCase
         $this->assertDatabaseHas('riwayat', [
             'user_id' => $user->id,
             'client_uuid' => 'uuid-idempoten',
-            'judul' => 'Judul Diperbarui',
         ]);
+        $this->assertSame(
+            'Judul Diperbarui',
+            Riwayat::where('client_uuid', 'uuid-idempoten')->firstOrFail()->judul,
+        );
+    }
+
+    public function test_sync_stores_isi_teks_as_ciphertext_and_model_decrypts_it(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/sync', $this->payload('uuid-enkripsi'))->assertOk();
+
+        $raw = (string) DB::table('riwayat')
+            ->where('client_uuid', 'uuid-enkripsi')
+            ->value('isi_teks');
+
+        $this->assertStringStartsWith(EncryptedOcrText::VERSION_PREFIX, $raw);
+        $this->assertNotSame('Teks hasil pemindaian', $raw);
+        $this->assertSame(
+            'Teks hasil pemindaian',
+            Riwayat::where('client_uuid', 'uuid-enkripsi')->firstOrFail()->isi_teks,
+        );
+    }
+
+    public function test_sync_stores_judul_as_ciphertext_and_model_decrypts_it(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/sync', $this->payload('uuid-judul-enkripsi'))->assertOk();
+
+        $raw = (string) DB::table('riwayat')
+            ->where('client_uuid', 'uuid-judul-enkripsi')
+            ->value('judul');
+
+        $this->assertStringStartsWith(EncryptedOcrText::VERSION_PREFIX, $raw);
+        $this->assertNotSame('Hasil Scan', $raw);
+        $this->assertSame(
+            'Hasil Scan',
+            Riwayat::where('client_uuid', 'uuid-judul-enkripsi')->firstOrFail()->judul,
+        );
+        $this->assertStringNotContainsString(EncryptedOcrText::VERSION_PREFIX, (string) $response->getContent());
+    }
+
+    public function test_resending_same_uuid_does_not_double_encrypt_isi_teks(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/sync', $this->payload('uuid-double-enkripsi'))->assertOk();
+        $this->postJson('/api/sync', $this->payload('uuid-double-enkripsi'))->assertOk();
+
+        $raw = DB::table('riwayat')
+            ->where('client_uuid', 'uuid-double-enkripsi')
+            ->first();
+
+        $this->assertSame(1, substr_count((string) $raw->judul, EncryptedOcrText::VERSION_PREFIX));
+        $this->assertSame(1, substr_count((string) $raw->isi_teks, EncryptedOcrText::VERSION_PREFIX));
+
+        $model = Riwayat::where('client_uuid', 'uuid-double-enkripsi')->firstOrFail();
+        $this->assertSame('Hasil Scan', $model->judul);
+        $this->assertSame('Teks hasil pemindaian', $model->isi_teks);
     }
 
     public function test_same_uuid_from_different_users_is_kept_separate(): void
@@ -188,13 +256,19 @@ class SyncControllerTest extends TestCase
         $this->assertDatabaseHas('riwayat', [
             'user_id' => $userA->id,
             'client_uuid' => 'uuid-bersama',
-            'judul' => 'Milik A',
         ]);
         $this->assertDatabaseHas('riwayat', [
             'user_id' => $userB->id,
             'client_uuid' => 'uuid-bersama',
-            'judul' => 'Milik B',
         ]);
+        $this->assertSame(
+            'Milik A',
+            Riwayat::where('user_id', $userA->id)->where('client_uuid', 'uuid-bersama')->firstOrFail()->judul,
+        );
+        $this->assertSame(
+            'Milik B',
+            Riwayat::where('user_id', $userB->id)->where('client_uuid', 'uuid-bersama')->firstOrFail()->judul,
+        );
     }
 
     public function test_invalid_payload_is_rejected_without_writing_data(): void
@@ -409,5 +483,38 @@ class SyncControllerTest extends TestCase
         $this->assertDatabaseCount('riwayat', 0);
         $this->assertDatabaseCount('pengaturan', 0);
         $this->assertDatabaseCount('audit_log', 0);
+    }
+
+    public function test_long_judul_within_limit_is_stored_as_ciphertext_and_decrypted(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $judul = str_repeat('A', 255);
+        $payload = ['riwayat' => [[
+            'client_uuid' => 'uuid-judul-panjang',
+            'judul' => $judul,
+            'isi_teks' => 'Teks hasil pemindaian',
+            'jumlah_kata' => 4,
+            'sumber' => 'kamera',
+            'waktu' => '2026-11-17T10:00:00',
+        ]]];
+
+        $this->postJson('/api/sync', $payload)
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('synced_riwayat', ['uuid-judul-panjang']);
+
+        $raw = (string) DB::table('riwayat')
+            ->where('client_uuid', 'uuid-judul-panjang')
+            ->value('judul');
+
+        $this->assertStringStartsWith(EncryptedOcrText::VERSION_PREFIX, $raw);
+        $this->assertGreaterThan(255, strlen($raw));
+        $this->assertNotSame($judul, $raw);
+        $this->assertSame(
+            $judul,
+            Riwayat::where('client_uuid', 'uuid-judul-panjang')->firstOrFail()->judul,
+        );
     }
 }

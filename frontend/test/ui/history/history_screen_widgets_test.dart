@@ -305,10 +305,10 @@ void main() {
     var clearTapped = 0;
     var backTapped = 0;
 
-    Widget header({bool hasItems = true}) {
+    Widget header({bool hasItems = true, bool isDark = false}) {
       return HistoryHeader(
         strings: strings,
-        isDark: false,
+        isDark: isDark,
         isHighContrast: false,
         hasItems: hasItems,
         onBack: () => backTapped++,
@@ -322,7 +322,12 @@ void main() {
     expect(find.byTooltip('Hapus Semua'), findsOneWidget);
     expect(find.byIcon(AppIcons.clear), findsOneWidget);
     final clearIcon = tester.widget<Icon>(find.byIcon(AppIcons.clear));
-    expect(clearIcon.color, Colors.white);
+    expect(clearIcon.color, AppColors.clearActionRed);
+
+    await pump(tester, header(isDark: true));
+    final darkClearIcon = tester.widget<Icon>(find.byIcon(AppIcons.clear));
+    expect(darkClearIcon.color, const Color(0xFFFF6B6B));
+
     expect(find.byTooltip('Sinkronkan sekarang'), findsNothing);
     expect(find.byTooltip('Isi data dummy'), findsNothing);
     expect(find.byIcon(Icons.sync_rounded), findsNothing);

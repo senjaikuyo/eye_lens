@@ -60,10 +60,12 @@ class HistoryHeader extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 tooltip: strings.clearAll,
                 onPressed: onClearAll,
-                icon: const Icon(
+                icon: Icon(
                   AppIcons.clear,
                   size: 28,
-                  color: Colors.white,
+                  color: isDark
+                      ? const Color(0xFFFF6B6B)
+                      : AppColors.clearActionRed,
                 ),
               ),
             ),

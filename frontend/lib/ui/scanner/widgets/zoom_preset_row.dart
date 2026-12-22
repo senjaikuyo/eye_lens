@@ -16,7 +16,8 @@ class ZoomPresetRow extends StatelessWidget {
   final AppStrings strings;
 
   static const Color activeColor = AppColors.accentYellow;
-  static const double buttonSize = 50;
+  static const double activeButtonSize = 38;
+  static const double inactiveButtonSize = 26;
 
   const ZoomPresetRow({
     super.key,
@@ -38,7 +39,7 @@ class ZoomPresetRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < presets.length; i++) ...[
-          if (i > 0) const SizedBox(width: 12),
+          if (i > 0) const SizedBox(width: 16),
           _ZoomPresetButton(
             zoom: presets[i],
             isActive: ZoomPresetPolicy.isActive(
@@ -83,25 +84,36 @@ class _ZoomPresetButton extends StatelessWidget {
         key: Key('zoom_preset_${zoom.toStringAsFixed(1)}'),
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: ZoomPresetRow.buttonSize,
-          height: ZoomPresetRow.buttonSize,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.black.withValues(alpha: isActive ? 0.5 : 0.32),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isActive ? ZoomPresetRow.activeColor : Colors.white,
-                fontSize: 17,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                height: 1.1,
+        child: SizedBox(
+          width: ZoomPresetRow.activeButtonSize,
+          height: ZoomPresetRow.activeButtonSize,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              width: isActive
+                  ? ZoomPresetRow.activeButtonSize
+                  : ZoomPresetRow.inactiveButtonSize,
+              height: isActive
+                  ? ZoomPresetRow.activeButtonSize
+                  : ZoomPresetRow.inactiveButtonSize,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: isActive ? 0.5 : 0.32),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: isActive ? ZoomPresetRow.activeColor : Colors.white,
+                    fontSize: isActive ? 15 : 12,
+                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                    height: 1.1,
+                  ),
+                ),
               ),
             ),
           ),

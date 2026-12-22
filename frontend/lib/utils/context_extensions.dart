@@ -27,7 +27,15 @@ extension ContextExtensions on BuildContext {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
+          content: Text(
+            message,
+            style: TextStyle(
+              color: backgroundColor != null
+                  ? Colors.white
+                  : colorScheme.onInverseSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           backgroundColor: backgroundColor,
           duration: duration,
         ),

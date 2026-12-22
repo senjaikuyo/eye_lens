@@ -60,14 +60,14 @@ class HistoryDeleteDialog {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            color: AppColors.clearActionRed.withValues(
-              alpha: isDark ? 0.18 : 0.1,
-            ),
+            color: isDark
+                ? const Color(0xFFFF5C73)
+                : const Color(0xFFC81E3A),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             AppIcons.clear,
-            color: Colors.white,
+            color: isDark ? Colors.black : Colors.white,
             size: 26,
           ),
         ),

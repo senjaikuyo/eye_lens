@@ -122,8 +122,8 @@ class _TextSizeSliderTileState extends State<TextSizeSliderTile> {
                         ? Colors.white
                         : AppColors.black,
                     inactiveTrackColor: widget.isDark
-                        ? const Color(0xFF444444)
-                        : const Color(0xFFE5E7EB),
+                        ? const Color(0xFF666666)
+                        : const Color(0xFFBDBDBD),
                     thumbColor: widget.isDark ? Colors.white : AppColors.black,
                     overlayColor:
                         (widget.isDark ? Colors.white : AppColors.black)

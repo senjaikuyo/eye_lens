@@ -51,7 +51,7 @@ class SpeechTopActionBar extends StatelessWidget {
             child: Text(
               'Aa',
               style: textTheme.labelLarge?.copyWith(
-                color: Colors.black,
+                color: _circleFg,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -71,9 +71,9 @@ class SpeechTopActionBar extends StatelessWidget {
               ),
             ),
             child: PopupMenuButton<String>(
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.moreOptions,
-                color: Colors.black,
+                color: _circleFg,
                 size: 26,
               ),
               padding: EdgeInsets.zero,
@@ -128,14 +128,24 @@ class SpeechTopActionBar extends StatelessWidget {
     );
   }
 
+  // Di mode teks terang lingkaran putih menyatu dengan latar putih,
+  // jadi dibalik hitam; di atas foto/gelap tetap putih.
+  bool get _invertCircle => showAppearanceButton && !isDark;
+  Color get _circleFg => _invertCircle ? Colors.white : Colors.black;
+
   Widget _buildCircleButton({VoidCallback? onTap, required Widget child}) {
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _invertCircle ? Colors.black : Colors.white,
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFD0D7DE), width: 1.0),
+        border: Border.all(
+          color: _invertCircle
+              ? Colors.black
+              : const Color(0xFFD0D7DE),
+          width: 1.0,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.18),

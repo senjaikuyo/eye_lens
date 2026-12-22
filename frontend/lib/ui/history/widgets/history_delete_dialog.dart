@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/history/history_palette.dart';
 import 'package:eye_lens/ui/shared/app_icons.dart';

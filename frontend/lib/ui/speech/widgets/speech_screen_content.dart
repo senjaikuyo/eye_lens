@@ -89,6 +89,7 @@ class SpeechScreenContent extends StatelessWidget {
   }
 
   void _openAppearanceSheet(BuildContext context) {
+    final wasTextView = controller.isTextView;
     onAppearanceOpened();
     AppearanceBottomSheet.show(
       context,
@@ -100,7 +101,12 @@ class SpeechScreenContent extends StatelessWidget {
         controller.fontSizeNotifier.value = size;
         display.setFontSize(size);
       },
-    ).whenComplete(onAppearanceClosed);
+    ).whenComplete(() {
+      // Ketukan di area kosong luar sheet hanya menutup sheet; mode
+      // tampilan harus kembali seperti sebelum sheet dibuka.
+      if (wasTextView) controller.switchToTextView();
+      onAppearanceClosed();
+    });
   }
 
   void _openLanguageSheet(BuildContext context) {

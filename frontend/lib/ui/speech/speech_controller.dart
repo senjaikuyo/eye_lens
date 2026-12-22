@@ -309,6 +309,17 @@ class SpeechController extends ChangeNotifier {
     _notify();
   }
 
+  /// Kembalikan ke mode teks tanpa mengubah kondisi lain.
+  ///
+  /// Dipakai setelah sheet tampilan ditutup: mode yang aktif sebelum sheet
+  /// dibuka harus tetap sama, ketukan di area kosong luar sheet hanya
+  /// menutup sheet, bukan memindah halaman.
+  void switchToTextView() {
+    if (isTextView) return;
+    _viewMode = SpeechViewMode.text;
+    _notify();
+  }
+
   void cycleSpeed() {
     _speed = switch (_speed) {
       1.0 => 1.25,

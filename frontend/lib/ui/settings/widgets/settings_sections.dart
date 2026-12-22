@@ -40,14 +40,18 @@ class SettingsSections extends StatelessWidget {
     final language = context.watch<LanguageProvider>();
     final settings = context.watch<SettingsProvider>();
 
-    final dividerColor = isHighContrast
-        ? (isDark ? Colors.white : Colors.black)
-        : (isDark ? AppColors.darkDivider : AppColors.lightDivider);
-    final dividerThickness = isHighContrast ? 1.5 : 0.8;
+    final palette = ControlPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
+    // Garis pembagi mulai dari teks baris (padding 20 + ikon 24 + jarak
+    // 16), bukan full selebar layar.
     final divider = Divider(
-      color: dividerColor,
-      thickness: dividerThickness,
+      color: palette.divider,
+      thickness: palette.dividerThickness,
       height: 1,
+      indent: 60,
+      endIndent: 20,
     );
 
     return Column(
@@ -58,7 +62,6 @@ class SettingsSections extends StatelessWidget {
         const SizedBox(height: 24),
         _sectionHeader(strings.sectionAccount),
         SettingsEmailTile(
-          emailLabel: strings.email,
           email: email,
           isDark: isDark,
           isHighContrast: isHighContrast,
@@ -84,15 +87,11 @@ class SettingsSections extends StatelessWidget {
           onThemeSelected: display.setThemeMode,
         ),
         divider,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          child: HighContrastTile(
-            isDark: isDark,
-            isHighContrast: display.isHighContrast,
-            label: strings.highContrast,
-            onToggle: () =>
-                display.toggleHighContrast(!display.isHighContrast),
-          ),
+        HighContrastTile(
+          isDark: isDark,
+          isHighContrast: display.isHighContrast,
+          label: strings.highContrast,
+          onToggle: () => display.toggleHighContrast(!display.isHighContrast),
         ),
         divider,
         LanguageSelectorTile(

@@ -50,6 +50,14 @@ class ControlPalette {
   Color get muted => isHighContrast
       ? (isDark ? const Color(0xFFE0E0E0) : const Color(0xFF333333))
       : (isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555));
+
+  /// Garis pembagi antarbaris: tipis 12% tanpa kontras tinggi; saat
+  /// kontras tinggi 55% dan 1,5dp — jelas terlihat tapi tidak putih
+  /// penuh yang silau.
+  Color get divider =>
+      onSurface.withValues(alpha: isHighContrast ? 0.55 : 0.12);
+  double get dividerThickness => isHighContrast ? 1.5 : 1;
+
   Color get controlBorder => isHighContrast
       ? onSurface
       : (isDark ? const Color(0xFF999999) : const Color(0xFF757575));

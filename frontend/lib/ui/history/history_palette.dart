@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:eye_lens/config/app_colors.dart';
+import 'package:eye_lens/config/app_design_tokens.dart';
 
 /// Palet warna terpusat untuk seluruh komponen UI riwayat agar mendukung
 /// mode gelap dan kontras tinggi secara konsisten tanpa warna hex berulang.
@@ -33,11 +34,15 @@ class HistoryPalette {
 
   Color get iconOnMuted => isHighContrast ? foreground : muted;
 
-  Color get divider => isHighContrast
-      ? foreground
-      : (isDark ? AppColors.darkDivider : AppColors.lightDivider);
+  // Ikut token divider bersama: 12% tanpa kontras tinggi, 55% dan
+  // 1,5dp saat kontras tinggi (bukan foreground penuh yang silau).
+  Color get divider =>
+      ControlPalette(isDark: isDark, isHighContrast: isHighContrast).divider;
 
-  double get dividerThickness => isHighContrast ? 1.5 : 0.8;
+  double get dividerThickness => ControlPalette(
+    isDark: isDark,
+    isHighContrast: isHighContrast,
+  ).dividerThickness;
 
   Color get cardBorder => isHighContrast
       ? foreground

@@ -56,6 +56,7 @@ class SettingsSections extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         _buildHeader(context),
         const SizedBox(height: 24),
+        _sectionHeader(strings.sectionAccount),
         SettingsEmailTile(
           emailLabel: strings.email,
           email: email,
@@ -74,19 +75,7 @@ class SettingsSections extends StatelessWidget {
           ),
         ),
         divider,
-        SettingsAutoPlayTile(
-          value: settings.autoPlayAudio,
-          isDark: isDark,
-          isHighContrast: isHighContrast,
-          title: strings.autoPlayAudio,
-          subtitle: strings.autoPlayAudioSubtitle,
-          semanticsLabel: strings.autoPlayAudioSemantics(
-            settings.autoPlayAudio,
-          ),
-          onChanged: (v) =>
-              context.read<SettingsProvider>().setAutoPlayAudio(v),
-        ),
-        divider,
+        _sectionHeader(strings.appearance),
         ThemeSelectorTile(
           isDark: isDark,
           isHighContrast: isHighContrast,
@@ -114,7 +103,20 @@ class SettingsSections extends StatelessWidget {
           onLanguageSelected: (lang) =>
               context.read<LanguageProvider>().setLanguage(lang),
         ),
-        divider,
+        _sectionHeader(strings.sectionSound),
+        SettingsAutoPlayTile(
+          value: settings.autoPlayAudio,
+          isDark: isDark,
+          isHighContrast: isHighContrast,
+          title: strings.autoPlayAudio,
+          subtitle: strings.autoPlayAudioSubtitle,
+          semanticsLabel: strings.autoPlayAudioSemantics(
+            settings.autoPlayAudio,
+          ),
+          onChanged: (v) =>
+              context.read<SettingsProvider>().setAutoPlayAudio(v),
+        ),
+        _sectionHeader(strings.sectionOther),
         SettingsNavTile(
           iconData: Icons.info_outline_rounded,
           label: strings.about,
@@ -136,6 +138,23 @@ class SettingsSections extends StatelessWidget {
         ),
         const SizedBox(height: 36),
       ],
+    );
+  }
+
+
+  Widget _sectionHeader(String label) {
+    final palette = ControlPalette(isDark: isDark, isHighContrast: isHighContrast);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          color: palette.muted,
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+        ),
+      ),
     );
   }
 

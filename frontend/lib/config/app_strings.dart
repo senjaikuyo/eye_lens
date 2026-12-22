@@ -319,6 +319,9 @@ class AppStrings {
   String get changePassword =>
       isIndonesian ? 'Ubah Kata Sandi' : 'Change Password';
   String get appearance => isIndonesian ? 'Tampilan' : 'Appearance';
+  String get sectionAccount => isIndonesian ? 'Akun' : 'Account';
+  String get sectionSound => isIndonesian ? 'Suara' : 'Sound';
+  String get sectionOther => isIndonesian ? 'Lainnya' : 'Other';
   String get autoPlayAudio =>
       isIndonesian ? 'Putar otomatis suara' : 'Auto-play audio';
   String get autoPlayAudioSubtitle => isIndonesian

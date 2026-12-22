@@ -29,3 +29,41 @@ class AppTypography {
     letterSpacing: -0.5,
   );
 }
+
+/// Satu sumber warna kontrol di seluruh aplikasi.
+///
+/// Bahasa EyeLens adalah inversi hitam-putih: yang terpilih/aktif selalu
+/// warna berlawanan dari latar, jadi tidak pernah menyatu. Kontras tinggi
+/// bukan warna baru: abu dibuang, border memakai foreground 1,5px, dan
+/// teks muted diperkuat. Bentuk kontrol tidak berubah.
+class ControlPalette {
+  final bool isDark;
+  final bool isHighContrast;
+
+  const ControlPalette({required this.isDark, this.isHighContrast = false});
+
+  Color get surface => isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+  Color get surfaceCard => isHighContrast
+      ? surface
+      : (isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF4F6F9));
+  Color get onSurface => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+  Color get muted => isHighContrast
+      ? (isDark ? const Color(0xFFE0E0E0) : const Color(0xFF333333))
+      : (isDark ? const Color(0xFFCCCCCC) : const Color(0xFF555555));
+  Color get controlBorder => isHighContrast
+      ? onSurface
+      : (isDark ? const Color(0xFF999999) : const Color(0xFF757575));
+  double get controlBorderWidth => isHighContrast ? 1.5 : 1;
+  Color get selectedBg => onSurface;
+  Color get selectedFg => surface;
+  Color get danger =>
+      isDark ? const Color(0xFFFF5C73) : const Color(0xFFC81E3A);
+  Color get onDanger =>
+      isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+  Color get link =>
+      isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
+  Color get trackOff =>
+      isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD9D9D9);
+  Color get sliderInactive =>
+      isDark ? const Color(0xFF666666) : const Color(0xFFBDBDBD);
+}

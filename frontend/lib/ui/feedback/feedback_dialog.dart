@@ -132,7 +132,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.sms_outlined,
+            Icons.message_outlined,
             size: 40,
             color: isDark ? Colors.white : AppColors.black,
           ),

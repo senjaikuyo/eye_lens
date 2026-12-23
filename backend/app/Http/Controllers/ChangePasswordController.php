@@ -121,7 +121,7 @@ class ChangePasswordController extends Controller
         }
 
         return response()->json([
-            'message' => 'Jika email terdaftar, kode verifikasi telah dikirim ke email Anda.',
+            'message' => 'Jika email terdaftar, kode verifikasi sedang dikirim ke email Anda.',
             'expires_in' => $this->authService->otpExpiryMinutes() * 60,
         ]);
     }

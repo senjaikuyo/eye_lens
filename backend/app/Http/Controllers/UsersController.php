@@ -66,7 +66,7 @@ class UsersController extends Controller
         }
 
         return response()->json([
-            'message' => 'Kode verifikasi telah dikirim ke email Anda.',
+            'message' => 'Kode verifikasi sedang dikirim ke email Anda.',
             'expires_in' => $this->authService->otpExpiryMinutes() * 60,
         ]);
     }

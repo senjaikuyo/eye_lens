@@ -15,7 +15,7 @@ class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_send_reset_code_generates_otp_and_sends_email_for_existing_user(): void
+    public function test_send_reset_code_generates_otp_and_queues_email_for_existing_user(): void
     {
         Mail::fake();
 
@@ -29,7 +29,7 @@ class PasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Jika email terdaftar, kode verifikasi telah dikirim ke email Anda.',
+                'message' => 'Jika email terdaftar, kode verifikasi sedang dikirim ke email Anda.',
                 'expires_in' => 300,
             ]);
 
@@ -39,15 +39,15 @@ class PasswordResetTest extends TestCase
         $this->assertSame(0, $cacheData['attempts']);
         $this->assertGreaterThan(now()->getTimestamp(), $cacheData['expires_at']);
 
-        $sentOtp = null;
-        Mail::assertSent(ResetPasswordOtpMail::class, function ($mail) use (&$sentOtp) {
-            $sentOtp = $mail->otp;
+        $queuedOtp = null;
+        Mail::assertQueued(ResetPasswordOtpMail::class, function ($mail) use (&$queuedOtp) {
+            $queuedOtp = $mail->otp;
 
             return $mail->hasTo('user@example.com') && strlen($mail->otp) === 6;
         });
 
-        $this->assertNotNull($sentOtp);
-        $this->assertTrue(Hash::check($sentOtp, $cacheData['otp_hash']));
+        $this->assertNotNull($queuedOtp);
+        $this->assertTrue(Hash::check($queuedOtp, $cacheData['otp_hash']));
 
         $this->assertDatabaseHas('audit_log', [
             'user_id' => $user->id,
@@ -67,11 +67,12 @@ class PasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Jika email terdaftar, kode verifikasi telah dikirim ke email Anda.',
+                'message' => 'Jika email terdaftar, kode verifikasi sedang dikirim ke email Anda.',
                 'expires_in' => 300,
             ]);
 
         Mail::assertNothingSent();
+        Mail::assertNothingQueued();
 
         // Entri OTP dummy tetap dibuat agar verifikasi tidak membocorkan
         // apakah email benar-benar terdaftar atau tidak.
@@ -112,7 +113,7 @@ class PasswordResetTest extends TestCase
         $this->postJson('/api/forgot-password/send-otp', ['email' => 'resend@example.com'])
             ->assertStatus(200);
 
-        Mail::assertSentTimes(ResetPasswordOtpMail::class, 2);
+        Mail::assertQueuedTimes(ResetPasswordOtpMail::class, 2);
     }
 
     public function test_verify_reset_code_fails_with_invalid_code_and_does_not_extend_expiry(): void

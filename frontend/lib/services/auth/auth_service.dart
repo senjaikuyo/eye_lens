@@ -25,6 +25,11 @@ class AuthService {
   static const String sessionKey = AuthSessionStorage.sessionKey;
   static const Duration requestTimeout = Duration(seconds: 15);
 
+  /// Timeout khusus pengiriman OTP: server mengantre email, tetapi
+  /// jaringan seluler lambat tidak boleh membuat aplikasi menyerah
+  /// sebelum respons sukses diterima.
+  static const Duration otpTimeout = Duration(seconds: 30);
+
   final http.Client _client;
   final bool _staticLogin;
   final AuthSessionStorage _storage;
@@ -58,7 +63,7 @@ class AuthService {
           headers: AuthHttpHelper.jsonHeaders(),
           body: jsonEncode({'email': email.trim()}),
         )
-        .timeout(requestTimeout);
+        .timeout(otpTimeout);
 
     final data = AuthHttpHelper.decodeResponse(response);
     if (response.statusCode == 429) {

@@ -13,12 +13,14 @@ class AuthPasswordService {
   final AuthSessionStorage storage;
   final bool staticLogin;
   final Duration timeout;
+  final Duration otpTimeout;
 
   const AuthPasswordService({
     required this.client,
     required this.storage,
     required this.staticLogin,
     required this.timeout,
+    this.otpTimeout = const Duration(seconds: 30),
   });
 
   Future<String> requestPasswordReset(String email) async {
@@ -31,7 +33,7 @@ class AuthPasswordService {
           headers: AuthHttpHelper.jsonHeaders(),
           body: jsonEncode({'email': email.trim()}),
         )
-        .timeout(timeout);
+        .timeout(otpTimeout);
 
     final data = AuthHttpHelper.decodeResponse(response);
     if (response.statusCode == 429) {
@@ -69,7 +71,10 @@ class AuthPasswordService {
     }
     if (!AuthHttpHelper.isSuccess(response.statusCode)) {
       throw Exception(
-        AuthHttpHelper.extractErrorMessage(data, 'Kode verifikasi tidak valid.'),
+        AuthHttpHelper.extractErrorMessage(
+          data,
+          'Kode verifikasi tidak valid.',
+        ),
       );
     }
 
@@ -112,10 +117,7 @@ class AuthPasswordService {
       return data['message'] ?? 'Kata sandi berhasil diperbarui.';
     }
     throw Exception(
-      AuthHttpHelper.extractErrorMessage(
-        data,
-        'Gagal memperbarui kata sandi.',
-      ),
+      AuthHttpHelper.extractErrorMessage(data, 'Gagal memperbarui kata sandi.'),
     );
   }
 
@@ -156,10 +158,7 @@ class AuthPasswordService {
       return data['message'] ?? 'Kata sandi berhasil diperbarui.';
     }
     throw Exception(
-      AuthHttpHelper.extractErrorMessage(
-        data,
-        'Gagal memperbarui kata sandi.',
-      ),
+      AuthHttpHelper.extractErrorMessage(data, 'Gagal memperbarui kata sandi.'),
     );
   }
 }

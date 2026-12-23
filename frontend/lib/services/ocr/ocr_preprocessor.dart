@@ -17,33 +17,13 @@ class OcrPreprocessor {
   /// tanpa menambah akurasi, jadi diperkecil lebih dulu di sisi aplikasi.
   static const int maxOcrDimension = 1280;
 
-  /// Sisi terpanjang citra sumber jalur OCR kedua (teks kecil).
-  ///
-  /// Lebih besar dari [maxOcrDimension] agar detail teks kecil tetap ada
-  /// saat wilayahnya di-tile, tetapi luasnya dibatasi [maxSmallTextPixels]
-  /// agar bitmap sumber tidak membengkak di RAM.
-  static const int maxSmallTextDimension = 2560;
-  static const int maxSmallTextPixels = 4000000;
-
   /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension], dan
   /// terapkan tag EXIF Orientation (2..8) ke piksel bila ada agar ruang
   /// koordinat OCR selalu konsisten dengan tampilan pratinjau.
   ///
   /// Mengembalikan [bytes] apa adanya bila sudah cukup kecil dan tidak memiliki
   /// transformasi EXIF, sehingga citra normal tidak dikodekan ulang.
-  /// Citra sumber beresolusi lebih tinggi untuk jalur OCR kedua.
-  static Future<Uint8List> prepareForSmallText(Uint8List bytes) =>
-      downscaleForOcr(
-        bytes,
-        maxDimension: maxSmallTextDimension,
-        maxPixels: maxSmallTextPixels,
-      );
-
-  static Future<Uint8List> downscaleForOcr(
-    Uint8List bytes, {
-    int maxDimension = maxOcrDimension,
-    int? maxPixels,
-  }) async {
+  static Future<Uint8List> downscaleForOcr(Uint8List bytes) async {
     final exifOrientation = ImageDimensionHelper.getExifOrientation(bytes);
     final hasExifTransform =
         exifOrientation != null && exifOrientation >= 2 && exifOrientation <= 8;
@@ -53,22 +33,14 @@ class OcrPreprocessor {
     final headerSize = ImageDimensionHelper.parseHeaderSize(bytes);
     if (headerSize != null) {
       final headerLongest = math.max(headerSize.width, headerSize.height);
-      if (headerLongest <= maxDimension &&
-          _withinPixelCap(headerSize.width, headerSize.height, maxPixels) &&
-          !hasExifTransform) {
+      if (headerLongest <= maxOcrDimension && !hasExifTransform) {
         return bytes;
       }
-      if (headerLongest > maxDimension ||
-          !_withinPixelCap(headerSize.width, headerSize.height, maxPixels)) {
+      if (headerLongest > maxOcrDimension) {
         ui.Codec? codec;
         ui.FrameInfo? frame;
         try {
-          final scale = _fitScale(
-            headerSize.width,
-            headerSize.height,
-            maxDimension,
-            maxPixels,
-          );
+          final scale = maxOcrDimension / headerLongest;
           final targetW = math.max(1, (headerSize.width * scale).round());
           final targetH = math.max(1, (headerSize.height * scale).round());
           codec = await ui.instantiateImageCodec(
@@ -103,9 +75,7 @@ class OcrPreprocessor {
     }
 
     final longest = math.max(decoded.width, decoded.height);
-    if (longest <= maxDimension &&
-        _withinPixelCap(decoded.width, decoded.height, maxPixels) &&
-        !hasExifTransform) {
+    if (longest <= maxOcrDimension && !hasExifTransform) {
       decoded.dispose();
       return bytes;
     }
@@ -113,12 +83,7 @@ class OcrPreprocessor {
     ui.Picture? picture;
     ui.Image? resized;
     try {
-      final scale = _fitScale(
-        decoded.width,
-        decoded.height,
-        maxDimension,
-        maxPixels,
-      );
+      final scale = longest > maxOcrDimension ? maxOcrDimension / longest : 1.0;
       final targetWidth = math.max(1, (decoded.width * scale).round());
       final targetHeight = math.max(1, (decoded.height * scale).round());
 
@@ -146,27 +111,6 @@ class OcrPreprocessor {
       picture?.dispose();
       decoded.dispose();
     }
-  }
-
-  static bool _withinPixelCap(num width, num height, int? maxPixels) =>
-      maxPixels == null || width * height <= maxPixels;
-
-  /// Skala terbesar yang memenuhi batas sisi terpanjang dan batas luas.
-  ///
-  /// Batas luas penting karena detektor PP-OCR memakai sekitar 150 MB per
-  /// megapiksel input; membatasi sisi saja tidak membatasi luas citra
-  /// persegi.
-  static double _fitScale(
-    num width,
-    num height,
-    int maxDimension,
-    int? maxPixels,
-  ) {
-    var scale = math.min(1.0, maxDimension / math.max(width, height));
-    if (maxPixels != null && width * height > maxPixels) {
-      scale = math.min(scale, math.sqrt(maxPixels / (width * height)));
-    }
-    return scale;
   }
 
   static Future<Uint8List> rotate(Uint8List bytes, int degrees) async {

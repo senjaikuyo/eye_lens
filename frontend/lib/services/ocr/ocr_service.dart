@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show decodeImageFromList;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:eye_lens/models/ocr_element.dart';
@@ -19,7 +17,6 @@ import 'package:eye_lens/services/ocr/ocr_result_builder.dart';
 import 'package:eye_lens/services/ocr/ocr_rotation_selector.dart';
 import 'package:eye_lens/services/ocr/orientation_transform.dart';
 import 'package:eye_lens/services/ocr/paddle_ocr_engine.dart';
-import 'package:eye_lens/services/ocr/small_text_ocr_helper.dart';
 import 'package:eye_lens/services/ocr/stacked_vertical_ocr_helper.dart';
 import 'package:eye_lens/services/ocr/text_orientation_analyzer.dart';
 import 'package:eye_lens/services/ocr/vertical_text_detector.dart';
@@ -157,7 +154,7 @@ class OcrService {
         'height': recognizedSize.height,
       };
 
-      var pass1Result = await _recognizeSinglePass(
+      final pass1Result = await _recognizeSinglePass(
         imageBytes: ocrBytes,
         imageSize: imageSize,
         recognizedSize: recognizedSize,
@@ -167,21 +164,6 @@ class OcrService {
         enableStackedVerticalRecovery: true,
       );
       checkpoint.pass1 = pass1Result;
-
-      // Jalur kedua teks kecil: hanya bila pass pertama sedikit dan citra
-      // asli menyimpan detail yang hilang saat diperkecil ke 1280 px.
-      final smallTextResult = await _recoverSmallText(
-        originalBytes: bytes,
-        imageSize: imageSize,
-        recognizedSize: recognizedSize,
-        pass1Result: pass1Result,
-        tempDir: tempDir,
-        passRecords: passRecords,
-      );
-      if (smallTextResult != null) {
-        pass1Result = smallTextResult;
-        checkpoint.pass1 = pass1Result;
-      }
 
       final pass1Analysis = TextOrientationAnalyzer.analyze(
         pass1Result.rawLines,
@@ -255,107 +237,6 @@ class OcrService {
     } catch (e) {
       debugPrint('[OcrService] Ekstraksi OCR berkoordinat gagal: $e');
       return OcrResult.failed();
-    }
-  }
-
-  /// Jalur OCR kedua untuk teks kecil yang hilang pada pass pertama.
-  ///
-  /// Mengembalikan hasil gabungan tile bila terbukti lebih kaya dari
-  /// [pass1Result], atau null bila jalur ini tidak layak dicoba / gagal /
-  /// tidak lebih baik, sehingga perilaku dokumen normal tidak berubah.
-  Future<OcrResult?> _recoverSmallText({
-    required Uint8List originalBytes,
-    required Size imageSize,
-    required Size recognizedSize,
-    required OcrResult pass1Result,
-    required Directory tempDir,
-    required List<OcrPassRecord> passRecords,
-  }) async {
-    final originalLongest = imageSize.longestSide;
-    if (!SmallTextOcrHelper.shouldAttempt(
-      pass1Lines: pass1Result.rawLines,
-      originalLongest: originalLongest,
-      recognizedLongest: recognizedSize.longestSide,
-    )) {
-      return null;
-    }
-
-    final stopwatch = Stopwatch()..start();
-    ui.Image? source;
-    try {
-      final sourceBytes = await OcrPreprocessor.prepareForSmallText(
-        originalBytes,
-      );
-      final sourceSize = await ImageDimensionHelper.getImageSize(sourceBytes);
-      if (sourceSize.width <= 0 || sourceSize.height <= 0) return null;
-
-      final scaleToSource = originalLongest > 0
-          ? sourceSize.longestSide / originalLongest
-          : 1.0;
-      final region = SmallTextOcrHelper.planRegion(
-        pass1Lines: pass1Result.rawLines,
-        sourceSize: sourceSize,
-        scaleToSource: scaleToSource,
-      );
-      final tiles = SmallTextOcrHelper.planTiles(region);
-      if (tiles.isEmpty) return null;
-
-      source = await decodeImageFromList(sourceBytes);
-      final tileLines = <({Rect tile, List<OcrLine> lines})>[];
-      for (final tile in tiles) {
-        if (_isDisposed) return null;
-        final tilePng = await SmallTextOcrHelper.cropTilePng(source, tile);
-        if (tilePng == null) continue;
-        final page = await _recognizeEphemeralBytes(tilePng, tempDir: tempDir);
-        tileLines.add((
-          tile: tile,
-          lines: [for (final block in page.blocks) ...block.lines],
-        ));
-      }
-
-      final recoveredLines = SmallTextOcrHelper.mergeTileLines(tileLines);
-      if (!SmallTextOcrHelper.isRicher(
-        recoveredLines: recoveredLines,
-        pass1Lines: pass1Result.rawLines,
-      )) {
-        return null;
-      }
-
-      final page = OcrPage(
-        blocks: [
-          for (final line in recoveredLines)
-            OcrBlock(
-              text: line.text,
-              boundingBox: line.boundingBox,
-              lines: [line],
-            ),
-        ],
-      );
-      final raw = await buildOcrResult(
-        recognizedText: fillMissingWordBoxes(page),
-        imageSize: sourceSize,
-      );
-      final result = OrientationTransform.scaleResultToOriginal(
-        raw,
-        imageSize,
-        sourceSize,
-      );
-      stopwatch.stop();
-      passRecords.add(
-        await OcrResultBuilder.buildPassRecord(
-          passName: 'small_text_tiles',
-          durationMs: stopwatch.elapsedMilliseconds,
-          result: result,
-          rotationDegrees: 0,
-          imageBytes: sourceBytes,
-        ),
-      );
-      return result;
-    } catch (e) {
-      debugPrint('[OcrService] Jalur teks kecil dilewati: ${e.runtimeType}');
-      return null;
-    } finally {
-      source?.dispose();
     }
   }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warna aksen notifikasi: hitam monokrom sesuai palette EyeLens
+         (AppColors.black), sama dengan ikon aplikasi. -->
+    <color name="eyelens_notification">#000000</color>
+</resources>

@@ -107,6 +107,7 @@ class PengaturanService {
     double? kecepatanSuara,
     String? bahasaSuara,
     String? bahasaAplikasi,
+    String? modePembacaan,
   }) async {
     final fields = <String, dynamic>{};
     void put(String key, dynamic value) {
@@ -122,6 +123,7 @@ class PengaturanService {
     put('kecepatan_suara', kecepatanSuara);
     put('bahasa_suara', bahasaSuara);
     put('bahasa_aplikasi', bahasaAplikasi);
+    put('mode_pembacaan', modePembacaan);
     if (fields.isEmpty) return;
 
     try {

@@ -103,6 +103,7 @@ class SyncPengaturanReconciler {
     'otomatis_putar': ((row['otomatis_putar'] as num?)?.toInt() ?? 1) != 0,
     'kecepatan_suara': (row['kecepatan_suara'] as num?)?.toDouble() ?? 1.0,
     'bahasa_suara': row['bahasa_suara'],
+    'mode_pembacaan': row['mode_pembacaan'],
     'bahasa_aplikasi': row['bahasa_aplikasi'],
     'terakhir_diperbarui': row['terakhir_diperbarui'],
     'field_timestamps': DatabaseHelper.decodeFieldTimestamps(

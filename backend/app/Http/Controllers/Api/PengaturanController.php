@@ -31,6 +31,7 @@ class PengaturanController extends Controller
             'otomatis_putar' => ['required', 'boolean'],
             'kecepatan_suara' => ['required', 'numeric', 'min:0.5', 'max:3'],
             'bahasa_suara' => ['required', 'string', 'max:20'],
+            'mode_pembacaan' => 'required|string|in:offline,otomatis',
             'bahasa_aplikasi' => ['required', 'string', 'max:20'],
             'terakhir_diperbarui' => ['required', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'field_timestamps' => ['sometimes', 'array'],

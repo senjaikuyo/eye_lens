@@ -25,6 +25,7 @@ class SpeechScreen extends StatefulWidget {
   final Uint8List? imageBytes;
   final OcrResult? ocrResult;
   final DocumentAudioPlayer? audioPlayer;
+  final bool? usedOnlineOcr;
 
   const SpeechScreen({
     super.key,
@@ -33,6 +34,7 @@ class SpeechScreen extends StatefulWidget {
     this.imageBytes,
     this.ocrResult,
     this.audioPlayer,
+    this.usedOnlineOcr,
   });
 
   @override
@@ -115,6 +117,7 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
           backgroundColor: _ctrl.isTextView ? (isDark ? AppColors.black : Colors.white) : AppColors.black,
           body: SpeechScreenContent(
             controller: _ctrl, display: display, strings: strings, isDark: isDark, uiLanguageCode: uiLang,
+            usedOnlineOcr: widget.usedOnlineOcr,
             onBackPressed: _handleBack, onAppearanceOpened: () => _sheetOpen = true,
             // Sheet sudah tertutup saat callback ini dipanggil; jangan
             // maybePop lagi, itu memicu PopScope -> _handleBack ->

@@ -10,6 +10,7 @@ import 'package:eye_lens/ui/settings/language_provider.dart';
 import 'package:eye_lens/ui/settings/settings_provider.dart';
 import 'package:eye_lens/ui/settings/widgets/appearance/high_contrast_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/language_selector_tile.dart';
+import 'package:eye_lens/ui/settings/widgets/ocr_mode_selector_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/logout_dialog.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_auto_play_tile.dart';
 import 'package:eye_lens/ui/settings/widgets/settings_email_tile.dart';
@@ -102,6 +103,17 @@ class SettingsSections extends StatelessWidget {
           onLanguageSelected: (lang) =>
               context.read<LanguageProvider>().setLanguage(lang),
         ),
+
+        _sectionHeader(strings.sectionReadingText),
+        OcrModeSelectorTile(
+          isDark: isDark,
+          isHighContrast: isHighContrast,
+          strings: strings,
+          selectedMode: settings.modePembacaan,
+          onModeSelected: (mode) =>
+              context.read<SettingsProvider>().setModePembacaan(mode),
+        ),
+
         _sectionHeader(strings.sectionSound),
         SettingsAutoPlayTile(
           value: settings.autoPlayAudio,
@@ -140,9 +152,11 @@ class SettingsSections extends StatelessWidget {
     );
   }
 
-
   Widget _sectionHeader(String label) {
-    final palette = ControlPalette(isDark: isDark, isHighContrast: isHighContrast);
+    final palette = ControlPalette(
+      isDark: isDark,
+      isHighContrast: isHighContrast,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
       child: Text(

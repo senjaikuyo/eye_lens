@@ -49,6 +49,30 @@ void main() {
     );
   }
 
+  test('batas resolusi online 2048 terpisah dari offline 1280', () {
+    expect(OcrPreprocessor.maxOnlineOcrDimension, 2048);
+    expect(OcrPreprocessor.maxOcrDimension, 1280);
+  });
+
+  test('citra online di bawah 2048 dikembalikan apa adanya', () async {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      const ui.Rect.fromLTWH(0, 0, 100, 50),
+      ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+    );
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(100, 50);
+    final encoded = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    final bytes = encoded!.buffer.asUint8List();
+
+    final result = await OcrPreprocessor.downscaleForOnlineOcr(bytes);
+
+    expect(identical(result, bytes), isTrue);
+  });
+
   test('orphan cleanup removes only OCR-prefixed files', () async {
     final directory = await Directory.systemTemp.createTemp('eyelens_cleanup_');
     // The fallback system temp directory is searched by the service.

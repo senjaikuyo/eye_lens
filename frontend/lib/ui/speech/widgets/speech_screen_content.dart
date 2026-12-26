@@ -15,6 +15,7 @@ import 'package:eye_lens/ui/settings/widgets/language_sheet.dart';
 import 'package:eye_lens/ui/speech/speech_controller.dart';
 import 'package:eye_lens/ui/speech/widgets/audio_player_bar.dart';
 import 'package:eye_lens/ui/speech/widgets/missing_voice_pack_banner.dart';
+import 'package:eye_lens/ui/speech/widgets/ocr_engine_badge.dart';
 import 'package:eye_lens/ui/speech/widgets/speech_body_view.dart';
 import 'package:eye_lens/ui/speech/widgets/speech_mode_toggle_button.dart';
 import 'package:eye_lens/ui/speech/widgets/speech_top_action_bar.dart';
@@ -31,6 +32,7 @@ class SpeechScreenContent extends StatelessWidget {
   final VoidCallback onBackPressed;
   final VoidCallback onAppearanceOpened;
   final VoidCallback onAppearanceClosed;
+  final bool? usedOnlineOcr;
 
   const SpeechScreenContent({
     super.key,
@@ -42,6 +44,7 @@ class SpeechScreenContent extends StatelessWidget {
     required this.onBackPressed,
     required this.onAppearanceOpened,
     required this.onAppearanceClosed,
+    this.usedOnlineOcr,
   });
 
   Future<void> _handleDownloadVoiceTap(BuildContext context) async {
@@ -191,6 +194,16 @@ class SpeechScreenContent extends StatelessWidget {
             ),
           ),
         ),
+        if (usedOnlineOcr != null)
+          Positioned(
+            top: padding.top + 72,
+            left: 16,
+            child: OcrEngineBadge(
+              usedOnlineOcr: usedOnlineOcr!,
+              isDark: isDark || !controller.isTextView,
+              strings: strings,
+            ),
+          ),
         if (controller.canShowImageMode)
           Positioned(
             right: 20,

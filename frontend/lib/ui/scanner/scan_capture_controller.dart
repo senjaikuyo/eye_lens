@@ -19,6 +19,10 @@ import 'package:eye_lens/services/speech/tts_service.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/utils/image_cache_cleanup.dart';
 import 'package:eye_lens/utils/image_dimension_helper.dart';
+import 'package:eye_lens/ui/settings/settings_provider.dart';
+import 'package:eye_lens/services/ocr/gemini_ocr_api_service.dart';
+import 'package:eye_lens/services/ocr/ocr_preprocessor.dart';
+import 'package:eye_lens/services/ocr/ocr_connectivity_service.dart';
 
 /// Status siklus kerja layar pemindaian kamera & OCR.
 enum ScanStatus { initializing, ready, processingOcr, noTextFound, error }
@@ -30,22 +34,20 @@ class ScanCaptureSuccess {
   final Uint8List? imageBytes;
   final OcrResult? ocrResult;
 
+  /// Mesin yang benar-benar membaca gambar ini: true = Gemini online,
+  /// false = PaddleOCR offline (termasuk fallback), null = tidak diketahui.
+  final bool? usedOnlineOcr;
+
   const ScanCaptureSuccess({
     required this.text,
     required this.source,
     required this.imageBytes,
     required this.ocrResult,
+    this.usedOnlineOcr,
   });
 }
 
-/// Controller alur pemindaian kamera & galeri:
-/// ambil foto -> cek blur/dimensi -> jalankan [OcrService] -> validasi teks.
-///
-/// Alur Scan & OCR (Langkah 1 dari 4):
-/// 1. [ScanningScreen] / [ScanCaptureController] *(di sini)* — kamera & capture
-/// 2. [OcrService] — preprocessing, orientasi, & pembacaan teks
-/// 3. [HistoryProvider] — simpan riwayat ke SQLite
-/// 4. [SpeechScreen] — tampilkan teks & bacakan lewat TTS
+/// Controller alur pemindaian kamera & galeri.
 class ScanCaptureController extends ChangeNotifier {
   final CameraService cameraService = CameraService();
   final OcrService _ocrService = OcrService();
@@ -54,18 +56,42 @@ class ScanCaptureController extends ChangeNotifier {
   final TtsService _ttsService = TtsService();
   final GalleryThumbnailService _galleryThumbnailService;
 
-  ScanCaptureController({GalleryThumbnailService? galleryThumbnailService})
-    : _galleryThumbnailService =
-          galleryThumbnailService ?? GalleryThumbnailService.instance;
+  final SettingsProvider settingsProvider;
+  final OcrConnectivityService _connectivityService;
+  final GeminiOcrApiService _geminiOcrService;
+
+  ScanCaptureController({
+    required this.settingsProvider,
+    GalleryThumbnailService? galleryThumbnailService,
+    OcrConnectivityService? connectivityService,
+    GeminiOcrApiService? geminiOcrService,
+  }) : _galleryThumbnailService =
+           galleryThumbnailService ?? GalleryThumbnailService.instance,
+       _connectivityService = connectivityService ?? OcrConnectivityService(),
+       _geminiOcrService = geminiOcrService ?? GeminiOcrApiService();
 
   ScanStatus _status = ScanStatus.initializing;
   double _currentZoom = 1.0;
   double _minZoom = 1.0;
   double _maxZoom = 10.0;
   bool _isFlashOn = false;
+
   String _alertTitle = '';
   String _alertMessage = '';
   Timer? _alertTimer;
+
+  // Notifikasi fallback OCR.
+  String? _ocrFallbackNotice;
+  Timer? _ocrFallbackTimer;
+
+  // Status koneksi internet dan notifikasi sementara di halaman kamera.
+  Timer? _connectivityTimer;
+  Timer? _ocrStatusNoticeTimer;
+  bool _isOnlineAvailable = false;
+  bool _isCheckingConnectivity = false;
+  bool _isOcrStatusNoticeVisible = false;
+  bool? _lastConnectivityStatus;
+
   bool _disposed = false;
   Uint8List? _galleryThumbnail;
   bool _isGalleryThumbnailLoading = false;
@@ -77,39 +103,108 @@ class ScanCaptureController extends ChangeNotifier {
   bool get isCameraStarting => cameraService.status == CameraStatus.starting;
   bool get isCameraError => cameraService.status == CameraStatus.error;
   bool get isCameraReady => cameraService.isInitialized;
+
   double get currentZoom => _currentZoom;
   double get minZoom => _minZoom;
   double get maxZoom => _maxZoom;
+
   bool get isFlashOn => _isFlashOn;
+
   String get alertTitle => _alertTitle;
   String get alertMessage => _alertMessage;
+
+  String? get ocrFallbackNotice => _ocrFallbackNotice;
+
+  bool get isOcrOnlineAvailable => _isOnlineAvailable;
+  bool get isOcrConnectivityChecking => _isCheckingConnectivity;
+  bool get isOcrStatusNoticeVisible => _isOcrStatusNoticeVisible;
+  bool get isOcrManualOffline => settingsProvider.modePembacaan == 'offline';
+
+  void _updateConnectivityStatus(bool isOnline) {
+    if (_disposed) return;
+
+    final hasStatusChanged = _lastConnectivityStatus != isOnline;
+    _lastConnectivityStatus = isOnline;
+    _isOnlineAvailable = isOnline;
+
+    // Tampilkan saat pemeriksaan pertama selesai atau status berubah.
+    if (hasStatusChanged) {
+      _ocrStatusNoticeTimer?.cancel();
+      _isOcrStatusNoticeVisible = true;
+      _ocrStatusNoticeTimer = Timer(const Duration(seconds: 3), () {
+        if (_disposed) return;
+        _isOcrStatusNoticeVisible = false;
+        _notify();
+      });
+    }
+
+    _notify();
+  }
+
   Uint8List? get galleryThumbnail => _galleryThumbnail;
   bool get isGalleryThumbnailLoading => _isGalleryThumbnailLoading;
 
+  Future<void> refreshOcrConnectivity() async {
+    if (_disposed || _isCheckingConnectivity) return;
+
+    // Mode Offline benar-benar offline: tidak ada pemeriksaan koneksi
+    // (ping jaringan) sama sekali. Timer tetap jalan agar pemeriksaan
+    // lanjut lagi bila pengguna pindah ke Otomatis.
+    if (isOcrManualOffline) {
+      _isOcrStatusNoticeVisible = false;
+      return;
+    }
+
+    _isCheckingConnectivity = true;
+    _notify();
+
+    final result = await _connectivityService.hasInternetAccess();
+
+    if (_disposed) return;
+
+    _isCheckingConnectivity = false;
+    _updateConnectivityStatus(result);
+  }
+
   Future<void> initialize({required VoidCallback onHardwareCapture}) async {
     cameraService.lifecycle.addListener(_syncFromCamera);
+
     _hardwareKeyService.startListening(() {
       if (!_disposed && !isProcessingOcr && cameraService.isInitialized) {
         onHardwareCapture();
       }
     });
+
     final ok = await cameraService.initialize();
+
     if (_disposed) return;
+
+    await settingsProvider.initialized;
+    if (_disposed) return;
+
+    unawaited(refreshOcrConnectivity());
+    _connectivityTimer?.cancel();
+    _connectivityTimer = Timer.periodic(
+      const Duration(seconds: 8),
+      (_) => unawaited(refreshOcrConnectivity()),
+    );
+
     if (ok) {
       _syncFromCamera();
       unawaited(_ocrService.prewarm());
     }
-    // Diminta setelah inisialisasi kamera agar dialog izin tidak bertumpuk.
+
     unawaited(refreshGalleryThumbnail(requestPermission: true));
   }
 
-  /// Memuat ulang thumbnail foto terbaru dari galeri tanpa mengganggu kamera.
+  /// Memuat ulang thumbnail foto terbaru dari galeri.
   Future<void> refreshGalleryThumbnail({bool requestPermission = false}) async {
     if (_disposed) return;
-    // Jangan ganggu permintaan izin yang sedang berjalan (mis. saat dialog
-    // izin memicu lifecycle resumed) dengan refresh tanpa izin.
+
     if (_isGalleryThumbnailLoading && !requestPermission) return;
+
     final requestId = ++_thumbnailRequestId;
+
     if (!_isGalleryThumbnailLoading) {
       _isGalleryThumbnailLoading = true;
       _notify();
@@ -118,7 +213,9 @@ class ScanCaptureController extends ChangeNotifier {
     final bytes = await _galleryThumbnailService.loadLatestThumbnail(
       requestPermission: requestPermission,
     );
+
     if (_disposed || requestId != _thumbnailRequestId) return;
+
     _galleryThumbnail = bytes;
     _isGalleryThumbnailLoading = false;
     _notify();
@@ -133,7 +230,9 @@ class ScanCaptureController extends ChangeNotifier {
 
   void updateZoom(double newZoom) {
     final clamped = newZoom.clamp(_minZoom, _maxZoom);
+
     if ((clamped - _currentZoom).abs() <= 0.01) return;
+
     _currentZoom = clamped;
     cameraService.setZoom(clamped);
     _notify();
@@ -146,16 +245,20 @@ class ScanCaptureController extends ChangeNotifier {
 
   void dismissNoTextAlert() {
     _alertTimer?.cancel();
+
     if (!isNoTextAlertVisible) return;
+
     _status = ScanStatus.ready;
     _notify();
   }
 
+  /// Mengambil foto dari kamera dan menjalankan OCR.
   Future<ScanCaptureSuccess?> captureFromCamera({
     required AppStrings strings,
     required ValueChanged<String> onAnnounce,
   }) async {
     if (isProcessingOcr) return null;
+
     if (!cameraService.isInitialized) {
       return const ScanCaptureSuccess(
         text: 'yesterday\ntoday\ntomorrow',
@@ -171,20 +274,24 @@ class ScanCaptureController extends ChangeNotifier {
 
     try {
       final bytes = await cameraService.captureFrameToRAM();
+
       if (_disposed || bytes == null) {
         _setStatus(ScanStatus.ready);
         return null;
       }
 
       final stopFuture = cameraService.stop();
-      final ocrResult = await _ocrService.processImageWithCoordinates(
+
+      final (ocrResult, usedOnlineOcr) = await _processSelectedOcr(
         bytes,
         captureMetadata: cameraService.lastCaptureMetadata,
       );
+
       await stopFuture;
 
       return await _validateOrAlert(
         ocrResult: ocrResult,
+        usedOnlineOcr: usedOnlineOcr,
         bytes: bytes,
         source: 'kamera',
         strings: strings,
@@ -192,35 +299,44 @@ class ScanCaptureController extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint('[ScanCaptureController] Tangkap & OCR gagal: $e');
+
       if (!_disposed) cameraService.start();
+
       _setStatus(ScanStatus.ready);
       return null;
     }
   }
 
+  /// Mengambil gambar dari galeri dan menjalankan OCR.
   Future<ScanCaptureSuccess?> pickFromGallery({
     required AppStrings strings,
     required ValueChanged<String> onAnnounce,
     required VoidCallback onGalleryError,
   }) async {
     if (isProcessingOcr) return null;
+
     dismissNoTextAlert();
     HapticFeedback.selectionClick();
+
     await cameraService.stop();
 
     XFile? picked;
+
     try {
       picked = await _imagePicker.pickImage(source: ImageSource.gallery);
+
       if (picked == null || _disposed) {
         cameraService.start();
         return null;
       }
 
       _setStatus(ScanStatus.processingOcr);
+
       final original = await picked.readAsBytes();
       final size = await ImageDimensionHelper.getImageSize(original);
       final bytes = await ImageBlurDetector.boundGalleryImage(original);
-      final ocrResult = await _ocrService.processImageWithCoordinates(
+
+      final (ocrResult, usedOnlineOcr) = await _processSelectedOcr(
         bytes,
         captureMetadata: {
           'source': 'gallery',
@@ -232,6 +348,7 @@ class ScanCaptureController extends ChangeNotifier {
 
       return await _validateOrAlert(
         ocrResult: ocrResult,
+        usedOnlineOcr: usedOnlineOcr,
         bytes: bytes,
         source: 'galeri',
         strings: strings,
@@ -239,10 +356,12 @@ class ScanCaptureController extends ChangeNotifier {
       );
     } catch (e) {
       debugPrint('[ScanCaptureController] Ambil galeri gagal: $e');
+
       if (!_disposed) {
         cameraService.start();
         onGalleryError();
       }
+
       _setStatus(ScanStatus.ready);
       return null;
     } finally {
@@ -253,60 +372,137 @@ class ScanCaptureController extends ChangeNotifier {
     }
   }
 
-  /// Menyimpan hasil pemindaian beserta foto lokalnya secara best-effort.
+  /// Menyimpan hasil pemindaian beserta foto lokalnya.
   Future<void> persistScanResult(
     HistoryProvider historyProvider,
     ScanCaptureSuccess res,
   ) async {
     final bytes = res.imageBytes;
     final clientUuid = DatabaseHelper.newClientUuid();
+
     final fotoPath = bytes == null
         ? null
         : await RiwayatPhotoStore.instance.savePhoto(
             bytes,
             clientUuid: clientUuid,
           );
+
     final saved = await historyProvider.addRiwayat(
       text: res.text,
       sumber: res.source,
       clientUuid: clientUuid,
       fotoPath: fotoPath,
     );
+
     if (saved == null && fotoPath != null) {
       await RiwayatPhotoStore.instance.deletePhoto(fotoPath);
     }
   }
 
+  /// Memvalidasi hasil OCR sebelum diteruskan ke layar pembacaan.
   Future<ScanCaptureSuccess?> _validateOrAlert({
     required OcrResult ocrResult,
+    required bool usedOnlineOcr,
     required Uint8List bytes,
     required String source,
     required AppStrings strings,
     required ValueChanged<String> onAnnounce,
   }) async {
     final check = OcrTextValidator.validateResult(ocrResult);
+
     if (_disposed) return null;
 
     if (!check.hasText) {
       cameraService.start();
+
       await _showNoTextAlert(
         title: check.getAlertTitle(strings),
         message: check.getAlertInstruction(strings),
         isIndo: strings.isIndonesian,
         onAnnounce: onAnnounce,
       );
+
       return null;
     }
 
     _setStatus(ScanStatus.ready);
+
     return ScanCaptureSuccess(
       text: check.text,
       source: source,
       imageBytes: bytes,
       ocrResult: ocrResult,
+      usedOnlineOcr: usedOnlineOcr,
     );
   }
 
+  /// Memilih mesin OCR berdasarkan pengaturan pengguna.
+  Future<(OcrResult, bool)> _processSelectedOcr(
+    Uint8List bytes, {
+    Map<String, Object?> captureMetadata = const {},
+  }) async {
+    await settingsProvider.initialized;
+
+    if (_disposed) return (OcrResult.empty, false);
+
+    final mode = settingsProvider.modePembacaan;
+    debugPrint('[OCR] mode = $mode');
+
+    // Mode offline: selalu gunakan PaddleOCR.
+    if (mode == 'offline') {
+      return (
+        await _ocrService.processImageWithCoordinates(
+          bytes,
+          captureMetadata: captureMetadata,
+        ),
+        false,
+      );
+    }
+
+    // Mode otomatis: periksa koneksi internet.
+    final hasInternet = await _connectivityService.hasInternetAccess();
+
+    if (_disposed) return (OcrResult.empty, false);
+
+    _isCheckingConnectivity = false;
+    _updateConnectivityStatus(hasInternet);
+
+    // Internet tidak tersedia: gunakan PaddleOCR.
+    if (!hasInternet) {
+      debugPrint('[OCR] Internet tidak tersedia, menggunakan PaddleOCR.');
+
+      return (
+        await _ocrService.processImageWithCoordinates(
+          bytes,
+          captureMetadata: captureMetadata,
+        ),
+        false,
+      );
+    }
+
+    try {
+      // Internet tersedia: gunakan Gemini OCR.
+      // Online memakai resolusi lebih tinggi (2048) daripada offline
+      // (1280); jalur offline tidak diubah.
+      final onlineBytes = await OcrPreprocessor.downscaleForOnlineOcr(bytes);
+      final text = await _geminiOcrService.recognizeImage(onlineBytes);
+
+      return (await _ocrService.processImageWithGemini(bytes, text), true);
+    } catch (e) {
+      // Gemini gagal: otomatis kembali ke PaddleOCR.
+      debugPrint('[OCR] Gemini gagal, fallback ke PaddleOCR: $e');
+
+      return (
+        await _ocrService.processImageWithCoordinates(
+          bytes,
+          captureMetadata: captureMetadata,
+        ),
+        false,
+      );
+    }
+  }
+
+  /// Menampilkan peringatan jika tidak ada teks yang ditemukan.
   Future<void> _showNoTextAlert({
     required String title,
     required String message,
@@ -314,16 +510,20 @@ class ScanCaptureController extends ChangeNotifier {
     required ValueChanged<String> onAnnounce,
   }) async {
     _alertTimer?.cancel();
+
     _alertTitle = title;
     _alertMessage = message;
+
     _setStatus(ScanStatus.noTextFound);
     HapticFeedback.mediumImpact();
 
     final spoken = '$title. $message';
+
     onAnnounce(spoken);
 
     try {
       await _ttsService.stop();
+
       await _ttsService.speakAlert(
         spoken,
         languageCode: isIndo ? 'id-ID' : 'en-US',
@@ -333,7 +533,9 @@ class ScanCaptureController extends ChangeNotifier {
     }
 
     _alertTimer = Timer(const Duration(seconds: 3), () {
-      if (!_disposed && isNoTextAlertVisible) _setStatus(ScanStatus.ready);
+      if (!_disposed && isNoTextAlertVisible) {
+        _setStatus(ScanStatus.ready);
+      }
     });
   }
 
@@ -347,15 +549,18 @@ class ScanCaptureController extends ChangeNotifier {
 
   void _syncFromCamera() {
     if (_disposed) return;
+
     _minZoom = cameraService.minZoom;
     _maxZoom = cameraService.maxZoom;
     _currentZoom = cameraService.currentZoom;
     _isFlashOn = cameraService.isFlashOn;
+
     if (!isProcessingOcr && !isNoTextAlertVisible) {
       _status = cameraService.status == CameraStatus.error
           ? ScanStatus.error
           : ScanStatus.ready;
     }
+
     _notify();
   }
 
@@ -371,12 +576,19 @@ class ScanCaptureController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+
     cameraService.lifecycle.removeListener(_syncFromCamera);
     _hardwareKeyService.stopListening();
+
     _alertTimer?.cancel();
+    _ocrFallbackTimer?.cancel();
+    _connectivityTimer?.cancel();
+    _ocrStatusNoticeTimer?.cancel();
+
     _ttsService.stop();
     cameraService.dispose();
     _ocrService.dispose();
+
     super.dispose();
   }
 }

@@ -19,6 +19,7 @@ class SettingsProvider extends ChangeNotifier {
 
   ProviderLoadStatus _status = ProviderLoadStatus.loading;
   bool _autoPlayAudio = true;
+  String _modePembacaan = 'otomatis';
   bool _disposed = false;
   late final Future<void> _initialization;
 
@@ -31,6 +32,7 @@ class SettingsProvider extends ChangeNotifier {
   ProviderLoadStatus get status => _status;
   Future<void> get initialized => _initialization;
   bool get autoPlayAudio => _autoPlayAudio;
+  String get modePembacaan => _modePembacaan;
   bool get isLoaded => _status != ProviderLoadStatus.loading;
 
   @override
@@ -44,6 +46,7 @@ class SettingsProvider extends ChangeNotifier {
     try {
       final row = await _pengaturanService.load();
       _autoPlayAudio = ((row['otomatis_putar'] as num?)?.toInt() ?? 1) != 0;
+      _modePembacaan = (row['mode_pembacaan'] as String?) ?? 'otomatis';
       _status = ProviderLoadStatus.ready;
     } catch (e) {
       debugPrint('[SettingsProvider] _load failed: ${e.runtimeType}');
@@ -59,5 +62,16 @@ class SettingsProvider extends ChangeNotifier {
     _autoPlayAudio = val;
     notifyListeners();
     await _pengaturanService.recordChange(otomatisPutar: val ? 1 : 0);
+  }
+
+  /// Mengubah mode pembacaan OCR dan menyimpannya ke SQLite.
+  Future<void> setModePembacaan(String mode) async {
+    if (!['offline', 'otomatis'].contains(mode)) return;
+    if (_modePembacaan == mode) return;
+
+    _modePembacaan = mode;
+    notifyListeners();
+
+    await _pengaturanService.recordChange(modePembacaan: mode);
   }
 }

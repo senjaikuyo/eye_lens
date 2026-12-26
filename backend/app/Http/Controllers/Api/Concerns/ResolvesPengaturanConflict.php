@@ -25,6 +25,7 @@ trait ResolvesPengaturanConflict
         'otomatis_putar',
         'kecepatan_suara',
         'bahasa_suara',
+        'mode_pembacaan',
         'bahasa_aplikasi',
     ];
 

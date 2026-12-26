@@ -26,7 +26,8 @@ extension _DatabaseSchemaExtension on DatabaseHelper {
         bahasa_aplikasi TEXT NOT NULL DEFAULT 'id',
         terakhir_diperbarui TEXT NOT NULL,
         field_timestamps TEXT,
-        is_synch INTEGER NOT NULL DEFAULT 0
+        is_synch INTEGER NOT NULL DEFAULT 0,
+        mode_pembacaan TEXT NOT NULL DEFAULT 'otomatis'
       )
     ''');
   }
@@ -92,7 +93,7 @@ extension _DatabaseSchemaExtension on DatabaseHelper {
     ''');
   }
 
-  /// Migrasi bertahap v1 -> v2 -> v3 -> v4 -> v5.
+  /// Migrasi bertahap v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     var version = oldVersion;
     if (version < 2) {
@@ -115,6 +116,22 @@ extension _DatabaseSchemaExtension on DatabaseHelper {
     }
     if (version < 5) {
       await db.execute('ALTER TABLE tbl_riwayat ADD COLUMN foto_path TEXT');
+    }
+    if (version < 6) {
+      await db.execute('''
+        ALTER TABLE tbl_pengaturan
+        ADD COLUMN mode_pembacaan TEXT NOT NULL DEFAULT 'otomatis'
+      ''');
+    }
+    if (version < 7) {
+      // Default mode OCR berubah ke Otomatis. Hanya baris baseline yang
+      // belum pernah diubah pengguna yang ikut pindah; pilihan Offline
+      // yang disengaja pengguna tetap dipertahankan.
+      await db.execute(
+        'UPDATE tbl_pengaturan SET mode_pembacaan = ? '
+        'WHERE mode_pembacaan = ? AND terakhir_diperbarui <= ?',
+        ['otomatis', 'offline', DatabaseHelper.baselineTimestamp],
+      );
     }
   }
 

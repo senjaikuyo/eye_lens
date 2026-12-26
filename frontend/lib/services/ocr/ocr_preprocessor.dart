@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 
 import 'package:eye_lens/utils/image_dimension_helper.dart';
 
@@ -16,6 +17,34 @@ class OcrPreprocessor {
   /// juga tidak butuh lebih. Citra 12 MP hanya membebani memori dan waktu
   /// tanpa menambah akurasi, jadi diperkecil lebih dulu di sisi aplikasi.
   static const int maxOcrDimension = 1280;
+
+  /// Sisi terpanjang maksimum citra untuk OCR online (Gemini).
+  ///
+  /// Terpisah dari [maxOcrDimension] jalur offline: model online membaca
+  /// teks kecil lebih baik pada resolusi lebih tinggi, jadi batasnya 2048
+  /// dan jalur offline tetap 1280.
+  static const int maxOnlineOcrDimension = 2048;
+
+  /// Perkecil citra untuk OCR online bila sisi terpanjangnya melebihi
+  /// [maxOnlineOcrDimension], dikodekan ulang sebagai JPEG agar ukuran
+  /// unggahan tetap kecil. Citra yang sudah cukup kecil dikembalikan
+  /// apa adanya.
+  static Future<Uint8List> downscaleForOnlineOcr(Uint8List bytes) async {
+    final size = await ImageDimensionHelper.getImageSize(bytes);
+    final longest = math.max(size.width, size.height);
+    if (longest <= maxOnlineOcrDimension) return bytes;
+
+    final scale = maxOnlineOcrDimension / longest;
+    final result = await FlutterImageCompress.compressWithList(
+      bytes,
+      minWidth: math.max(1, (size.width * scale).round()),
+      minHeight: math.max(1, (size.height * scale).round()),
+      quality: 85,
+      format: CompressFormat.jpeg,
+      keepExif: false,
+    );
+    return Uint8List.fromList(result);
+  }
 
   /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension], dan
   /// terapkan tag EXIF Orientation (2..8) ke piksel bila ada agar ruang

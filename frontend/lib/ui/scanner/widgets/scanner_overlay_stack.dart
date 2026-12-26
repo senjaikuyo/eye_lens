@@ -10,8 +10,6 @@ import 'package:eye_lens/ui/scanner/widgets/scan_top_bar.dart';
 import 'package:eye_lens/ui/scanner/widgets/zoom_preset_row.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
 
-/// Susunan tumpukan UI viewfinder kamera, kontrol atas/bawah, zoom, & overlay OCR
-/// untuk [ScanningScreen].
 class ScannerOverlayStack extends StatelessWidget {
   final ScanCaptureController controller;
   final AppStrings strings;
@@ -33,6 +31,9 @@ class ScannerOverlayStack extends StatelessWidget {
     final size = context.screenSize;
     final padding = context.mediaQuery.padding;
 
+    final isOnline = controller.isOcrOnlineAvailable;
+    final statusColor = isOnline ? Colors.green : Colors.orange;
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -49,6 +50,7 @@ class ScannerOverlayStack extends StatelessWidget {
           retryText: strings.retry,
           onRetry: () => controller.cameraService.start(),
         ),
+
         ScanTopBar(
           topPadding: padding.top,
           isFlashOn: controller.isFlashOn,
@@ -56,6 +58,54 @@ class ScannerOverlayStack extends StatelessWidget {
           isDark: isDark,
           strings: strings,
         ),
+
+        // Notifikasi status koneksi sementara.
+        if (controller.isOcrStatusNoticeVisible)
+          Positioned(
+            top: padding.top + 85,
+            left: 24,
+            right: 24,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: statusColor.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isOnline
+                            ? Icons.cloud_done_rounded
+                            : Icons.cloud_off_rounded,
+                        color: statusColor,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        isOnline ? 'ONLINE' : 'OFFLINE',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
         Positioned(
           left: 16,
           right: 16,
@@ -70,6 +120,7 @@ class ScannerOverlayStack extends StatelessWidget {
             ),
           ),
         ),
+
         NoTextAlertBanner(
           isVisible: controller.isNoTextAlertVisible,
           bottomPadding: padding.bottom,
@@ -78,6 +129,31 @@ class ScannerOverlayStack extends StatelessWidget {
           onClose: controller.dismissNoTextAlert,
           closeLabel: strings.close,
         ),
+
+        if (controller.ocrFallbackNotice != null)
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: padding.bottom + 210,
+            child: IgnorePointer(
+              child: Material(
+                color: Colors.black87,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Text(
+                    controller.ocrFallbackNotice!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
         ScanBottomBar(
           bottomPadding: padding.bottom,
           gallerySemanticsLabel: strings.galleryLatestSemantics,
@@ -89,6 +165,7 @@ class ScannerOverlayStack extends StatelessWidget {
           isProcessing: controller.isProcessingOcr,
           isReady: controller.isCameraReady,
         ),
+
         if (controller.isProcessingOcr) OcrProcessingOverlay(strings: strings),
       ],
     );

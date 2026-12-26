@@ -46,7 +46,51 @@ void main() {
 
       final result = await service.recognizeImage(testImage);
 
-      expect(result, 'PERFUMED SPRAY\nCOOLING FRESH');
+      expect(result.text, 'PERFUMED SPRAY\nCOOLING FRESH');
+      expect(result.lines, isEmpty);
+
+      client.close();
+    });
+
+    test('mengurai lines berkoordinat, kotak invalid dikosongkan', () async {
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'text': '15\nMCDERMOTT\nRusak',
+            'lines': [
+              {
+                'text': '15',
+                'box': [520, 344, 644, 620],
+              },
+              {
+                'text': 'MCDERMOTT',
+                'box': [805, 358, 830, 603],
+              },
+              {
+                'text': 'Rusak',
+                'box': [900, 100, 800, 200],
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final service = GeminiOcrApiService(
+        client: client,
+        baseUrlProvider: () async => testBaseUrl,
+        sessionProvider: () async => testSession(),
+      );
+
+      final result = await service.recognizeImage(testImage);
+
+      expect(result.lines, hasLength(3));
+      expect(result.lines[0].box, [520, 344, 644, 620]);
+      expect(result.lines[1].text, 'MCDERMOTT');
+      expect(result.lines[2].text, 'Rusak');
+      expect(result.lines[2].box, isNull);
 
       client.close();
     });

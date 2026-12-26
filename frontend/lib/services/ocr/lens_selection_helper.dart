@@ -64,6 +64,22 @@ class LensSelectionHelper {
   static const double lensCornerRadius = 24.0;
   static const double lensStrokeWidth = 3.0;
 
+  /// Menerapkan satu langkah cubit dua jari ke matriks zoom/pan preview,
+  /// skala dibatasi 1-6x dan tepi gambar tidak masuk viewport.
+  static Matrix4 applyPinchTransform({
+    required Matrix4 currentMatrix,
+    required Offset previousFocalPoint,
+    required Offset focalPoint,
+    required double scaleRatio,
+    required Size viewportSize,
+  }) => LensSelectionGeometry.applyPinchTransform(
+    currentMatrix: currentMatrix,
+    previousFocalPoint: previousFocalPoint,
+    focalPoint: focalPoint,
+    scaleRatio: scaleRatio,
+    viewportSize: viewportSize,
+  );
+
   /// Menggeser posisi bingkai citra mengikuti gerakan jari di layar tanpa mengubah ukuran.
   static Rect dragImageFrame({
     required Rect currentImageRect,

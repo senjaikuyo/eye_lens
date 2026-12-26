@@ -65,6 +65,47 @@ class _ContainMetrics {
 class LensSelectionGeometry {
   const LensSelectionGeometry._();
 
+  /// Menerapkan satu langkah cubit dua jari ke matriks zoom/pan preview.
+  ///
+  /// Titik scene di bawah titik tengah jari sebelumnya dipindah ke titik
+  /// tengah sekarang sambil diskalakan, jadi gambar mengikuti jari dan
+  /// membesar di sekitar titik cubit. Skala total dibatasi
+  /// [minScale]..[maxScale] dan translasi dibatasi agar tepi gambar tidak
+  /// masuk ke dalam viewport, sama seperti InteractiveViewer dengan
+  /// boundaryMargin nol pada anak seukuran viewport.
+  static Matrix4 applyPinchTransform({
+    required Matrix4 currentMatrix,
+    required Offset previousFocalPoint,
+    required Offset focalPoint,
+    required double scaleRatio,
+    required Size viewportSize,
+    double minScale = 1.0,
+    double maxScale = 6.0,
+  }) {
+    final currentScale = currentMatrix.getMaxScaleOnAxis();
+    if (currentScale <= 0 || scaleRatio <= 0 || viewportSize.isEmpty) {
+      return currentMatrix;
+    }
+    final targetScale = (currentScale * scaleRatio).clamp(minScale, maxScale);
+    final effectiveRatio = targetScale / currentScale;
+
+    final matrix = Matrix4.identity()
+      ..translateByDouble(focalPoint.dx, focalPoint.dy, 0, 1)
+      ..scaleByDouble(effectiveRatio, effectiveRatio, effectiveRatio, 1)
+      ..translateByDouble(-previousFocalPoint.dx, -previousFocalPoint.dy, 0, 1)
+      ..multiply(currentMatrix);
+
+    final translation = matrix.getTranslation();
+    final minTx = viewportSize.width * (1 - targetScale);
+    final minTy = viewportSize.height * (1 - targetScale);
+    matrix.setTranslationRaw(
+      translation.x.clamp(minTx, 0.0),
+      translation.y.clamp(minTy, 0.0),
+      0,
+    );
+    return matrix;
+  }
+
   /// Menggeser posisi bingkai citra mengikuti gerakan jari di layar tanpa mengubah ukuran.
   static Rect dragImageFrame({
     required Rect currentImageRect,

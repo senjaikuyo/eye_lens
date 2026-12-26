@@ -9,6 +9,7 @@ import 'package:eye_lens/ui/speech/widgets/full_image_reset_button.dart';
 import 'package:eye_lens/ui/speech/widgets/google_lens_frame_painter.dart';
 import 'package:eye_lens/ui/speech/widgets/ocr_debug_badge.dart';
 import 'package:eye_lens/ui/speech/widgets/ocr_image_gesture_handler.dart';
+import 'package:eye_lens/ui/speech/widgets/pinch_zoom_gesture_recognizer.dart';
 
 /// Lapisan tampilan citra OCR beserta bingkai pemilih area ala Google Lens,
 /// tombol reset gambar penuh, dan lencana debug opsional.
@@ -59,7 +60,7 @@ class OcrImageWordLayer extends StatelessWidget {
         final viewportSize = Size(constraints.maxWidth, constraints.maxHeight);
         onViewportMeasured(viewportSize);
 
-        return Stack(
+        final previewStack = Stack(
           fit: StackFit.expand,
           children: [
             // 1. InteractiveViewer: zoom cubit & seret di luar bingkai
@@ -161,6 +162,44 @@ class OcrImageWordLayer extends StatelessWidget {
             if (showDebugBadge)
               OcrDebugBadge(acceptedCount: acceptedElementCount),
           ],
+        );
+
+        // Cubit dua jari ditangani recognizer khusus di lapisan teratas
+        // agar zoom bekerja di mana pun, termasuk saat bingkai sepenuh
+        // gambar menutupi InteractiveViewer. Satu jari tidak diterima
+        // recognizer ini, jadi seret bingkai/handle/tap tetap berjalan.
+        return RawGestureDetector(
+          behavior: HitTestBehavior.translucent,
+          gestures: <Type, GestureRecognizerFactory>{
+            PinchZoomGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  PinchZoomGestureRecognizer
+                >(() => PinchZoomGestureRecognizer(debugOwner: this), (
+                  recognizer,
+                ) {
+                  recognizer
+                    ..onPinchStart = (_) {
+                      onTriggerChanged(FrameChangeTrigger.zoomPan);
+                      onInteractivePanChanged(false);
+                      onFrameChanging?.call();
+                    }
+                    ..onPinchUpdate = (update) {
+                      transformationController.value =
+                          LensSelectionHelper.applyPinchTransform(
+                            currentMatrix: transformationController.value,
+                            previousFocalPoint: update.previousFocalPoint,
+                            focalPoint: update.focalPoint,
+                            scaleRatio: update.scaleRatio,
+                            viewportSize: viewportSize,
+                          );
+                    }
+                    ..onPinchEnd = () {
+                      onInteractivePanChanged(true);
+                      onComputeImmediate();
+                    };
+                }),
+          },
+          child: previewStack,
         );
       },
     );

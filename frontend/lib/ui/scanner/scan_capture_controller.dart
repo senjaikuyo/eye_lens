@@ -470,9 +470,9 @@ class ScanCaptureController extends ChangeNotifier {
       // Online memakai resolusi lebih tinggi (2048) daripada offline
       // (1280); jalur offline tidak diubah.
       final onlineBytes = await OcrPreprocessor.downscaleForOnlineOcr(bytes);
-      final text = await _geminiOcrService.recognizeImage(onlineBytes);
+      final result = await _geminiOcrService.recognizeImage(onlineBytes);
 
-      return _ocrService.processImageWithGemini(bytes, text);
+      return await _ocrService.processImageWithGemini(bytes, result);
     } catch (e) {
       // Gemini gagal: otomatis kembali ke PaddleOCR.
       debugPrint('[OCR] Gemini gagal, fallback ke PaddleOCR: $e');

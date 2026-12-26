@@ -11,6 +11,7 @@ import 'package:eye_lens/models/text_orientation.dart';
 import 'package:eye_lens/services/camera/image_blur_detector.dart';
 import 'package:eye_lens/services/ocr/image_orientation_analyzer.dart';
 import 'package:eye_lens/services/ocr/ocr_diagnostic_collector.dart';
+import 'package:eye_lens/services/ocr/gemini_ocr_api_service.dart';
 import 'package:eye_lens/services/ocr/ocr_engine.dart';
 import 'package:eye_lens/services/ocr/ocr_preprocessor.dart';
 import 'package:eye_lens/services/ocr/ocr_result_builder.dart';
@@ -121,42 +122,64 @@ class OcrService {
     }
   }
 
+  /// Membangun [OcrResult] dari hasil OCR online Gemini.
+  ///
+  /// Baris dengan kotak valid memakai posisi aslinya (0-1000 dipetakan ke
+  /// piksel gambar preview) agar select ala Lens menempel ke teks. Baris
+  /// tanpa kotak valid memakai kotak tumpuk rata perilaku lama hanya untuk
+  /// baris itu, teksnya tidak pernah dibuang.
   Future<OcrResult> processImageWithGemini(
     Uint8List bytes,
-    String recognizedText,
+    GeminiOcrResult result,
   ) async {
     if (_isDisposed) return OcrResult.empty;
 
     try {
       final imageSize = await ImageDimensionHelper.getImageSize(bytes);
 
-      if (recognizedText.trim().isEmpty ||
+      if (result.text.trim().isEmpty ||
           imageSize.width <= 0 ||
           imageSize.height <= 0) {
         return OcrResult.empty;
       }
 
       // Tanpa saring teks: baris hasil OCR dipertahankan apa adanya.
-      final lines = recognizedText.split('\n');
+      final lines = result.lines.isNotEmpty
+          ? result.lines
+          : [
+              for (final text in result.text.split('\n'))
+                GeminiOcrLine(text: text),
+            ];
 
-      final lineHeight = imageSize.height / lines.length;
+      final fallbackLineHeight = imageSize.height / lines.length;
+
+      Rect boxFor(int index, GeminiOcrLine line) {
+        final box = line.box;
+        if (box == null) {
+          return Rect.fromLTWH(
+            0,
+            index * fallbackLineHeight,
+            imageSize.width,
+            fallbackLineHeight,
+          );
+        }
+        final [ymin, xmin, ymax, xmax] = box;
+        return Rect.fromLTRB(
+          xmin / 1000 * imageSize.width,
+          ymin / 1000 * imageSize.height,
+          xmax / 1000 * imageSize.width,
+          ymax / 1000 * imageSize.height,
+        );
+      }
 
       final page = OcrPage(
         blocks: [
           OcrBlock(
-            text: lines.join('\n'),
+            text: lines.map((line) => line.text).join('\n'),
             boundingBox: Rect.fromLTWH(0, 0, imageSize.width, imageSize.height),
             lines: [
               for (var i = 0; i < lines.length; i++)
-                OcrLine(
-                  text: lines[i],
-                  boundingBox: Rect.fromLTWH(
-                    0,
-                    i * lineHeight,
-                    imageSize.width,
-                    lineHeight,
-                  ),
-                ),
+                OcrLine(text: lines[i].text, boundingBox: boxFor(i, lines[i])),
             ],
           ),
         ],

@@ -4,6 +4,25 @@ import 'package:http/http.dart' as http;
 
 import 'package:eye_lens/services/auth/auth_service.dart';
 
+/// Satu baris hasil OCR online beserta kotak posisinya bila tersedia.
+///
+/// [box] adalah [ymin, xmin, ymax, xmax] ternormalisasi 0-1000 dari
+/// backend; null bila backend tidak memberi kotak yang valid.
+class GeminiOcrLine {
+  final String text;
+  final List<int>? box;
+
+  const GeminiOcrLine({required this.text, this.box});
+}
+
+/// Hasil OCR online: teks lengkap dan baris-baris berkoordinat.
+class GeminiOcrResult {
+  final String text;
+  final List<GeminiOcrLine> lines;
+
+  const GeminiOcrResult({required this.text, this.lines = const []});
+}
+
 class GeminiOcrApiService {
   final http.Client _client;
 
@@ -20,7 +39,7 @@ class GeminiOcrApiService {
        _sessionProvider =
            sessionProvider ?? (authService ?? AuthService()).getSession;
 
-  Future<String> recognizeImage(List<int> imageBytes) async {
+  Future<GeminiOcrResult> recognizeImage(List<int> imageBytes) async {
     final session = await _sessionProvider();
     final token = session?.token;
 
@@ -76,6 +95,42 @@ class GeminiOcrApiService {
       throw Exception('Respons OCR online tidak valid.');
     }
 
-    return (data['text'] as String).trim();
+    return GeminiOcrResult(
+      text: (data['text'] as String).trim(),
+      lines: _parseLines(data['lines']),
+    );
+  }
+
+  /// Mengurai `lines` dari backend; respons lama tanpa `lines`
+  /// menghasilkan daftar kosong dan pemanggil memakai teks polos.
+  static List<GeminiOcrLine> _parseLines(dynamic rawLines) {
+    if (rawLines is! List) return const [];
+
+    final lines = <GeminiOcrLine>[];
+    for (final entry in rawLines) {
+      if (entry is! Map || entry['text'] is! String) continue;
+      lines.add(
+        GeminiOcrLine(
+          text: entry['text'] as String,
+          box: _parseBox(entry['box']),
+        ),
+      );
+    }
+    return lines;
+  }
+
+  static List<int>? _parseBox(dynamic rawBox) {
+    if (rawBox is! List || rawBox.length != 4) return null;
+
+    final values = <int>[];
+    for (final value in rawBox) {
+      if (value is! num) return null;
+      values.add(value.round());
+    }
+
+    final [ymin, xmin, ymax, xmax] = values;
+    if (ymin < 0 || xmin < 0 || ymax > 1000 || xmax > 1000) return null;
+    if (ymin >= ymax || xmin >= xmax) return null;
+    return values;
   }
 }

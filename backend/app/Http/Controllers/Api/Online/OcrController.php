@@ -32,11 +32,12 @@ class OcrController extends Controller
         }
 
         try {
-            $text = $gemini->recognize($validated['image']);
+            $result = $gemini->recognize($validated['image']);
 
             return response()->json([
                 'status' => 'success',
-                'text' => $text,
+                'text' => $result['text'],
+                'lines' => $result['lines'],
             ], 200);
         } catch (Throwable $e) {
             Log::error('Gemini OCR gagal', [

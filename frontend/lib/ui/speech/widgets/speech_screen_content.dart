@@ -29,6 +29,7 @@ class SpeechScreenContent extends StatelessWidget {
   final bool isDark;
   final String uiLanguageCode;
   final VoidCallback onBackPressed;
+  final bool? usedOnlineOcr;
   final VoidCallback onAppearanceOpened;
   final VoidCallback onAppearanceClosed;
 
@@ -40,6 +41,7 @@ class SpeechScreenContent extends StatelessWidget {
     required this.isDark,
     required this.uiLanguageCode,
     required this.onBackPressed,
+    this.usedOnlineOcr,
     required this.onAppearanceOpened,
     required this.onAppearanceClosed,
   });
@@ -176,6 +178,7 @@ class SpeechScreenContent extends StatelessWidget {
             isDark: isDark,
             strings: strings,
             showAppearanceButton: controller.isTextView,
+            usedOnlineOcr: usedOnlineOcr,
             onBackPressed: onBackPressed,
             onAppearancePressed: () => _openAppearanceSheet(context),
             onSettingsTap: () => context.navigator.push(

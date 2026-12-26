@@ -4,6 +4,7 @@ import 'package:eye_lens/config/app_colors.dart';
 import 'package:eye_lens/ui/shared/app_icons.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/shared/app_back_button.dart';
+import 'package:eye_lens/ui/shared/ocr_engine_badge.dart';
 
 class SpeechTopActionBar extends StatelessWidget {
   final bool isDark;
@@ -14,6 +15,7 @@ class SpeechTopActionBar extends StatelessWidget {
   final VoidCallback onFeedbackTap;
   final VoidCallback onFaqTap;
   final bool showAppearanceButton;
+  final bool? usedOnlineOcr;
 
   const SpeechTopActionBar({
     super.key,
@@ -25,6 +27,7 @@ class SpeechTopActionBar extends StatelessWidget {
     required this.onFeedbackTap,
     required this.onFaqTap,
     this.showAppearanceButton = true,
+    this.usedOnlineOcr,
   });
 
   @override
@@ -42,7 +45,13 @@ class SpeechTopActionBar extends StatelessWidget {
           tooltip: strings.back,
         ),
 
-        const Spacer(),
+        Expanded(
+          child: Center(
+            child: usedOnlineOcr == null
+                ? const SizedBox.shrink()
+                : OcrEngineBadge(isOnline: usedOnlineOcr!, isDark: isDark),
+          ),
+        ),
 
         // "Aa" Appearance Button (hanya tampil di mode teks)
         if (showAppearanceButton) ...[
@@ -71,11 +80,7 @@ class SpeechTopActionBar extends StatelessWidget {
               ),
             ),
             child: PopupMenuButton<String>(
-              icon: Icon(
-                AppIcons.moreOptions,
-                color: _circleFg,
-                size: 26,
-              ),
+              icon: Icon(AppIcons.moreOptions, color: _circleFg, size: 26),
               padding: EdgeInsets.zero,
               onSelected: (value) {
                 if (value == 'settings') {

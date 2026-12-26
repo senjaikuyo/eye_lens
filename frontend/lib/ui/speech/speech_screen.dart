@@ -24,6 +24,10 @@ class SpeechScreen extends StatefulWidget {
   final bool hasImage;
   final Uint8List? imageBytes;
   final OcrResult? ocrResult;
+
+  /// Mesin OCR hasil ini; null bila tidak diketahui (mis. dari riwayat),
+  /// badge tidak ditampilkan.
+  final bool? usedOnlineOcr;
   final DocumentAudioPlayer? audioPlayer;
 
   const SpeechScreen({
@@ -32,6 +36,7 @@ class SpeechScreen extends StatefulWidget {
     this.hasImage = false,
     this.imageBytes,
     this.ocrResult,
+    this.usedOnlineOcr,
     this.audioPlayer,
   });
 
@@ -135,6 +140,7 @@ class _SpeechScreenState extends State<SpeechScreen>
             isDark: isDark,
             uiLanguageCode: uiLang,
             onBackPressed: _handleBack,
+            usedOnlineOcr: widget.usedOnlineOcr,
             onAppearanceOpened: () => _sheetOpen = true,
             // Sheet sudah tertutup saat callback ini dipanggil; jangan
             // maybePop lagi, itu memicu PopScope -> _handleBack ->

@@ -8,6 +8,7 @@ import 'package:eye_lens/ui/scanner/widgets/ocr_processing_overlay.dart';
 import 'package:eye_lens/ui/scanner/widgets/scan_bottom_bar.dart';
 import 'package:eye_lens/ui/scanner/widgets/scan_top_bar.dart';
 import 'package:eye_lens/ui/scanner/widgets/zoom_preset_row.dart';
+import 'package:eye_lens/ui/shared/ocr_engine_badge.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
 
 class ScannerOverlayStack extends StatelessWidget {
@@ -32,7 +33,6 @@ class ScannerOverlayStack extends StatelessWidget {
     final padding = context.mediaQuery.padding;
 
     final isOnline = controller.isOcrOnlineAvailable;
-    final statusColor = isOnline ? Colors.green : Colors.orange;
 
     return Stack(
       fit: StackFit.expand,
@@ -59,7 +59,8 @@ class ScannerOverlayStack extends StatelessWidget {
           strings: strings,
         ),
 
-        // Notifikasi status koneksi sementara.
+        // Badge status koneksi sementara: chip lembut yang sama
+        // dengan badge layar hasil baca.
         if (controller.isOcrStatusNoticeVisible)
           Positioned(
             top: padding.top + 85,
@@ -67,41 +68,7 @@ class ScannerOverlayStack extends StatelessWidget {
             right: 24,
             child: IgnorePointer(
               child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black87,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isOnline
-                            ? Icons.cloud_done_rounded
-                            : Icons.cloud_off_rounded,
-                        color: statusColor,
-                        size: 21,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        isOnline ? 'ONLINE' : 'OFFLINE',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                child: OcrEngineBadge(isOnline: isOnline, isDark: isDark),
               ),
             ),
           ),

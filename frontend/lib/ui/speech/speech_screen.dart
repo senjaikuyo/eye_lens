@@ -25,7 +25,6 @@ class SpeechScreen extends StatefulWidget {
   final Uint8List? imageBytes;
   final OcrResult? ocrResult;
   final DocumentAudioPlayer? audioPlayer;
-  final bool? usedOnlineOcr;
 
   const SpeechScreen({
     super.key,
@@ -34,14 +33,14 @@ class SpeechScreen extends StatefulWidget {
     this.imageBytes,
     this.ocrResult,
     this.audioPlayer,
-    this.usedOnlineOcr,
   });
 
   @override
   State<SpeechScreen> createState() => _SpeechScreenState();
 }
 
-class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver {
+class _SpeechScreenState extends State<SpeechScreen>
+    with WidgetsBindingObserver {
   late final SpeechController _ctrl;
   bool _sheetOpen = false;
 
@@ -53,12 +52,20 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _ctrl = SpeechController(
-      initialText: widget.text, hasImage: widget.hasImage,
-      imageBytes: widget.imageBytes, ocrResult: widget.ocrResult,
-      initialFontSize: context.read<DisplayPreferencesProvider>().fontSize,
-      initialUiLanguageCode: _uiLang, audioPlayer: widget.audioPlayer,
-    )..onAnnounce = _announce..onAudioError = _showAudioError;
+    _ctrl =
+        SpeechController(
+            initialText: widget.text,
+            hasImage: widget.hasImage,
+            imageBytes: widget.imageBytes,
+            ocrResult: widget.ocrResult,
+            initialFontSize: context
+                .read<DisplayPreferencesProvider>()
+                .fontSize,
+            initialUiLanguageCode: _uiLang,
+            audioPlayer: widget.audioPlayer,
+          )
+          ..onAnnounce = _announce
+          ..onAudioError = _showAudioError;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _ctrl.initializePostFrame(
@@ -82,7 +89,8 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
   }
 
   void _announce(String t) {
-    if (mounted) SemanticsService.sendAnnouncement(View.of(context), t, TextDirection.ltr);
+    if (mounted)
+      SemanticsService.sendAnnouncement(View.of(context), t, TextDirection.ltr);
   }
 
   void _showAudioError() {
@@ -95,7 +103,8 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
   }
 
   void _handleBack() {
-    if (_ctrl.backAction != SpeechBackAction.switchToImage) return context.navigator.pop();
+    if (_ctrl.backAction != SpeechBackAction.switchToImage)
+      return context.navigator.pop();
     if (_sheetOpen) context.navigator.maybePop();
     _sheetOpen = false;
     _ctrl.switchToImageView();
@@ -106,7 +115,9 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
     final display = context.watch<DisplayPreferencesProvider>();
     final isDark = display.isDark(context);
     final strings = AppStrings.of(context);
-    final uiLang = strings.isIndonesian ? TextLanguageDetector.indonesianCode : TextLanguageDetector.englishCode;
+    final uiLang = strings.isIndonesian
+        ? TextLanguageDetector.indonesianCode
+        : TextLanguageDetector.englishCode;
     _ctrl.ttsService.setUiLanguage(uiLang);
     return ListenableBuilder(
       listenable: _ctrl,
@@ -114,11 +125,17 @@ class _SpeechScreenState extends State<SpeechScreen> with WidgetsBindingObserver
         canPop: _ctrl.backAction == SpeechBackAction.popScreen,
         onPopInvokedWithResult: (didPop, _) => didPop ? null : _handleBack(),
         child: Scaffold(
-          backgroundColor: _ctrl.isTextView ? (isDark ? AppColors.black : Colors.white) : AppColors.black,
+          backgroundColor: _ctrl.isTextView
+              ? (isDark ? AppColors.black : Colors.white)
+              : AppColors.black,
           body: SpeechScreenContent(
-            controller: _ctrl, display: display, strings: strings, isDark: isDark, uiLanguageCode: uiLang,
-            usedOnlineOcr: widget.usedOnlineOcr,
-            onBackPressed: _handleBack, onAppearanceOpened: () => _sheetOpen = true,
+            controller: _ctrl,
+            display: display,
+            strings: strings,
+            isDark: isDark,
+            uiLanguageCode: uiLang,
+            onBackPressed: _handleBack,
+            onAppearanceOpened: () => _sheetOpen = true,
             // Sheet sudah tertutup saat callback ini dipanggil; jangan
             // maybePop lagi, itu memicu PopScope -> _handleBack ->
             // switchToImageView (bug balik ke gambar).

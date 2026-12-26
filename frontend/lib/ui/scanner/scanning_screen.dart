@@ -118,7 +118,6 @@ class _ScanningScreenState extends State<ScanningScreen>
           hasImage: res.imageBytes != null,
           imageBytes: res.imageBytes,
           ocrResult: res.ocrResult,
-          usedOnlineOcr: res.usedOnlineOcr,
         ),
       ),
     );

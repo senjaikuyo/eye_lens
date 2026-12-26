@@ -34,16 +34,11 @@ class ScanCaptureSuccess {
   final Uint8List? imageBytes;
   final OcrResult? ocrResult;
 
-  /// Mesin yang benar-benar membaca gambar ini: true = Gemini online,
-  /// false = PaddleOCR offline (termasuk fallback), null = tidak diketahui.
-  final bool? usedOnlineOcr;
-
   const ScanCaptureSuccess({
     required this.text,
     required this.source,
     required this.imageBytes,
     required this.ocrResult,
-    this.usedOnlineOcr,
   });
 }
 
@@ -282,7 +277,7 @@ class ScanCaptureController extends ChangeNotifier {
 
       final stopFuture = cameraService.stop();
 
-      final (ocrResult, usedOnlineOcr) = await _processSelectedOcr(
+      final ocrResult = await _processSelectedOcr(
         bytes,
         captureMetadata: cameraService.lastCaptureMetadata,
       );
@@ -291,7 +286,6 @@ class ScanCaptureController extends ChangeNotifier {
 
       return await _validateOrAlert(
         ocrResult: ocrResult,
-        usedOnlineOcr: usedOnlineOcr,
         bytes: bytes,
         source: 'kamera',
         strings: strings,
@@ -336,7 +330,7 @@ class ScanCaptureController extends ChangeNotifier {
       final size = await ImageDimensionHelper.getImageSize(original);
       final bytes = await ImageBlurDetector.boundGalleryImage(original);
 
-      final (ocrResult, usedOnlineOcr) = await _processSelectedOcr(
+      final ocrResult = await _processSelectedOcr(
         bytes,
         captureMetadata: {
           'source': 'gallery',
@@ -348,7 +342,6 @@ class ScanCaptureController extends ChangeNotifier {
 
       return await _validateOrAlert(
         ocrResult: ocrResult,
-        usedOnlineOcr: usedOnlineOcr,
         bytes: bytes,
         source: 'galeri',
         strings: strings,
@@ -402,7 +395,6 @@ class ScanCaptureController extends ChangeNotifier {
   /// Memvalidasi hasil OCR sebelum diteruskan ke layar pembacaan.
   Future<ScanCaptureSuccess?> _validateOrAlert({
     required OcrResult ocrResult,
-    required bool usedOnlineOcr,
     required Uint8List bytes,
     required String source,
     required AppStrings strings,
@@ -432,37 +424,33 @@ class ScanCaptureController extends ChangeNotifier {
       source: source,
       imageBytes: bytes,
       ocrResult: ocrResult,
-      usedOnlineOcr: usedOnlineOcr,
     );
   }
 
   /// Memilih mesin OCR berdasarkan pengaturan pengguna.
-  Future<(OcrResult, bool)> _processSelectedOcr(
+  Future<OcrResult> _processSelectedOcr(
     Uint8List bytes, {
     Map<String, Object?> captureMetadata = const {},
   }) async {
     await settingsProvider.initialized;
 
-    if (_disposed) return (OcrResult.empty, false);
+    if (_disposed) return OcrResult.empty;
 
     final mode = settingsProvider.modePembacaan;
     debugPrint('[OCR] mode = $mode');
 
     // Mode offline: selalu gunakan PaddleOCR.
     if (mode == 'offline') {
-      return (
-        await _ocrService.processImageWithCoordinates(
-          bytes,
-          captureMetadata: captureMetadata,
-        ),
-        false,
+      return _ocrService.processImageWithCoordinates(
+        bytes,
+        captureMetadata: captureMetadata,
       );
     }
 
     // Mode otomatis: periksa koneksi internet.
     final hasInternet = await _connectivityService.hasInternetAccess();
 
-    if (_disposed) return (OcrResult.empty, false);
+    if (_disposed) return OcrResult.empty;
 
     _isCheckingConnectivity = false;
     _updateConnectivityStatus(hasInternet);
@@ -471,12 +459,9 @@ class ScanCaptureController extends ChangeNotifier {
     if (!hasInternet) {
       debugPrint('[OCR] Internet tidak tersedia, menggunakan PaddleOCR.');
 
-      return (
-        await _ocrService.processImageWithCoordinates(
-          bytes,
-          captureMetadata: captureMetadata,
-        ),
-        false,
+      return _ocrService.processImageWithCoordinates(
+        bytes,
+        captureMetadata: captureMetadata,
       );
     }
 
@@ -487,17 +472,14 @@ class ScanCaptureController extends ChangeNotifier {
       final onlineBytes = await OcrPreprocessor.downscaleForOnlineOcr(bytes);
       final text = await _geminiOcrService.recognizeImage(onlineBytes);
 
-      return (await _ocrService.processImageWithGemini(bytes, text), true);
+      return _ocrService.processImageWithGemini(bytes, text);
     } catch (e) {
       // Gemini gagal: otomatis kembali ke PaddleOCR.
       debugPrint('[OCR] Gemini gagal, fallback ke PaddleOCR: $e');
 
-      return (
-        await _ocrService.processImageWithCoordinates(
-          bytes,
-          captureMetadata: captureMetadata,
-        ),
-        false,
+      return _ocrService.processImageWithCoordinates(
+        bytes,
+        captureMetadata: captureMetadata,
       );
     }
   }

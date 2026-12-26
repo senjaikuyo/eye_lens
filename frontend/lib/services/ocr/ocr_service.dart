@@ -121,6 +121,67 @@ class OcrService {
     }
   }
 
+  Future<OcrResult> processImageWithGemini(
+    Uint8List bytes,
+    String recognizedText,
+  ) async {
+    if (_isDisposed) return OcrResult.empty;
+  
+    try {
+      final imageSize = await ImageDimensionHelper.getImageSize(bytes);
+  
+      if (recognizedText.trim().isEmpty ||
+          imageSize.width <= 0 ||
+          imageSize.height <= 0) {
+        return OcrResult.empty;
+      }
+  
+      final lines = recognizedText
+          .split('\n')
+          .map((line) => line.trim())
+          .where((line) => line.isNotEmpty)
+          .toList();
+  
+      final lineHeight = imageSize.height / lines.length;
+  
+      final page = OcrPage(
+        blocks: [
+          OcrBlock(
+            text: lines.join('\n'),
+            boundingBox: Rect.fromLTWH(
+              0,
+              0,
+              imageSize.width,
+              imageSize.height,
+            ),
+            lines: [
+              for (var i = 0; i < lines.length; i++)
+                OcrLine(
+                  text: lines[i],
+                  boundingBox: Rect.fromLTWH(
+                    0,
+                    i * lineHeight,
+                    imageSize.width,
+                    lineHeight,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
+  
+      final pageWithWordBoxes = fillMissingWordBoxes(page);
+  
+      return await OcrResultBuilder.build(
+        recognizedText: pageWithWordBoxes,
+        imageSize: imageSize,
+      );
+    } catch (e) {
+      debugPrint('[OcrService] Gemini result conversion failed: $e');
+      return OcrResult.failed();
+    }
+  }
+
   Future<OcrResult> _processImageWithCoordinates(
     Uint8List bytes, {
     required Map<String, Object?> captureMetadata,

@@ -13,7 +13,8 @@ extension DatabasePengaturanDao on DatabaseHelper {
         ((row['otomatis_putar'] as num?)?.toInt() ?? 1) == 1 &&
         ((row['kecepatan_suara'] as num?)?.toDouble() ?? 1.0) == 1.0 &&
         row['bahasa_suara'] == 'id-ID' &&
-        row['bahasa_aplikasi'] == 'id';
+        row['bahasa_aplikasi'] == 'id' &&
+        row['mode_pembacaan'] == 'offline';
   }
 
   /// True bila baris masih pada timestamp epoch baseline dan belum pernah diedit.
@@ -41,6 +42,7 @@ extension DatabasePengaturanDao on DatabaseHelper {
     'terakhir_diperbarui': DatabaseHelper.baselineTimestamp,
     'field_timestamps': DatabaseHelper.baselineFieldTimestamps,
     'is_synch': 1,
+    'mode_pembacaan': 'offline',
   };
 
   /// Memindahkan data legacy (user_id = -1) ke [userId] dalam satu transaksi.

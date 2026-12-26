@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\PengaturanController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\UsersController;
+use App\Http\Controllers\Api\Online\OcrController;
 use Illuminate\Support\Facades\Route;
 
 // Rute Publik (Registrasi OTP, Autentikasi & Reset Password)
@@ -41,4 +42,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Rute Admin Masukan (SKPL-F018)
     Route::get('/admin/masukan', [MasukanController::class, 'index']);
+
+    // Rute OCR Online
+    Route::post('/ocr/online', [OcrController::class, 'recognize'])
+    ->middleware('throttle:10,1');
 });

@@ -102,6 +102,61 @@ class SettingsSections extends StatelessWidget {
           onLanguageSelected: (lang) =>
               context.read<LanguageProvider>().setLanguage(lang),
         ),
+        
+         _sectionHeader('Mode Pembacaan'),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          leading: Icon(
+            Icons.document_scanner_outlined,
+            color: isDark ? Colors.white : AppColors.black,
+          ),
+          title: Text(
+            'Mode OCR',
+            style: TextStyle(
+              color: isDark ? Colors.white : AppColors.black,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            settings.modePembacaan == 'offline'
+                ? 'Menggunakan OCR lokal tanpa internet'
+                : 'Menggunakan OCR online dengan fallback offline',
+            style: TextStyle(
+              color: palette.muted,
+            ),
+          ),
+          trailing: DropdownButton<String>(
+            value: ['offline', 'otomatis'].contains(
+              settings.modePembacaan,
+            )
+                ? settings.modePembacaan
+                : 'offline',
+            underline: const SizedBox.shrink(),
+            dropdownColor: isDark ? AppColors.black : Colors.white,
+            style: TextStyle(
+              color: isDark ? Colors.white : AppColors.black,
+              fontSize: 14,
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'offline',
+                child: Text('Offline'),
+              ),
+              DropdownMenuItem(
+                value: 'otomatis',
+                child: Text('Otomatis'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                context
+                    .read<SettingsProvider>()
+                    .setModePembacaan(value);
+              }
+            },
+          ),
+        ),
+
         _sectionHeader(strings.sectionSound),
         SettingsAutoPlayTile(
           value: settings.autoPlayAudio,

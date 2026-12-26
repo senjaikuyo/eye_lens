@@ -12,6 +12,7 @@ import 'package:eye_lens/ui/scanner/widgets/scanner_overlay_stack.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/speech/speech_screen.dart';
 import 'package:eye_lens/utils/context_extensions.dart';
+import 'package:eye_lens/ui/settings/settings_provider.dart';
 
 /// Layar utama pemindaian kamera & galeri EyeLens.
 /// Alur Scan & OCR (Langkah 1/4): [ScanningScreen] *(di sini)* -> [OcrService] -> [HistoryProvider] -> [SpeechScreen].
@@ -24,13 +25,19 @@ class ScanningScreen extends StatefulWidget {
 
 class _ScanningScreenState extends State<ScanningScreen>
     with RouteAware, WidgetsBindingObserver {
-  final _ctrl = ScanCaptureController();
+  late final ScanCaptureController _ctrl;
   bool _subscribed = false;
 
   @override
   void initState() {
     super.initState();
+  
     WidgetsBinding.instance.addObserver(this);
+  
+    _ctrl = ScanCaptureController(
+      settingsProvider: context.read<SettingsProvider>(),
+    );
+  
     _ctrl.initialize(onHardwareCapture: _onCapture);
   }
 

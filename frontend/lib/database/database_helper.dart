@@ -31,7 +31,7 @@ class DatabaseHelper extends ChangeNotifier {
   DatabaseHelper._internal();
 
   static const int legacyUserId = -1;
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   /// Field pengaturan yang disinkronkan ke backend. `tampilkan_warna_kursor`
   /// sengaja tidak termasuk karena hanya berlaku lokal.
@@ -44,6 +44,7 @@ class DatabaseHelper extends ChangeNotifier {
     'kecepatan_suara',
     'bahasa_suara',
     'bahasa_aplikasi',
+    'mode_pembacaan',
   ];
 
   int _currentUserId = legacyUserId;

@@ -44,6 +44,7 @@ class PengaturanControllerTest extends TestCase
             $table->boolean('otomatis_putar')->default(true);
             $table->float('kecepatan_suara')->default(1.0);
             $table->string('bahasa_suara')->default('id-ID');
+            $table->string('mode_pembacaan')->default('otomatis');
             $table->string('bahasa_aplikasi')->default('id');
             $table->timestamp('terakhir_diperbarui')->useCurrent();
             $table->json('field_timestamps')->nullable();
@@ -69,7 +70,8 @@ class PengaturanControllerTest extends TestCase
     {
         $fields = [
             'tema', 'ukuran_teks', 'warna_kursor', 'kontras',
-            'otomatis_putar', 'kecepatan_suara', 'bahasa_suara', 'bahasa_aplikasi',
+            'otomatis_putar', 'kecepatan_suara', 'bahasa_suara', 'mode_pembacaan',
+            'bahasa_aplikasi',
         ];
 
         return array_merge(array_fill_keys($fields, $default), $overrides);
@@ -85,6 +87,7 @@ class PengaturanControllerTest extends TestCase
             'otomatis_putar' => false,
             'kecepatan_suara' => 1.5,
             'bahasa_suara' => 'en-US',
+            'mode_pembacaan' => 'offline',
             'bahasa_aplikasi' => 'en',
             'terakhir_diperbarui' => '2026-11-17T12:00:00.000000Z',
         ], $overrides);
@@ -97,6 +100,23 @@ class PengaturanControllerTest extends TestCase
 
         $this->assertDatabaseCount('pengaturan', 0);
         $this->assertDatabaseCount('audit_log', 0);
+    }
+
+    public function test_untouched_fields_with_epoch_timestamp_are_accepted(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        // Bentuk kiriman aplikasi setelah pengguna mengubah satu pengaturan.
+        $this->putJson('/api/pengaturan', $this->payload([
+            'field_timestamps' => $this->fieldTimestamps('1970-01-01T00:00:00.000Z', [
+                'tema' => '2026-11-17T12:00:00.000000Z',
+            ]),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('pengaturan.tema', 'dark');
+
+        $this->assertDatabaseHas('pengaturan', ['user_id' => $user->id, 'tema' => 'dark']);
     }
 
     public function test_settings_are_created_for_authenticated_user(): void

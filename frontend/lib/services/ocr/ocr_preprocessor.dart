@@ -25,25 +25,43 @@ class OcrPreprocessor {
   /// dan jalur offline tetap 1280.
   static const int maxOnlineOcrDimension = 2048;
 
-  /// Perkecil citra untuk OCR online bila sisi terpanjangnya melebihi
-  /// [maxOnlineOcrDimension], dikodekan ulang sebagai JPEG agar ukuran
-  /// unggahan tetap kecil. Citra yang sudah cukup kecil dikembalikan
-  /// apa adanya.
+  /// Ukuran maksimum unggahan OCR online. Dijaga di bawah 1 MB, batas
+  /// bawaan nginx, termasuk ruang untuk pembungkus multipart.
+  static const int maxOnlineUploadBytes = 900 * 1024;
+
+  /// Siapkan citra untuk OCR online: sisi terpanjang paling besar
+  /// [maxOnlineOcrDimension] dan ukuran berkas diupayakan tidak melebihi
+  /// [maxOnlineUploadBytes]. Citra yang sudah memenuhi keduanya
+  /// dikembalikan apa adanya, selainnya dikodekan ulang sebagai JPEG.
   static Future<Uint8List> downscaleForOnlineOcr(Uint8List bytes) async {
     final size = await ImageDimensionHelper.getImageSize(bytes);
     final longest = math.max(size.width, size.height);
-    if (longest <= maxOnlineOcrDimension) return bytes;
+    final fitsDimension = longest <= maxOnlineOcrDimension;
+    if (longest <= 0 || (fitsDimension && bytes.length <= maxOnlineUploadBytes)) {
+      return bytes;
+    }
 
-    final scale = maxOnlineOcrDimension / longest;
-    final result = await FlutterImageCompress.compressWithList(
-      bytes,
-      minWidth: math.max(1, (size.width * scale).round()),
-      minHeight: math.max(1, (size.height * scale).round()),
-      quality: 85,
-      format: CompressFormat.jpeg,
-      keepExif: false,
+    // Batas yang sama untuk lebar dan tinggi (sisi pendek target), supaya
+    // hasilnya tidak bergantung pada rotasi EXIF.
+    final scale = fitsDimension ? 1.0 : maxOnlineOcrDimension / longest;
+    final shortSide = math.max(
+      1,
+      (math.min(size.width, size.height) * scale).round(),
     );
-    return Uint8List.fromList(result);
+
+    var result = bytes;
+    for (final quality in const [85, 70, 55]) {
+      result = await FlutterImageCompress.compressWithList(
+        bytes,
+        minWidth: shortSide,
+        minHeight: shortSide,
+        quality: quality,
+        format: CompressFormat.jpeg,
+        keepExif: false,
+      );
+      if (result.length <= maxOnlineUploadBytes) break;
+    }
+    return result;
   }
 
   /// Perkecil citra bila sisi terpanjangnya melebihi [maxOcrDimension], dan

@@ -35,7 +35,8 @@ class PengaturanController extends Controller
             'bahasa_aplikasi' => ['required', 'string', 'max:20'],
             'terakhir_diperbarui' => ['required', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'field_timestamps' => ['sometimes', 'array'],
-            'field_timestamps.*' => ['date', 'after:1970-01-01', 'before:2038-01-19'],
+            // Epoch 1970 adalah penanda aplikasi untuk field yang belum pernah diubah.
+            'field_timestamps.*' => ['date', 'after_or_equal:1970-01-01', 'before:2038-01-19'],
         ]);
 
         $user = $request->user();

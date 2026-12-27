@@ -49,7 +49,8 @@ class SyncController extends Controller
             'pengaturan.bahasa_aplikasi' => ['required_with:pengaturan', 'string', 'max:20'],
             'pengaturan.terakhir_diperbarui' => ['required_with:pengaturan', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'pengaturan.field_timestamps' => ['sometimes', 'array'],
-            'pengaturan.field_timestamps.*' => ['date', 'after:1970-01-01', 'before:2038-01-19'],
+            // Epoch 1970 adalah penanda aplikasi untuk field yang belum pernah diubah.
+            'pengaturan.field_timestamps.*' => ['date', 'after_or_equal:1970-01-01', 'before:2038-01-19'],
         ]);
 
         $user = $request->user();

@@ -58,7 +58,7 @@ class ApiStatusTest extends TestCase
 
     public function test_endpoint_tidak_terdaftar_404(): void
     {
-        $this->getJson('/api/riwayat/999')->assertNotFound();
+        $this->getJson('/api/tidak-ada')->assertNotFound();
     }
 
     public function test_tanpa_token_401(): void

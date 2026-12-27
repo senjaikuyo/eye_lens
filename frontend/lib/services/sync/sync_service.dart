@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:eye_lens/database/database_helper.dart';
 import 'package:eye_lens/services/auth/auth_service.dart';
+import 'package:eye_lens/services/sync/riwayat_delete_queue.dart';
 import 'package:eye_lens/services/sync/sync_pengaturan_reconciler.dart';
 
 /// Status siklus sinkronisasi data lokal ke backend.
@@ -138,12 +139,70 @@ class SyncService {
       pendingPengaturan: pendingPengaturan,
     );
 
-    return _syncPendingRiwayat(
+    // Hapus dulu, supaya yang sudah dihapus tidak terunduh lagi.
+    await _flushRiwayatDeletes(token, userId);
+
+    final result = await _syncPendingRiwayat(
       token: token,
       userId: userId,
       settingsSynced: settingsSynced,
       hadPendingPengaturan: pendingPengaturan != null,
     );
+    if (result.success) await _downloadRiwayat(token, userId);
+    return result;
+  }
+
+  Map<String, String> _authHeaders(String token) => {
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
+
+  Future<void> _flushRiwayatDeletes(String token, int userId) async {
+    final pending = await RiwayatDeleteQueue.read(userId);
+    if (pending.isEmpty) return;
+    final baseUrl = await AuthService.getBaseUrl();
+    for (final entry in pending) {
+      final path = entry == RiwayatDeleteQueue.all
+          ? '/riwayat'
+          : '/riwayat/${Uri.encodeComponent(entry)}';
+      final response = await _client
+          .delete(Uri.parse('$baseUrl$path'), headers: _authHeaders(token))
+          .timeout(const Duration(seconds: 15));
+      // Gagal: biarkan di antrean untuk siklus berikutnya.
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        await RiwayatDeleteQueue.remove(userId, entry);
+      }
+    }
+  }
+
+  /// Mengambil riwayat teks dari server (dibuat di perangkat lain atau sebelum
+  /// pasang ulang). Kegagalan di sini tidak menggagalkan unggahan.
+  Future<void> _downloadRiwayat(String token, int userId) async {
+    try {
+      final baseUrl = await AuthService.getBaseUrl();
+      final response = await _client
+          .get(Uri.parse('$baseUrl/riwayat'), headers: _authHeaders(token))
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map || decoded['riwayat'] is! List) return;
+
+      final skip = await RiwayatDeleteQueue.read(userId);
+      if (skip.contains(RiwayatDeleteQueue.all)) return;
+      // Pengguna bisa saja berganti selama menunggu jawaban.
+      if ((await _authService.getSession())?.userId != userId) return;
+
+      await _dbHelper.insertDownloadedRiwayat(
+        (decoded['riwayat'] as List)
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList(),
+        userId: userId,
+        skip: skip,
+      );
+    } catch (e) {
+      debugPrint('Unduh riwayat gagal: ${e.runtimeType}');
+    }
   }
 
   Future<bool> _syncPendingPengaturan({

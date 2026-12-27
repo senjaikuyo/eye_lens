@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:eye_lens/services/sync/riwayat_delete_queue.dart';
 import 'package:eye_lens/database/database_helper.dart';
 import 'package:eye_lens/models/history_model.dart';
 import 'package:eye_lens/services/history/riwayat_photo_store.dart';
@@ -229,12 +230,16 @@ class HistoryProvider extends ChangeNotifier {
   Future<bool> deleteRiwayat(int idRiwayat) async {
     try {
       String? fotoPath;
+      var clientUuid = '';
       for (final item in _allItems) {
         if (item.idRiwayat == idRiwayat) {
           fotoPath = item.fotoPath;
+          clientUuid = item.clientUuid;
           break;
         }
       }
+      // Antrekan dulu agar sinkron yang sedang berjalan tidak memunculkannya lagi.
+      await RiwayatDeleteQueue.add(_dbHelper.currentUserId, clientUuid);
       final rows = await _dbHelper.deleteRiwayatById(idRiwayat);
       if (rows <= 0) return false;
       _allItems.removeWhere((item) => item.idRiwayat == idRiwayat);
@@ -242,6 +247,7 @@ class HistoryProvider extends ChangeNotifier {
       _errorMessage = null;
       if (!_disposed) notifyListeners();
       if (fotoPath != null) await _photoStore.deletePhoto(fotoPath);
+      unawaited(syncToServer());
       return true;
     } catch (_) {
       _errorMessage = 'Gagal menghapus riwayat';
@@ -253,12 +259,17 @@ class HistoryProvider extends ChangeNotifier {
   Future<bool> clearAll() async {
     try {
       final fotoPaths = await _dbHelper.getRiwayatFotoPaths();
+      await RiwayatDeleteQueue.add(
+        _dbHelper.currentUserId,
+        RiwayatDeleteQueue.all,
+      );
       await _dbHelper.clearAllRiwayat();
       _allItems.clear();
       _timeFilter = HistoryTimeFilter.all;
       _errorMessage = null;
       if (!_disposed) notifyListeners();
       await _photoStore.deletePhotos(fotoPaths);
+      unawaited(syncToServer());
       return true;
     } catch (_) {
       _errorMessage = 'Gagal membersihkan riwayat';

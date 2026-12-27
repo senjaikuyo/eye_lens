@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\MasukanController;
 use App\Http\Controllers\Api\PengaturanController;
+use App\Http\Controllers\Api\RiwayatController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\UsersController;
@@ -35,6 +36,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Route Sinkronisasi
     Route::post('/sync', [SyncController::class, 'sync']);
+
+    // Riwayat teks milik sendiri: unduh di perangkat lain dan hapus.
+    Route::middleware('throttle:60,1,riwayat')->group(function () {
+        Route::get('/riwayat', [RiwayatController::class, 'index']);
+        Route::delete('/riwayat', [RiwayatController::class, 'destroyAll']);
+        Route::delete('/riwayat/{clientUuid}', [RiwayatController::class, 'destroy']);
+    });
 
     // Pengaturan dan masukan
     Route::put('/pengaturan', [PengaturanController::class, 'update']);

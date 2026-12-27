@@ -534,4 +534,38 @@ class SyncControllerTest extends TestCase
             Riwayat::where('client_uuid', 'uuid-judul-panjang')->firstOrFail()->judul,
         );
     }
+
+    public function test_history_text_can_be_downloaded_by_its_owner_only(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner);
+        $this->postJson('/api/sync', $this->payload('uuid-milik-a'))->assertOk();
+
+        $this->getJson('/api/riwayat')
+            ->assertOk()
+            ->assertJsonPath('riwayat.0.client_uuid', 'uuid-milik-a')
+            ->assertJsonPath('riwayat.0.judul', 'Hasil Scan');
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/riwayat')->assertOk()->assertJsonCount(0, 'riwayat');
+    }
+
+    public function test_history_can_only_be_deleted_by_its_owner(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner);
+        $this->postJson('/api/sync', $this->payload('uuid-satu'))->assertOk();
+        $this->postJson('/api/sync', $this->payload('uuid-dua'))->assertOk();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->deleteJson('/api/riwayat/uuid-satu')->assertOk();
+        $this->deleteJson('/api/riwayat')->assertOk();
+        $this->assertDatabaseCount('riwayat', 2);
+
+        Sanctum::actingAs($owner);
+        $this->deleteJson('/api/riwayat/uuid-satu')->assertOk();
+        $this->assertDatabaseCount('riwayat', 1);
+        $this->deleteJson('/api/riwayat')->assertOk();
+        $this->assertDatabaseCount('riwayat', 0);
+    }
 }

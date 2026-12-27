@@ -5,10 +5,12 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:eye_lens/services/auth/auth_service.dart';
 import 'package:eye_lens/database/database_helper.dart';
+import 'package:eye_lens/services/sync/riwayat_delete_queue.dart';
 import 'package:eye_lens/services/sync/sync_service.dart';
 
 class FakeConnectivity implements Connectivity {
@@ -758,4 +760,71 @@ void main() {
       expect(row['is_synch'], 1);
     },
   );
+
+  http.Response downloadResponse(List<String> uuids) => http.Response(
+    jsonEncode({
+      'status': 'success',
+      'riwayat': [
+        for (final uuid in uuids)
+          {
+            'client_uuid': uuid,
+            'judul': 'Dari HP lain',
+            'isi_teks': 'Teks dari server',
+            'jumlah_kata': 3,
+            'sumber': 'kamera',
+            'waktu': '2026-11-17T10:00:00Z',
+          },
+      ],
+    }),
+    200,
+  );
+
+  SyncService serviceWith(FakeClient client) => SyncService(
+    authService: FakeAuthService(token: 'token', userId: 10),
+    client: client,
+    connectivity: FakeConnectivity([ConnectivityResult.wifi]),
+  );
+
+  test('14.Riwayat dari server diunduh sekali, tanpa foto', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = FakeClient(
+      (request) async => request.method == 'GET'
+          ? downloadResponse(['uuid-server'])
+          : okSyncResponse([]),
+    );
+
+    await serviceWith(client).syncPending();
+    await serviceWith(client).syncPending();
+
+    final list = await DatabaseHelper.instance.getRiwayatModelList();
+    expect(list.single.clientUuid, 'uuid-server');
+    expect(list.single.fotoPath, isNull);
+    expect(list.single.statusSinkron, 1);
+  });
+
+  test('15.Hapus dikirim ke server dan tidak terunduh lagi', () async {
+    SharedPreferences.setMockInitialValues({});
+    await RiwayatDeleteQueue.add(10, 'uuid-hapus');
+    var deleteStatus = 500;
+    final client = FakeClient((request) async {
+      if (request.method == 'DELETE') return http.Response('{}', deleteStatus);
+      if (request.method == 'GET') return downloadResponse(['uuid-hapus']);
+      return okSyncResponse([]);
+    });
+
+    // Server gagal menghapus: tetap antre dan tidak dimunculkan lagi.
+    await serviceWith(client).syncPending();
+    expect(await DatabaseHelper.instance.getRiwayatModelList(), isEmpty);
+    expect(await RiwayatDeleteQueue.read(10), contains('uuid-hapus'));
+
+    deleteStatus = 200;
+    await serviceWith(client).syncPending();
+    expect(await RiwayatDeleteQueue.read(10), isEmpty);
+    expect(
+      client.requests.any(
+        (r) => r.method == 'DELETE' && r.url.path.endsWith('/riwayat/uuid-hapus'),
+      ),
+      isTrue,
+    );
+  });
 }

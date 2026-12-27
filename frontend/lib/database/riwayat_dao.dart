@@ -158,6 +158,50 @@ extension DatabaseRiwayatDao on DatabaseHelper {
     });
   }
 
+  /// Menyimpan riwayat dari server yang belum ada di perangkat ini. Entri di
+  /// [skip] (menunggu dihapus) dilewati. Mengembalikan jumlah yang ditambahkan.
+  Future<int> insertDownloadedRiwayat(
+    List<Map<String, dynamic>> items, {
+    required int userId,
+    Set<String> skip = const <String>{},
+  }) async {
+    final db = await database;
+    final added = await db.transaction((txn) async {
+      var count = 0;
+      for (final item in items) {
+        final uuid = item['client_uuid'];
+        final teks = item['isi_teks'];
+        final waktu = DateTime.tryParse(item['waktu']?.toString() ?? '');
+        if (uuid is! String || uuid.isEmpty || teks is! String) continue;
+        if (waktu == null || skip.contains(uuid)) continue;
+        final existing = await txn.query(
+          'tbl_riwayat',
+          columns: ['id_riwayat'],
+          where: 'user_id = ? AND client_uuid = ?',
+          whereArgs: [userId, uuid],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) continue;
+        final lokal = waktu.toLocal().toIso8601String();
+        await txn.insert('tbl_riwayat', {
+          'user_id': userId,
+          'client_uuid': uuid,
+          'judul': item['judul']?.toString() ?? '',
+          'isi_teks': teks,
+          'jumlah_kata': (item['jumlah_kata'] as num?)?.toInt() ?? 0,
+          'sumber': item['sumber']?.toString() ?? 'kamera',
+          'waktu': lokal,
+          'is_synch': 1,
+          'updated_at': lokal,
+        });
+        count++;
+      }
+      return count;
+    });
+    if (added > 0) _notifyDatabaseChanged();
+    return added;
+  }
+
   Future<int> insertRiwayatModel(HistoryModel model) => insertRiwayat(
     judul: model.judul,
     isiTeks: model.isiTeks,

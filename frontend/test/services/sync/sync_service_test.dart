@@ -246,6 +246,10 @@ void main() {
 
       expect(body.containsKey('user_id'), isFalse);
       expect(body.containsKey('riwayat'), isTrue);
+      for (final item in body['riwayat'] as List) {
+        // Waktu dikirim sebagai UTC, bukan waktu lokal tanpa zona.
+        expect((item as Map)['waktu'], endsWith('Z'));
+      }
       expect(body.containsKey('pengaturan'), isFalse);
       expect(request.headers['Authorization'], 'Bearer rahasia-token');
     },

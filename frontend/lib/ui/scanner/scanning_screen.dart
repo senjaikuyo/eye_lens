@@ -101,9 +101,15 @@ class _ScanningScreenState extends State<ScanningScreen>
   }
 
   Future<void> _onCapture() async {
+    final s = AppStrings.of(context, listen: false);
     final res = await _ctrl.captureFromCamera(
-      strings: AppStrings.of(context, listen: false),
+      strings: s,
       onAnnounce: _announce,
+      onCaptureError: () {
+        if (mounted) {
+          context.showSnack(s.captureFailed, backgroundColor: AppColors.black);
+        }
+      },
     );
     if (res != null) await _openResult(res);
   }
@@ -151,62 +157,62 @@ class _ScanningScreenState extends State<ScanningScreen>
     }
   }
 
-  List<SpotlightStep> _tutorialSteps() => [
-    const SpotlightStep(
-      title: 'Ini EyeLens',
-      description: 'EyeLens membantu membaca tulisan dari foto, lalu membacakannya dengan suara. Untuk lansia dan low vision.',
+  List<SpotlightStep> _tutorialSteps(bool id) => [
+    SpotlightStep(
+      title: id ? 'Ini EyeLens' : 'This is EyeLens',
+      description: id ? 'EyeLens membantu membaca tulisan dari foto, lalu membacakannya dengan suara. Untuk lansia dan low vision.' : 'EyeLens reads text from a photo and speaks it aloud. Made for older and low vision users.',
     ),
     SpotlightStep(
-      title: 'Tombol atas',
+      title: id ? 'Tombol atas' : 'Top buttons',
       description:
-          'Flash untuk gelap, riwayat untuk hasil lama, menu untuk pengaturan.',
+          id ? 'Flash untuk gelap, riwayat untuk hasil lama, menu untuk pengaturan.' : 'Flash for dark places, history for past results, menu for settings.',
       targetKey: _topBarKey,
     ),
     SpotlightStep(
-      title: 'Perbesar dulu',
-      description: 'Ketuk 1\u00d7, 2\u00d7, atau 5\u00d7 supaya tulisan kecil lebih jelas.',
+      title: id ? 'Perbesar dulu' : 'Zoom first',
+      description: id ? 'Ketuk 1\u00d7, 2\u00d7, atau 5\u00d7 supaya tulisan kecil lebih jelas.' : 'Tap 1\u00d7, 2\u00d7, or 5\u00d7 to make small text clearer.',
       targetKey: _zoomKey,
     ),
     SpotlightStep(
-      title: 'Foto teksnya',
-      description: 'Ambil dari galeri, atau ketuk tombol besar untuk memotret.',
+      title: id ? 'Foto teksnya' : 'Capture the text',
+      description: id ? 'Ambil dari galeri, atau ketuk tombol besar untuk memotret.' : 'Pick from the gallery, or tap the big button to take a photo.',
       targetKey: _bottomBarKey,
     ),
     SpotlightStep(
-      title: 'Preview gambar',
-      description: 'Ini foto yang kamu ambil. Periksa tulisannya sudah jelas, lalu ketuk Lanjut untuk memilih teks.',
+      title: id ? 'Preview gambar' : 'Image preview',
+      description: id ? 'Ini foto yang kamu ambil. Periksa tulisannya sudah jelas, lalu ketuk Lanjut untuk memilih teks.' : 'This is your photo. Check the text is clear, then tap Next to select text.',
       targetKey: _dummyKeys.previewImage,
     ),
     SpotlightStep(
-      title: 'Pilih teksnya',
-      description: 'Geser bingkai ke bagian yang mau dibaca. Cubit untuk zoom.',
+      title: id ? 'Pilih teksnya' : 'Select the text',
+      description: id ? 'Geser bingkai ke bagian yang mau dibaca. Cubit untuk zoom.' : 'Move the frame to the part you want read. Pinch to zoom.',
       targetKey: _dummyKeys.selectFrame,
     ),
     SpotlightStep(
-      title: 'Pindah teks / gambar',
+      title: id ? 'Pindah teks / gambar' : 'Switch text / image',
       description:
-          'Ketuk ikon gambar untuk melihat foto. Ketuk T untuk balik ke teks.',
+          id ? 'Ketuk ikon gambar untuk melihat foto. Ketuk T untuk balik ke teks.' : 'Tap the image icon to see the photo. Tap T to go back to text.',
       targetKey: _dummyKeys.modeToggle,
     ),
     SpotlightStep(
-      title: 'Hasil teksnya',
-      description: 'Ini teks yang berhasil dibaca dari foto kamu.',
+      title: id ? 'Hasil teksnya' : 'The text result',
+      description: id ? 'Ini teks yang berhasil dibaca dari foto kamu.' : 'This is the text read from your photo.',
       targetKey: _dummyKeys.textResult,
     ),
     SpotlightStep(
-      title: 'Tombol Aa',
+      title: id ? 'Tombol Aa' : 'Aa button',
       description:
-          'Ketuk Aa untuk mengatur ukuran teks dan warna sorotan kata.',
+          id ? 'Ketuk Aa untuk mengatur ukuran teks dan warna sorotan kata.' : 'Tap Aa to change text size and word highlight color.',
       targetKey: _dummyKeys.appearance,
     ),
     SpotlightStep(
-      title: 'Dengarkan hasilnya',
-      description: 'Ketuk play untuk dibacakan. Geser slider dan atur kecepatan di 1\u00d7.',
+      title: id ? 'Dengarkan hasilnya' : 'Listen to the result',
+      description: id ? 'Ketuk play untuk dibacakan. Geser slider dan atur kecepatan di 1\u00d7.' : 'Tap play to listen. Drag the slider and set the speed at 1\u00d7.',
       targetKey: _dummyKeys.player,
     ),
-    const SpotlightStep(
-      title: 'Tutorial selesai',
-      description: 'Sekarang kamu siap memakai EyeLens. Ketuk Mulai untuk kembali ke kamera.',
+    SpotlightStep(
+      title: id ? 'Tutorial selesai' : 'Tutorial finished',
+      description: id ? 'Sekarang kamu siap memakai EyeLens. Ketuk Mulai untuk kembali ke kamera.' : 'You are ready to use EyeLens. Tap Start to return to the camera.',
     ),
   ];
 
@@ -252,7 +258,10 @@ class _ScanningScreenState extends State<ScanningScreen>
               ),
             if (_tutorialVisible)
               SpotlightTutorialOverlay(
-                steps: _tutorialSteps(),
+                steps: _tutorialSteps(strings.isIndonesian),
+                skipLabel: strings.isIndonesian ? 'Lewati' : 'Skip',
+                nextLabel: strings.isIndonesian ? 'Lanjut' : 'Next',
+                startLabel: strings.isIndonesian ? 'Mulai' : 'Start',
                 onFinished: _endTutorial,
                 onSkipped: _endTutorial,
                 onStepChanged: (i) => setState(() => _tutorialStep = i),

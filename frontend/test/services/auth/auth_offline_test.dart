@@ -80,7 +80,7 @@ void main() {
       expect(result, SessionValidation.valid);
       final user = await service.getUser();
       expect(user!['email'], 'baru@example.com');
-      expect(user!.containsKey('name'), isFalse);
+      expect(user.containsKey('name'), isFalse);
     });
 
     test('2. 401 menghapus sesi lokal', () async {
@@ -179,6 +179,7 @@ void main() {
 
       await provider.validateSession();
 
+      expect(provider.sessionExpired, isTrue);
       expect(provider.isAuthenticated, isFalse);
       expect(provider.isOfflineSession, isFalse);
       expect(

@@ -61,6 +61,7 @@ class SyncControllerTest extends TestCase
             $table->boolean('otomatis_putar')->default(true);
             $table->float('kecepatan_suara')->default(1.0);
             $table->string('bahasa_suara')->default('id-ID');
+            $table->string('mode_pembacaan')->default('otomatis');
             $table->string('bahasa_aplikasi')->default('id');
             $table->timestamp('terakhir_diperbarui')->useCurrent();
             $table->json('field_timestamps')->nullable();
@@ -307,6 +308,22 @@ class SyncControllerTest extends TestCase
             'client_uuid' => 'uuid-spoof',
             'user_id' => $otherUser->id,
         ]);
+    }
+
+    public function test_reading_mode_is_stored_through_sync(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $payload = $this->payload('uuid-mode');
+        $payload['pengaturan'] = $this->pengaturanPayload([
+            'mode_pembacaan' => 'offline',
+            'terakhir_diperbarui' => '2026-11-17T12:00:00.000000Z',
+        ]);
+
+        $this->postJson('/api/sync', $payload)
+            ->assertOk()
+            ->assertJsonPath('pengaturan.mode_pembacaan', 'offline');
     }
 
     public function test_newer_local_pengaturan_is_stored(): void

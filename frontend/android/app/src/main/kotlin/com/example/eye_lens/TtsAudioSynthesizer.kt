@@ -278,8 +278,8 @@ class TtsAudioSynthesizer(
                 // Guard 1x fallback ke bahasa alternatif bila voice pack offline tidak tersedia.
                 if (!outcome.success && !isSessionCancelled(sessionId)) {
                     val fallbackLang = alternateLang(targetLang)
-                    voiceAvailability[targetLang] = false
-                    missingVoices.putIfAbsent(targetLang, fallbackLang)
+                    // Timeout bisa sementara; jangan coret suaranya karena itu.
+                    val voiceMissing = outcome.errorMessage != "timeout"
                     if (segFile.exists()) segFile.delete()
                     outcome = synthesizeOneSegment(
                         sessionId = sessionId,
@@ -289,6 +289,10 @@ class TtsAudioSynthesizer(
                         outFile = segFile,
                     )
                     if (outcome.success) {
+                        if (voiceMissing) {
+                            voiceAvailability[targetLang] = false
+                            missingVoices.putIfAbsent(targetLang, fallbackLang)
+                        }
                         targetLang = fallbackLang
                     }
                 }

@@ -30,6 +30,7 @@ class AuthProvider extends ChangeNotifier {
   int? _userId;
   String? _token;
   String? _email;
+  bool _sessionExpired = false;
 
   AuthProvider({AuthService? authService})
     : _authService = authService ?? AuthService();
@@ -43,11 +44,15 @@ class AuthProvider extends ChangeNotifier {
   bool get isOfflineSession => _status == AuthStatus.offlineAuthenticated;
   bool get isAuthenticated => _token != null && _userId != null;
 
+  /// True setelah server menolak sesi tersimpan, sampai login berikutnya.
+  bool get sessionExpired => _sessionExpired;
+
   /// Memuat identitas dari sesi tersimpan dan menyelaraskan scope data lokal.
   Future<void> load() async {
     final session = await _authService.getSession();
     _applyUser(session?.user);
     _token = session?.token;
+    if (isAuthenticated) _sessionExpired = false;
     _status = isAuthenticated
         ? AuthStatus.authenticated
         : AuthStatus.unauthenticated;
@@ -75,6 +80,7 @@ class AuthProvider extends ChangeNotifier {
       case SessionValidation.invalid:
       case SessionValidation.noSession:
         _resetCredentials(AuthStatus.unauthenticated);
+        _sessionExpired = true;
         DatabaseHelper.instance.clearCurrentUser();
         notifyListeners();
       case SessionValidation.offline:

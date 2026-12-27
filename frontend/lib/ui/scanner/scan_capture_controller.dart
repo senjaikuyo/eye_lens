@@ -80,8 +80,6 @@ class ScanCaptureController extends ChangeNotifier {
   Timer? _alertTimer;
 
   // Notifikasi fallback OCR.
-  String? _ocrFallbackNotice;
-  Timer? _ocrFallbackTimer;
 
   // Status koneksi internet dan notifikasi sementara di halaman kamera.
   Timer? _connectivityTimer;
@@ -112,7 +110,6 @@ class ScanCaptureController extends ChangeNotifier {
   String get alertTitle => _alertTitle;
   String get alertMessage => _alertMessage;
 
-  String? get ocrFallbackNotice => _ocrFallbackNotice;
 
   bool get isOcrOnlineAvailable => _isOnlineAvailable;
   bool get isOcrConnectivityChecking => _isCheckingConnectivity;
@@ -255,16 +252,14 @@ class ScanCaptureController extends ChangeNotifier {
   Future<ScanCaptureSuccess?> captureFromCamera({
     required AppStrings strings,
     required ValueChanged<String> onAnnounce,
+    VoidCallback? onCaptureError,
   }) async {
     if (isProcessingOcr) return null;
 
     if (!cameraService.isInitialized) {
-      return const ScanCaptureSuccess(
-        text: 'yesterday\ntoday\ntomorrow',
-        source: 'kamera',
-        imageBytes: null,
-        ocrResult: null,
-      );
+      onCaptureError?.call();
+      onAnnounce(strings.captureFailed);
+      return null;
     }
 
     dismissNoTextAlert();
@@ -299,7 +294,16 @@ class ScanCaptureController extends ChangeNotifier {
     } catch (e) {
       debugPrint('[ScanCaptureController] Tangkap & OCR gagal: $e');
 
-      if (!_disposed) cameraService.start();
+      if (!_disposed) {
+        cameraService.start();
+        // Kegagalan harus terdengar dan terlihat, bukan diam saja.
+        final message = strings.captureFailed;
+        onCaptureError?.call();
+        onAnnounce(message);
+        _ttsService
+            .speakAlert(message, languageCode: strings.isIndonesian ? 'id-ID' : 'en-US')
+            .ignore();
+      }
 
       _setStatus(ScanStatus.ready);
       return null;
@@ -580,7 +584,6 @@ class ScanCaptureController extends ChangeNotifier {
     _hardwareKeyService.stopListening();
 
     _alertTimer?.cancel();
-    _ocrFallbackTimer?.cancel();
     _connectivityTimer?.cancel();
     _ocrStatusNoticeTimer?.cancel();
 

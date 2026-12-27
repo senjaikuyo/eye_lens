@@ -92,6 +92,8 @@ void main() {
         // Semua masih belum tersinkron: tidak boleh ada yang dihapus.
         expect(await dbHelper.getRiwayatCount(), 55);
         expect(await dbHelper.getRiwayatById(ids.first), isNotNull);
+        // Riwayat yang belum tersinkron tetap tampil walau lebih dari 50.
+        expect((await dbHelper.getRiwayatModelList()).length, 55);
 
         // Setelah ditandai tersinkron, retensi 50 berlaku.
         await dbHelper.markRiwayatSynced(ids);

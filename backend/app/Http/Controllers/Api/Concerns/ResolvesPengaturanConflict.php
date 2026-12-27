@@ -43,7 +43,10 @@ trait ResolvesPengaturanConflict
         if ($server === null) {
             $attributes = ['user_id' => $userId];
             foreach ($this->pengaturanFields as $field) {
-                $attributes[$field] = $incoming[$field];
+                // Klien lama tidak mengirim semua field; biarkan memakai default.
+                if (array_key_exists($field, $incoming)) {
+                    $attributes[$field] = $incoming[$field];
+                }
             }
             $attributes['terakhir_diperbarui'] = $this->maxTime($incomingTimes);
             $attributes['field_timestamps'] = $this->serializeTimestamps($incomingTimes);
@@ -65,7 +68,7 @@ trait ResolvesPengaturanConflict
             $serverTime = $serverTimes[$field];
 
             // Hanya field yang timestamp-nya lebih baru yang boleh menimpa.
-            if ($incomingTime->greaterThan($serverTime)) {
+            if (array_key_exists($field, $incoming) && $incomingTime->greaterThan($serverTime)) {
                 $server->{$field} = $incoming[$field];
                 $serverTimes[$field] = $incomingTime;
                 $applied = true;

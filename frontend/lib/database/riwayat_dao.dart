@@ -59,7 +59,7 @@ extension DatabaseRiwayatDao on DatabaseHelper {
         .toSet();
   }
 
-  Future<List<Map<String, dynamic>>> getRiwayatList({int limit = 50}) async {
+  Future<List<Map<String, dynamic>>> getRiwayatList({int? limit = 50}) async {
     final db = await database;
     return db.query(
       'tbl_riwayat',
@@ -168,7 +168,8 @@ extension DatabaseRiwayatDao on DatabaseHelper {
     fotoPath: model.fotoPath,
   );
 
-  Future<List<HistoryModel>> getRiwayatModelList({int limit = 50}) async {
+  /// Tanpa [limit], seluruh riwayat pengguna aktif dikembalikan.
+  Future<List<HistoryModel>> getRiwayatModelList({int? limit}) async {
     final list = await getRiwayatList(limit: limit);
     return list.map(HistoryModel.fromMap).toList();
   }

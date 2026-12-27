@@ -105,30 +105,6 @@ class ScannerOverlayStack extends StatelessWidget {
           closeLabel: strings.close,
         ),
 
-        if (controller.ocrFallbackNotice != null)
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: padding.bottom + 210,
-            child: IgnorePointer(
-              child: Material(
-                color: Colors.black87,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Text(
-                    controller.ocrFallbackNotice!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
         ScanBottomBar(
           key: bottomBarKey,
           bottomPadding: padding.bottom,

@@ -46,6 +46,7 @@ class SyncController extends Controller
             'pengaturan.otomatis_putar' => ['required_with:pengaturan', 'boolean'],
             'pengaturan.kecepatan_suara' => ['required_with:pengaturan', 'numeric', 'min:0.5', 'max:3'],
             'pengaturan.bahasa_suara' => ['required_with:pengaturan', 'string', 'max:20'],
+            'pengaturan.mode_pembacaan' => ['sometimes', 'string', 'in:offline,otomatis'],
             'pengaturan.bahasa_aplikasi' => ['required_with:pengaturan', 'string', 'max:20'],
             'pengaturan.terakhir_diperbarui' => ['required_with:pengaturan', 'date', 'after:1970-01-01', 'before:2038-01-19'],
             'pengaturan.field_timestamps' => ['sometimes', 'array'],

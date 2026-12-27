@@ -12,6 +12,10 @@ class Pengaturan extends Model
 
     protected $table = 'pengaturan';
 
+    protected $attributes = [
+        'mode_pembacaan' => 'otomatis',
+    ];
+
     protected $fillable = [
         'user_id',
         'tema',

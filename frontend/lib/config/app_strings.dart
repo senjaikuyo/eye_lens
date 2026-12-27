@@ -117,6 +117,12 @@ class AppStrings {
       ? 'Kamera gagal diinisialisasi. Pastikan izin kamera aktif.'
       : 'Camera failed to initialize. Please check permissions.';
   String get retry => isIndonesian ? 'Coba Lagi' : 'Retry';
+  String get captureFailed => isIndonesian
+      ? 'Gagal memindai. Silakan coba lagi.'
+      : 'Scan failed. Please try again.';
+  String get sessionExpired => isIndonesian
+      ? 'Sesi Anda berakhir. Silakan masuk lagi.'
+      : 'Your session has ended. Please log in again.';
   String get galleryLatestSemantics => isIndonesian
       ? 'Buka galeri, foto terakhir'
       : 'Open gallery, latest photo';

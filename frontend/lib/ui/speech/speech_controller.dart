@@ -33,6 +33,7 @@ enum SpeechAlertStatus { none, noText, missingVoice }
 /// 4. [TtsAudioSynthesizer] / [TtsService] — sintesis WAV / fallback TTS
 class SpeechController extends ChangeNotifier {
   static const String _speechLanguageModeKey = 'speech_language_mode';
+  static const String _speechSpeedKey = 'speech_speed';
 
   final TtsService ttsService = TtsService();
   final LensSelectionController lensSelectionController =
@@ -151,6 +152,7 @@ class SpeechController extends ChangeNotifier {
     required bool autoPlayEnabled,
   }) async {
     await _loadPersistedLanguageMode();
+    await _loadPersistedSpeed();
     if (_disposed) return;
     await ttsService.refreshVoiceAvailability(resetNotifications: true);
     if (_disposed) return;
@@ -329,6 +331,25 @@ class SpeechController extends ChangeNotifier {
     };
     _notify();
     player.setSpeed(_speed).ignore();
+    _persistSpeed().ignore();
+  }
+
+  Future<void> _loadPersistedSpeed() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getDouble(_speechSpeedKey);
+      if (saved != null && const [1.0, 1.25, 1.5, 2.0].contains(saved)) {
+        _speed = saved;
+        _notify();
+      }
+    } catch (_) {
+      // Tanpa penyimpanan, pakai kecepatan normal.
+    }
+  }
+
+  Future<void> _persistSpeed() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_speechSpeedKey, _speed);
   }
 
   Future<void> selectLanguage(

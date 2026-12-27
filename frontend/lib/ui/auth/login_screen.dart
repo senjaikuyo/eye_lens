@@ -18,7 +18,9 @@ import 'package:eye_lens/utils/error_message.dart';
 /// Alur Startup & Auth (Langkah 3 dari 5):
 /// 1. `main.dart` -> 2. [SplashScreen] -> 3. [LoginScreen] *(di sini)* -> 4. [AuthProvider] -> 5. [AuthService]
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool sessionExpired;
+
+  const LoginScreen({super.key, this.sessionExpired = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -34,6 +36,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.sessionExpired) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.showSnack(
+        AppStrings.of(context, listen: false).sessionExpired,
+        backgroundColor: Colors.red,
+      );
+    });
+  }
 
   @override
   void dispose() {

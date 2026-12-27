@@ -217,6 +217,13 @@ class SyncService {
     );
   }
 
+  /// Waktu lokal tersimpan tanpa zona; kirim sebagai UTC agar server tidak
+  /// menganggapnya sudah UTC. Nilai yang tidak terbaca dikirim apa adanya.
+  static Object? _toUtcIso(Object? value) {
+    final parsed = value is String ? DateTime.tryParse(value) : null;
+    return parsed?.toUtc().toIso8601String() ?? value;
+  }
+
   Future<http.Response> _postRiwayatBatch(
     String token,
     List<Map<String, dynamic>> pending,
@@ -231,7 +238,7 @@ class SyncService {
               'isi_teks': row['isi_teks'],
               'jumlah_kata': row['jumlah_kata'],
               'sumber': row['sumber'],
-              'waktu': row['waktu'],
+              'waktu': _toUtcIso(row['waktu']),
             },
           )
           .toList(),

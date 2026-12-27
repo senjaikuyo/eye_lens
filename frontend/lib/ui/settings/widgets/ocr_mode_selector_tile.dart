@@ -42,17 +42,6 @@ class OcrModeSelectorTile extends StatelessWidget {
               fontWeight: isHighContrast ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            selected == 'offline'
-                ? strings.ocrModeOfflineSubtitle
-                : strings.ocrModeAutomaticSubtitle,
-            style: TextStyle(
-              color: palette.muted,
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
           const SizedBox(height: 10),
           AppSegmentedControl<String>(
             palette: palette,

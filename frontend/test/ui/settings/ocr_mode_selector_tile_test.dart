@@ -34,7 +34,8 @@ void main() {
       expect(find.byType(DropdownButton<String>), findsNothing);
       expect(find.text('Otomatis'), findsOneWidget);
       expect(find.text('Offline'), findsOneWidget);
-      expect(find.text('Menggunakan OCR lokal tanpa internet'), findsOneWidget);
+      expect(find.text('Mode OCR'), findsOneWidget);
+      expect(find.textContaining('Menggunakan OCR'), findsNothing);
     });
 
     testWidgets('mengetuk Otomatis memilih mode otomatis', (tester) async {

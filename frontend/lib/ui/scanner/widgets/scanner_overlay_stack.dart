@@ -17,6 +17,9 @@ class ScannerOverlayStack extends StatelessWidget {
   final bool isDark;
   final VoidCallback onCapture;
   final VoidCallback onGallery;
+  final GlobalKey? topBarKey;
+  final GlobalKey? zoomKey;
+  final GlobalKey? bottomBarKey;
 
   const ScannerOverlayStack({
     super.key,
@@ -25,6 +28,9 @@ class ScannerOverlayStack extends StatelessWidget {
     required this.isDark,
     required this.onCapture,
     required this.onGallery,
+    this.topBarKey,
+    this.zoomKey,
+    this.bottomBarKey,
   });
 
   @override
@@ -52,6 +58,7 @@ class ScannerOverlayStack extends StatelessWidget {
         ),
 
         ScanTopBar(
+          key: topBarKey,
           topPadding: padding.top,
           isFlashOn: controller.isFlashOn,
           onToggleFlash: controller.toggleFlash,
@@ -79,6 +86,7 @@ class ScannerOverlayStack extends StatelessWidget {
           bottom: padding.bottom + 140,
           child: Center(
             child: ZoomPresetRow(
+              key: zoomKey,
               currentZoom: controller.currentZoom,
               minZoom: controller.minZoom,
               maxZoom: controller.maxZoom,
@@ -122,6 +130,7 @@ class ScannerOverlayStack extends StatelessWidget {
           ),
 
         ScanBottomBar(
+          key: bottomBarKey,
           bottomPadding: padding.bottom,
           gallerySemanticsLabel: strings.galleryLatestSemantics,
           captureSemanticsLabel: strings.shutterSemantics,

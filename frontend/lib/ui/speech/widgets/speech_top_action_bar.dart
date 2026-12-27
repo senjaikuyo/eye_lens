@@ -16,6 +16,7 @@ class SpeechTopActionBar extends StatelessWidget {
   final VoidCallback onFaqTap;
   final bool showAppearanceButton;
   final bool? usedOnlineOcr;
+  final GlobalKey? appearanceButtonKey;
 
   const SpeechTopActionBar({
     super.key,
@@ -28,6 +29,7 @@ class SpeechTopActionBar extends StatelessWidget {
     required this.onFaqTap,
     this.showAppearanceButton = true,
     this.usedOnlineOcr,
+    this.appearanceButtonKey,
   });
 
   @override
@@ -55,13 +57,16 @@ class SpeechTopActionBar extends StatelessWidget {
 
         // "Aa" Appearance Button (hanya tampil di mode teks)
         if (showAppearanceButton) ...[
-          _buildCircleButton(
-            onTap: onAppearancePressed,
-            child: Text(
-              'Aa',
-              style: textTheme.labelLarge?.copyWith(
-                color: _circleFg,
-                fontWeight: FontWeight.w800,
+          KeyedSubtree(
+            key: appearanceButtonKey,
+            child: _buildCircleButton(
+              onTap: onAppearancePressed,
+              child: Text(
+                'Aa',
+                style: textTheme.labelLarge?.copyWith(
+                  color: _circleFg,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),

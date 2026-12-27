@@ -338,12 +338,6 @@ class AppStrings {
   String get ocrMode => isIndonesian ? 'Mode OCR' : 'OCR Mode';
   String get ocrModeAutomatic => isIndonesian ? 'Otomatis' : 'Automatic';
   String get ocrModeOffline => 'Offline';
-  String get ocrModeOfflineSubtitle => isIndonesian
-      ? 'Menggunakan OCR lokal tanpa internet'
-      : 'Uses local OCR without internet';
-  String get ocrModeAutomaticSubtitle => isIndonesian
-      ? 'Menggunakan OCR online dengan fallback offline'
-      : 'Uses online OCR with offline fallback';
   String get faq => 'FAQ';
   String get about => isIndonesian ? 'Tentang' : 'About';
   String get logOut => isIndonesian ? 'Keluar' : 'Log Out';

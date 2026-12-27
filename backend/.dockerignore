@@ -8,3 +8,11 @@ storage/logs/*.log
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
+
+# Exclude private encryption backups from Docker build context
+storage/app/private/encryption_exports/
+
+# Exclude private runtime data from Docker build context
+storage/app/private/
+
+storage/app/server-encryption/

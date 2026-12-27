@@ -48,7 +48,8 @@ class AuthHttpHelper {
     final message = data['message'];
     if (message is String &&
         message.trim().isNotEmpty &&
-        message != 'Too Many Requests') {
+        message != 'Too Many Requests' &&
+        message != 'Too Many Attempts.') {
       return message;
     }
 

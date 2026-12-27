@@ -134,7 +134,7 @@ class AuthService {
         'password_confirmation': passwordConfirmation,
         'registration_token': ?registrationToken,
       },
-      fallbackError: 'Registration failed',
+      fallbackError: 'Pendaftaran gagal. Silakan coba lagi.',
     );
   }
 
@@ -151,7 +151,7 @@ class AuthService {
     return _postAuth(
       endpoint: '/login',
       body: {'email': email, 'password': password},
-      fallbackError: 'Login failed',
+      fallbackError: 'Gagal masuk. Periksa email dan kata sandi.',
     );
   }
 

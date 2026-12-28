@@ -90,7 +90,14 @@ class UsersController extends Controller
         $email = (string) $request->input('email');
         $code = trim((string) $request->input('code'));
 
-        $registrationToken = $this->authService->verifyOtp($email, $code, 'register');
+        try {
+            $registrationToken = $this->authService->verifyOtp($email, $code, 'register');
+        } catch (ValidationException $e) {
+            // Akun belum ada pada tahap ini, sehingga pelaku tercatat 'unknown'.
+            $this->auditService->logActivity($request, null, 'VERIFY_OTP', 'users', 'FAILED');
+
+            throw $e;
+        }
 
         return response()->json([
             'message' => 'Kode verifikasi valid.',
@@ -212,6 +219,13 @@ class UsersController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
+
+        $this->auditService->logActivity(
+            $request,
+            $request->user(),
+            'USER_LOGOUT',
+            'Mobile Logout API',
+        );
 
         return response()->json([
             'message' => 'Logged out successfully',

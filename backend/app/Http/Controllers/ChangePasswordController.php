@@ -139,7 +139,20 @@ class ChangePasswordController extends Controller
         $email = $this->authService->normalizeEmail((string) $request->input('email'));
         $code = trim((string) $request->input('code'));
 
-        $resetToken = $this->authService->verifyOtp($email, $code);
+        try {
+            $resetToken = $this->authService->verifyOtp($email, $code);
+        } catch (ValidationException $e) {
+            $this->auditService->logActivity(
+                $request,
+                $this->findUserByEmail($email),
+                'VERIFY_OTP',
+                'users',
+                'FAILED',
+            );
+
+            throw $e;
+        }
+
         $user = $this->findUserByEmail($email);
 
         if ($user !== null) {

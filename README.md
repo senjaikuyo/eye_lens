@@ -1,473 +1,388 @@
 # EyeLens
 
-**EyeLens** adalah aplikasi pembaca teks mandiri berbasis mobile (*Flutter*) dan backend cloud (*Laravel*) yang dirancang khusus untuk membantu **lansia (45+ tahun) dengan presbiopia** dan penderita **low vision**. Aplikasi ini mengusung arsitektur **Hybrid Offline-First**, memungkinkan pengguna memotret dan mendengarkan teks obat, struk, atau dokumen cetak secara instan tanpa membutuhkan kuota internet.
+EyeLens adalah aplikasi Android untuk membaca teks cetak, dibuat untuk pengguna usia 45 tahun ke atas dan penderita low vision. Pengguna memotret label obat, struk, atau dokumen, lalu teksnya bisa diperbesar atau dibacakan.
 
----
+Aplikasinya ditulis dengan Flutter. Backend Laravel mengurus akun, sinkronisasi, OCR online, dan panel admin.
 
-## Fitur Utama
-- **Digital Magnifier (1.0x – 10.0x)**: Perbesaran kamera fleksibel via slider kanan atau swipe 1 jari vertikal.
-- **On-Device OCR**: Ekstraksi teks aksara Latin langsung di memori RAM via Google ML Kit tanpa internet.
-- **Text-to-Speech (TTS) & Auto-Scroll**: Pembacaan suara otomatis dengan penyorotan kata aktif yang otomatis bergulir mengikuti alur bacaan.
-- **Sinkronisasi Offline-First**: Riwayat dan pengaturan disimpan lokal (SQLite) lalu disinkronkan ke server saat online.
-- **Panel Admin**: Login admin, dasbor, log aktivitas, dan halaman Masukan (feedback) pengguna.
+Proyek PBL TRPL308.
 
----
+## Daftar Isi
 
-## Struktur Monorepo
+- [Fitur](#fitur)
+- [Struktur Repositori](#struktur-repositori)
+- [Prasyarat](#prasyarat)
+- [Menjalankan Backend](#menjalankan-backend)
+- [Menjalankan Aplikasi](#menjalankan-aplikasi)
+- [Build APK Rilis](#build-apk-rilis)
+- [Panel Admin](#panel-admin)
+- [API](#api)
+- [Data dan Keamanan](#data-dan-keamanan)
+- [Pengujian](#pengujian)
+- [Docker](#docker)
+- [Troubleshooting](#troubleshooting)
+
+## Fitur
+
+### Memindai
+
+- Kamera dengan tombol perbesaran 1x, 2x, dan 5x. Perbesaran juga bisa diatur dengan cubit dua jari atau geser satu jari ke atas dan bawah, sampai 10x sesuai kemampuan HP.
+- Tombol volume bisa dipakai untuk memotret.
+- Gambar bisa diambil dari galeri.
+- Tutorial sorot muncul saat layar kamera pertama kali dibuka.
+
+### OCR
+
+| Mode | Cara kerja |
+| --- | --- |
+| Otomatis (bawaan) | Kalau ada internet, foto dikirim ke backend lalu dibaca Google Gemini. Kalau tidak ada internet atau gagal, aplikasi memakai OCR di HP. |
+| Offline | Selalu memakai OCR di HP. Foto tidak dikirim ke mana pun. |
+
+OCR di HP memakai PaddleOCR PP-OCRv5. Modelnya sudah ikut di dalam APK, jadi tidak perlu diunduh.
+
+### Membaca
+
+- Tampilan gambar, dengan teks yang bisa dipilih langsung di atas foto.
+- Tampilan teks, dengan ukuran huruf 18 sampai 54.
+- Suara Bahasa Indonesia dan Inggris. Bahasa teks dideteksi otomatis.
+- Kata yang sedang dibaca disorot, dan layar ikut bergulir.
+- Kecepatan 1x, 1.25x, 1.5x, atau 2x, penggeser posisi, dan opsi putar otomatis.
+
+### Riwayat
+
+- Tampilan foto atau daftar.
+- Filter Semua, Hari ini, Minggu ini, dan Bulan ini.
+- Hapus satu per satu atau sekaligus.
+
+### Akun dan Sinkronisasi
+
+- Daftar dengan kode OTP lewat email, masuk, lupa kata sandi, dan ganti kata sandi.
+- Akun diperlukan saat pertama kali memakai aplikasi. Sesudah masuk, aplikasi tetap bisa dipakai tanpa internet. Keluar dari akun membutuhkan internet.
+- Teks riwayat dan pengaturan disinkronkan ke server. Di perangkat lain, aplikasi mengambil sampai 50 riwayat terbaru.
+- Foto riwayat hanya disimpan di HP.
+
+### Tampilan dan Bantuan
+
+- Tema terang, gelap, atau mengikuti sistem.
+- Mode kontras tinggi dan pilihan warna sorotan.
+- Bahasa antarmuka Indonesia atau Inggris.
+- FAQ dan formulir masukan.
+
+### Platform
+
+Android 7.0 (API 24) ke atas. iOS belum didukung. Proyek ini belum punya folder `ios/`, dan sintesis suara ke berkas audio ditulis khusus untuk Android.
+
+## Struktur Repositori
+
 ```text
 eye_lens/
-├── backend/     # REST API & panel admin Laravel (Sanctum, MySQL/MariaDB)
-├── frontend/    # Aplikasi mobile Flutter (Android, iOS)
-├── docker/      # Konfigurasi pendukung Docker (MySQL init, nginx)
+├── frontend/              Aplikasi Flutter
+│   ├── lib/               config, database, models, services, ui, utils
+│   ├── android/           Kode native untuk sintesis suara ke WAV
+│   ├── assets/models/     Model PP-OCRv5
+│   ├── test/              Tes unit dan widget
+│   └── integration_test/  Tes yang berjalan di perangkat
+├── backend/               REST API dan panel admin Laravel
+├── docker/                Skrip awal database untuk Docker
+├── .github/workflows/     CI
 └── docker-compose.yml
 ```
 
----
-
 ## Prasyarat
 
-| Komponen | Versi minimum | Diuji pada |
+| Komponen | Versi | Diuji pada |
 | --- | --- | --- |
-| PHP | 8.3+ (lihat `backend/composer.json`) | 8.5.9 |
+| PHP | 8.3 ke atas | 8.3 (CI), 8.5.9 |
 | Composer | 2.x | 2.10.2 |
-| Node.js | `^20.19.0` atau `>=22.12.0` (syarat Vite 8) | 24.19.0 |
-| npm | 10+ | 12.0.2 |
-| MySQL / MariaDB | MySQL 8 / MariaDB 10.11 | MySQL 8.4 |
-| Flutter | stable dengan **Dart >= 3.13.3** | Flutter 3.50.1 (Dart 3.14) |
-| Android SDK | untuk build/run APK | — |
+| Node.js | `^20.19.0` atau `>=22.12.0` | 22 (CI), 24.19.0 |
+| MySQL atau MariaDB | MySQL 8 atau MariaDB 10.11 | MySQL 8.4 |
+| Flutter | stable dengan Dart 3.13.3 ke atas | 3.50.1, 3.50.4 (CI) |
+| Android SDK dan JDK | JDK 17 ke atas | JDK 25 |
 
-Ekstensi PHP yang dibutuhkan backend: `ctype`, `filter`, `hash`, `mbstring`, `openssl`, `session`, `tokenizer`, `pdo`, `pdo_mysql`.
-Untuk menjalankan **test backend** tambahkan `pdo_sqlite`, `sqlite3`, serta `dom`, `xml`, dan `xmlwriter` (biasanya sudah ikut paket PHP) — dibahas di bagian [Test](#4-menjalankan-test).
+Ekstensi PHP: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `intl`, `bcmath`. Untuk tes backend tambahkan `pdo_sqlite` dan `sqlite3`.
 
----
+## Menjalankan Backend
 
-## Setup Cepat
-
-Jika semua prasyarat sudah terpasang dan database sudah dibuat (lihat [2.3](#23-siapkan-database-mysqlmariadb)):
+### 1. Ambil kode dan pasang dependensi
 
 ```bash
-# Backend
-cd backend
-composer install
-cp .env.example .env          # Windows cmd: copy .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-npm install
-npm run build
-php artisan serve --host=0.0.0.0 --port=8000
-
-# Frontend (terminal lain)
-cd ../frontend
-flutter pub get
-flutter run
-```
-
----
-
-## 1. Clone Repositori
-
-```bash
-git clone <URL-REPOSITORI> eye_lens
-cd eye_lens
-```
-
----
-
-## 2. Setup Backend (Laravel)
-
-Semua perintah di bagian ini dijalankan dari folder `backend/`.
-
-### 2.1 Pasang dependensi PHP dan Node.js
-
-```bash
-cd backend
+git clone https://github.com/senjaikuyo/eye_lens.git
+cd eye_lens/backend
 composer install
 npm install
-```
-
-> `npm ci` juga bisa dipakai untuk instalasi yang persis mengikuti `package-lock.json`.
-
-### 2.2 Buat file environment dan application key
-
-```bash
-cp .env.example .env          # Windows cmd: copy .env.example .env
+cp .env.example .env
 php artisan key:generate
 ```
 
-> Di **PowerShell**, `cp` adalah alias `Copy-Item`, jadi perintah di atas tetap jalan. Di **cmd/Cmder**, gunakan `copy .env.example .env`.
+### 2. Buat database
 
-Perintah `key:generate` mengisi `APP_KEY` di `.env`. Tanpa langkah ini Laravel akan menolak berjalan dengan error *"No application encryption key has been specified"*.
-
-Nilai default `.env.example` sudah disesuaikan dengan database lokal yang dibuat di langkah berikut (`db_eyelens` / `eyelens_app` / `eyelens123`). Jika memakai kredensial lain, ubah bagian ini di `.env`:
-
-```env
-APP_URL=http://localhost:8000
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=db_eyelens
-DB_USERNAME=eyelens_app
-DB_PASSWORD=eyelens123
-```
-
-Setiap kali `.env` diubah, bersihkan cache konfigurasi:
-
-```bash
-php artisan config:clear
-```
-
-### 2.3 Siapkan database MySQL/MariaDB
-
-Buat database dan user aplikasi. Pilih salah satu cara berikut.
-
-**Linux/macOS (terminal):**
-```bash
-sudo mariadb -e "CREATE DATABASE IF NOT EXISTS db_eyelens CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'eyelens_app'@'127.0.0.1' IDENTIFIED BY 'eyelens123';
-GRANT ALL PRIVILEGES ON db_eyelens.* TO 'eyelens_app'@'127.0.0.1';
-FLUSH PRIVILEGES;"
-```
-
-**Windows (cmd / Cmder / PowerShell):**
-```bat
-"C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS db_eyelens CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'eyelens_app'@'127.0.0.1' IDENTIFIED BY 'eyelens123'; GRANT ALL PRIVILEGES ON db_eyelens.* TO 'eyelens_app'@'127.0.0.1'; FLUSH PRIVILEGES;"
-```
-
-> Di **PowerShell**, awali path dengan `&`: `& "C:\laragon\...\mysql.exe" -u root -e "..."`. Di **cmd/Cmder** jangan pakai `&` (bisa error `& was unexpected at this time`).
-
-**Lewat phpMyAdmin/HeidiSQL:** buat database `db_eyelens`, lalu jalankan SQL berikut:
+Jalankan SQL ini sebagai root, misalnya lewat HeidiSQL atau phpMyAdmin. Ganti `ganti_password_ini` dengan kata sandimu.
 
 ```sql
-CREATE USER IF NOT EXISTS 'eyelens_app'@'127.0.0.1' IDENTIFIED BY 'eyelens123';
+CREATE DATABASE IF NOT EXISTS db_eyelens CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'eyelens_app'@'127.0.0.1' IDENTIFIED BY 'ganti_password_ini';
 GRANT ALL PRIVILEGES ON db_eyelens.* TO 'eyelens_app'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
-Cek koneksi:
+### 3. Isi `.env`
+
+| Variabel | Keterangan |
+| --- | --- |
+| `DB_PASSWORD` | Sama dengan kata sandi database di atas. |
+| `DB_ENCRYPTION_KEY` | **Wajib.** Kunci enkripsi teks riwayat. Jangan diganti setelah ada data, karena data lama tidak bisa dibuka lagi. |
+| `MAIL_*` | Akun SMTP untuk mengirim OTP. Lihat [Email OTP](#email-otp). |
+| `GEMINI_API_KEY` | Kunci API Gemini untuk OCR online. Kunci ini hanya disimpan di server. |
+| `GEMINI_MODEL` | Ganti isian contoh dengan nama model, misalnya `gemini-3.5-flash-lite`. |
+| `GEMINI_DAILY_LIMIT` | Kuota OCR online per hari untuk semua pengguna. Bawaan 450. |
+| `OTP_*` | Masa berlaku, jeda kirim ulang, dan batas percobaan OTP. |
+| `SANCTUM_EXPIRATION` | Masa berlaku token dalam menit. Bawaan 90 hari. |
+
+Membuat nilai acak untuk `DB_ENCRYPTION_KEY`:
 
 ```bash
-# Linux/macOS
-mariadb -u eyelens_app -peyelens123 -h 127.0.0.1 -e "SELECT DATABASE();" db_eyelens
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 ```
 
-```bat
-:: Windows (cmd/Cmder; PowerShell: tambahkan & di depan path)
-"C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u eyelens_app -peyelens123 -h 127.0.0.1 -e "SELECT DATABASE();" db_eyelens
-```
+Setiap kali `.env` berubah, jalankan `php artisan config:clear`.
 
-### 2.4 Jalankan migrasi dan seeder
+### 4. Migrasi, aset, dan server
 
 ```bash
 php artisan migrate --seed
-```
-
-Perintah ini membuat seluruh tabel (termasuk `audit_log` dengan skema terbaru) dan menambahkan akun admin bawaan. Untuk mengulang dari database kosong:
-
-```bash
-php artisan migrate:fresh --seed
-```
-
-> **Peringatan:** `migrate:fresh` menghapus seluruh data di database. Jangan jalankan di database berisi data penting. Saat migrasi di database produksi, backup terlebih dahulu.
-
-### 2.5 Build aset (Vite)
-
-```bash
 npm run build
-```
-
-Aset panel admin (Tailwind + Vite) harus dibangun agar halaman tidak error *"Unable to locate file in Vite manifest"*. Untuk pengembangan dengan hot reload:
-
-```bash
-npm run dev
-```
-
-### 2.6 Jalankan server backend
-
-```bash
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-- `http://localhost:8000` untuk akses dari komputer.
-- `--host=0.0.0.0` membuat server bisa diakses HP pada jaringan yang sama (gunakan IP LAN komputer, mis. `http://192.168.1.10:8000`).
-- API tersedia di bawah prefix `/api`.
+Di terminal kedua, jalankan pekerja antrean:
 
-### 2.7 Akun admin dan halaman panel
+```bash
+php artisan queue:work
+```
 
-Seeder membuat akun berikut:
+> Email OTP dikirim lewat antrean. Tanpa `queue:work`, aplikasi bilang kode sedang dikirim, tetapi emailnya tidak pernah sampai. Alternatif untuk pengembangan: set `QUEUE_CONNECTION=sync` di `.env`.
 
-| Field | Nilai |
-| --- | --- |
-| Email | `admin@gmail.com` |
-| Password | `admin123` |
-| Role | `admin` |
+### Email OTP
 
-Halaman panel:
+Contoh dengan Gmail. Aktifkan Verifikasi 2 Langkah, lalu buat [App Password](https://myaccount.google.com/apppasswords).
 
-| URL | Keterangan |
-| --- | --- |
-| `/` | Form login admin |
-| `/admin/dashboard` | Dasbor admin |
-| `/admin/logActivity` | Log aktivitas |
-| `/admin/feedback` | Masukan/feedback pengguna |
+```env
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=email_anda@gmail.com
+MAIL_PASSWORD=app_password_16_digit
+MAIL_FROM_ADDRESS=email_anda@gmail.com
+MAIL_FROM_NAME="EyeLens"
+```
 
----
+Uji koneksi SMTP:
 
-## 3. Setup Frontend (Flutter)
+```bash
+php artisan mail:test email_anda@gmail.com
+```
 
-Semua perintah di bagian ini dijalankan dari folder `frontend/`.
+Perintah ini mengirim langsung tanpa antrean. Kalau berhasil tetapi OTP tetap tidak masuk, periksa `queue:work`.
 
-### 3.1 Unduh dependensi
+Tanpa SMTP, set `MAIL_MAILER=log`. Kode OTP akan tercatat di `storage/logs/laravel.log`.
+
+## Menjalankan Aplikasi
 
 ```bash
 cd frontend
 flutter pub get
-```
-
-Pastikan versi Dart memenuhi `environment.sdk` di `pubspec.yaml` (saat ini `^3.13.3`). Jika `flutter pub get` gagal karena versi SDK, perbarui Flutter:
-
-```bash
-flutter upgrade
-flutter doctor
-```
-
-### 3.2 Hubungkan aplikasi ke backend
-
-Base URL API ditentukan otomatis:
-
-- Android Emulator → `http://10.0.2.2:8000/api`
-- Desktop/Web/iOS Simulator → `http://127.0.0.1:8000/api`
-
-Untuk **HP Android fisik**, arahkan ke IP LAN komputer:
-
-```bash
 flutter run --dart-define=API_BASE_URL=http://192.168.1.10:8000/api
 ```
 
-Nilainya juga bisa diubah dari menu pengaturan server di dalam aplikasi (disimpan di `SharedPreferences`). Alamat akan otomatis ditambah `/api` bila belum ada.
+Ganti alamatnya sesuai tempat aplikasi berjalan:
 
-Pastikan:
-1. Backend berjalan dengan `--host=0.0.0.0`.
-2. HP dan komputer berada di jaringan yang sama.
-3. Firewall mengizinkan port `8000`.
+| Perangkat | `API_BASE_URL` |
+| --- | --- |
+| Emulator Android | `http://10.0.2.2:8000/api` |
+| HP fisik | `http://<IP komputer>:8000/api` |
 
-### 3.3 Jalankan aplikasi
+> Tanpa `--dart-define`, aplikasi memakai **server produksi** EyeLens ([auth_session_storage.dart](frontend/lib/services/auth/auth_session_storage.dart)). Selalu sertakan alamat lokal saat mengembangkan.
 
-```bash
-flutter devices       # pastikan HP/emulator terdeteksi
-flutter run
+Untuk HP fisik, pastikan server berjalan dengan `--host=0.0.0.0`, HP dan komputer satu jaringan, dan port 8000 terbuka di firewall.
+
+Untuk mencoba tampilan tanpa server, tambahkan `--dart-define=STATIC_LOGIN=true`. Login menerima isian apa pun dan sinkronisasi dimatikan. Jangan dipakai untuk rilis.
+
+## Build APK Rilis
+
+Build rilis memakai kunci sendiri. Buat sekali, lalu simpan baik-baik. Kalau kunci hilang, aplikasi yang sudah terpasang tidak bisa di-update.
+
+```powershell
+keytool -genkey -v -keystore "$env:USERPROFILE\eyelens-release.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias eyelens -dname "CN=EyeLens, O=senjaikuyo, C=ID"
 ```
 
-### 3.4 Build APK rilis
+Buat `frontend/android/key.properties`. File ini tidak ikut Git. Tanpa file ini build rilis sengaja gagal, sedangkan build debug tetap jalan. Tulis path dengan garis miring `/`.
+
+```properties
+storePassword=<password keystore>
+keyPassword=<password keystore>
+keyAlias=eyelens
+storeFile=C:/Users/<nama>/eyelens-release.jks
+```
+
+Lalu build dari folder `frontend/`:
 
 ```bash
 flutter build apk --release --split-per-abi
 ```
 
-File installer tersedia di `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` (khusus HP target arm64, sekitar 39 MB).
+Hasilnya ada di `build/app/outputs/flutter-apk/`. Untuk hampir semua HP baru, pakai `app-arm64-v8a-release.apk` (sekitar 40 MB).
 
----
+ID aplikasi adalah `com.senjaikuyo.eyelens`. APK lama dengan ID `com.example.eye_lens` terpasang sebagai aplikasi terpisah, jadi hapus secara manual. Karena dipasang di luar Play Store, Play Protect bisa meminta pemindaian sebelum instalasi.
 
-## 4. Menjalankan Test
+## Panel Admin
 
-### 4.1 Backend
+| URL | Isi |
+| --- | --- |
+| `/` | Login admin |
+| `/admin/dashboard` | Ringkasan aktivitas dan masukan terbaru |
+| `/admin/logActivity` | Log aktivitas dengan pencarian dan filter |
+| `/admin/feedback` | Masukan pengguna |
 
-Test backend memakai SQLite in-memory (`backend/phpunit.xml`), sehingga butuh ekstensi `pdo_sqlite` dan `sqlite3`. Ekstensi ini **tidak** dibutuhkan untuk menjalankan aplikasi sehari-hari.
+`php artisan migrate --seed` membuat satu akun admin. Email dan kata sandi awalnya ada di [DatabaseSeeder.php](backend/database/seeders/DatabaseSeeder.php).
 
-**Aktifkan sekali di `php.ini`** (disarankan):
+**Ganti kata sandinya sebelum server bisa diakses orang lain:**
 
-```ini
-; Windows (contoh Laragon)
-extension=pdo_sqlite
-extension=sqlite3
-
-; Linux: sudo apt install php8.3-sqlite3
+```bash
+php artisan tinker --execute="App\Models\User::where('email','admin@gmail.com')->first()->update(['password' => 'KataSandiBaruYangKuat']);"
 ```
 
-Lalu jalankan:
+Menjalankan seeder lagi akan mengembalikan kata sandi awal.
+
+## API
+
+Semua alamat diawali `/api`. Endpoint bertanda token memakai header `Authorization: Bearer <token>`.
+
+| Metode | Alamat | Token | Batas per menit |
+| --- | --- | --- | --- |
+| POST | `/register/send-otp` | Tidak | 10 |
+| POST | `/register/verify-otp` | Tidak | 10 |
+| POST | `/register` | Tidak | 10 |
+| POST | `/login` | Tidak | 10 |
+| POST | `/forgot-password/send-otp` | Tidak | 10 |
+| POST | `/forgot-password/verify` | Tidak | 10 |
+| POST | `/forgot-password/reset` | Tidak | 10 |
+| POST | `/logout` | Ya | Tidak dibatasi |
+| GET | `/me` | Ya | Tidak dibatasi |
+| PUT | `/change-password` | Ya | 10 |
+| POST | `/sync` | Ya | Tidak dibatasi |
+| GET | `/riwayat` | Ya | 60 |
+| DELETE | `/riwayat` | Ya | 60 |
+| DELETE | `/riwayat/{clientUuid}` | Ya | 60 |
+| PUT | `/pengaturan` | Ya | Tidak dibatasi |
+| POST | `/masukan` | Ya | Tidak dibatasi |
+| POST | `/ocr/online` | Ya | 10 |
+| GET | `/admin/masukan` | Ya, admin | Tidak dibatasi |
+
+`/ocr/online` menerima gambar JPG, PNG, atau WebP sampai 5 MB. Pemeriksaan kesehatan server ada di `/up` (tanpa awalan `/api`).
+
+## Data dan Keamanan
+
+**Yang dikirim dari HP**
+
+- Teks hasil bacaan dan pengaturan, saat sinkronisasi.
+- Foto, hanya pada mode OCR Otomatis saat ada internet. Backend meneruskannya ke Google Gemini dan tidak menyimpannya.
+- Masukan yang ditulis pengguna.
+
+**Perlindungan di server**
+
+- Judul dan isi riwayat dienkripsi AES-256-GCM di database.
+- Kata sandi minimal 8 karakter, berisi huruf besar, huruf kecil, angka, dan simbol.
+- OTP 6 digit disimpan sebagai hash, berlaku 5 menit, maksimal 5 percobaan, dan kirim ulang dijeda 60 detik.
+- Reset kata sandi mencabut semua token. Ganti kata sandi mencabut token perangkat lain.
+- Aktivitas penting dicatat di tabel `audit_log`.
+
+Untuk data lama yang belum terenkripsi:
+
+```bash
+php artisan riwayat:encrypt-legacy --dry-run
+php artisan riwayat:encrypt-legacy
+```
+
+## Pengujian
+
+Backend memakai SQLite di memori, jadi database MySQL tidak tersentuh.
 
 ```bash
 cd backend
-vendor/bin/phpunit
-# atau
 php artisan test
 ```
 
-Jika ekstensi belum diaktifkan, di Windows bisa dipaksa per perintah:
+Kalau muncul `could not find driver`, aktifkan `extension=pdo_sqlite` dan `extension=sqlite3` di `php.ini`.
 
-```powershell
-php -d extension=php_pdo_sqlite.dll -d extension=php_sqlite3.dll vendor\phpunit\phpunit\phpunit
-```
-
-Jalankan satu file/tes tertentu:
-
-```bash
-vendor/bin/phpunit tests/Feature/AdminFeedbackPageTest.php
-vendor/bin/phpunit --filter=test_admin_can_view_feedback_with_statistics
-```
-
-> Test membutuhkan `APP_KEY`. Karena langkah [2.2](#22-buat-file-environment-dan-application-key) sudah membuat `.env`, test akan memakainya otomatis.
-
-### 4.2 Frontend
+Aplikasi:
 
 ```bash
 cd frontend
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 ```
 
-Test widget berbasis waktu (mis. `test/speech/speech_back_navigation_widget_test.dart`) kadang gagal karena *"A Timer is still pending"* saat mesin sedang sibuk. Jalankan ulang file tersebut; ini bukan kegagalan setup.
+Tes integrasi membutuhkan HP atau emulator: `flutter test integration_test`.
 
----
+GitHub Actions menjalankan tes backend, `flutter analyze`, dan `flutter test` pada setiap push ke `main` dan setiap pull request.
 
-## 5. Email OTP Lupa Password (Gmail SMTP)
+## Docker
 
-Fitur lupa password mengirim kode OTP 6 digit ke email pengguna melalui Gmail SMTP.
-
-1. Aktifkan **Verifikasi 2 Langkah** pada akun Google yang dipakai.
-2. Buat **App Password 16 digit** di <https://myaccount.google.com/apppasswords>.
-3. Isi konfigurasi berikut di `backend/.env`:
-
-   ```env
-   MAIL_MAILER=smtp
-   MAIL_SCHEME=smtp
-   MAIL_HOST=smtp.gmail.com
-   MAIL_PORT=587
-   MAIL_USERNAME=email_anda@gmail.com
-   MAIL_PASSWORD=app_password_16_digit
-   MAIL_FROM_ADDRESS=email_anda@gmail.com
-   MAIL_FROM_NAME="EyeLens"
-   MAIL_TIMEOUT=15
-
-   OTP_EXPIRY_MINUTES=5
-   OTP_RESEND_COOLDOWN_SECONDS=60
-   OTP_MAX_ATTEMPTS=5
-   OTP_RESET_TOKEN_TTL_MINUTES=15
-   ```
-
-4. Bersihkan cache konfigurasi:
-
-   ```bash
-   cd backend
-   php artisan config:clear
-   ```
-
-5. Uji pengiriman email:
-
-   ```bash
-   php artisan mail:test email_anda@gmail.com
-   ```
-
-   Jika perintah ini berhasil, OTP juga akan terkirim. Jika gagal, pesan error SMTP ditampilkan langsung.
-
-**Mode lokal tanpa SMTP:** set `MAIL_MAILER=log` di `.env`, lalu kode OTP akan tercatat di `backend/storage/logs/laravel.log`.
-
-**Keamanan yang diterapkan:**
-- OTP 6 digit hanya disimpan sebagai hash, berlaku **5 menit**, dan hangus setelah dipakai.
-- Kirim ulang OTP dibatasi **60 detik** per email (HTTP 429 + `retry_after`).
-- Maksimal **5 percobaan** verifikasi per kode.
-- Reset token 64 karakter di-hash, berlaku 15 menit, dan hanya bisa dipakai sekali.
-- Respons untuk email terdaftar dan tidak terdaftar dibuat seragam.
-- Seluruh token Sanctum pengguna direvoke setelah password berhasil diubah.
-
-**Endpoint API:**
-- `POST /api/forgot-password`
-- `POST /api/verify-reset-code`
-- `POST /api/reset-password`
-
----
-
-## 6. Setup Docker
-
-Docker menjalankan PHP-FPM, nginx, MariaDB, dan phpMyAdmin. Konfigurasi aplikasi (termasuk SMTP/OTP) dibaca dari `backend/.env`, jadi buat file itu dulu (langkah [2.2](#22-buat-file-environment-dan-application-key)) sebelum menjalankan container.
-
-### A. Menjalankan di komputer baru (pertama kali)
-
-1. Pastikan Docker dan Docker Compose aktif.
-2. Build dan jalankan seluruh container:
-
-   ```bash
-   docker-compose up -d --build
-   ```
-
-3. Inisialisasi database:
-
-   ```bash
-   docker-compose exec app php artisan migrate --seed
-   ```
-
-   Setelah selesai: API di `http://localhost:8000`, phpMyAdmin di `http://localhost:8080` (database di port host `3307`).
-
-### B. Menjalankan sehari-hari
-
-Jika volume data sudah terbentuk:
+Docker menjalankan PHP-FPM, nginx, MariaDB, dan phpMyAdmin.
 
 ```bash
-docker-compose up -d
+cd backend
+cp .env.example .env
+npm install
+npm run build
+cd ..
+docker compose up -d --build
+docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan queue:work
 ```
 
-Catatan:
-- Folder `vendor` disimpan di Docker volume `eye_lens_vendor` (bukan bind mount Windows) agar request tidak lambat. Setelah mengubah dependensi PHP, jalankan `docker-compose exec app composer install`.
-- Aset Vite (`public/build`) dibangun otomatis saat image Docker dibuat, jadi tidak perlu `npm run build` di host untuk mode Docker.
+Isi `DB_ENCRYPTION_KEY`, `MAIL_*`, dan `GEMINI_*` di `backend/.env` sebelum `docker compose up`. Pengaturan database dan `APP_KEY` diambil dari `docker-compose.yml`.
 
-### C. Email OTP di Docker
+- API dan panel admin: `http://localhost:8000`
+- phpMyAdmin: `http://localhost:8080`
+- MariaDB dari komputer: port `3307`
 
-1. Isi `MAIL_USERNAME` dan `MAIL_PASSWORD` di `backend/.env`.
-2. Buat ulang container dan bersihkan cache:
+Aset panel perlu dibangun di komputer (`npm run build`), karena folder `backend/` dipasang langsung ke dalam container.
 
-   ```bash
-   docker-compose up -d --force-recreate app
-   docker exec eyelens_app php artisan config:clear
-   ```
+Skrip [docker/mysql/init.sql](docker/mysql/init.sql) membuat akun database terpisah untuk audit dan backup.
 
-3. Verifikasi:
+> `docker-compose.yml` dan `init.sql` berisi kunci dan kata sandi contoh. Ganti semuanya sebelum dipakai di server yang bisa diakses orang lain.
 
-   ```bash
-   docker exec eyelens_app php artisan mail:test email_anda@gmail.com
-   ```
+Matikan dengan `docker compose down`.
 
-Tanpa SMTP: set `MAIL_MAILER=log`, jalankan `docker-compose up -d --force-recreate app`, lalu lihat `docker-compose logs -f app`.
-
-### D. Mematikan layanan
+### Memindahkan ke komputer tanpa internet
 
 ```bash
-docker-compose down
+docker save -o eyelens.tar eyelens:latest nginx:alpine mariadb:10.11 phpmyadmin/phpmyadmin
 ```
 
-### E. Menjalankan offline / tanpa build ulang
+Salin `eyelens.tar`, `docker-compose.yml`, folder `docker/`, dan folder `backend/` (termasuk `.env` dan `public/build`), lalu:
 
-1. Ekspor image dari komputer pengembang:
+```bash
+docker load -i eyelens.tar
+docker compose up -d
+docker compose exec app php artisan migrate --seed
+```
 
-   ```bash
-   docker save -o eyelens.tar eyelens:latest
-   ```
+## Troubleshooting
 
-2. Di komputer lain tanpa internet, salin `docker-compose.yml`, folder `backend/`, dan `eyelens.tar`, lalu:
-
-   ```bash
-   docker load -i eyelens.tar
-   docker-compose up -d
-   docker-compose exec app php artisan migrate --seed
-   ```
-
----
-
-## 7. Troubleshooting
-
-| Gejala | Penyebab & solusi |
+| Gejala | Solusi |
 | --- | --- |
-| `No application encryption key has been specified` | `.env` belum ada atau `APP_KEY` kosong. Jalankan `cp .env.example .env` lalu `php artisan key:generate`. |
-| `Access denied for user ...` saat migrasi | Kredensial/DB di `.env` salah atau database belum dibuat. Ulangi [2.3](#23-siapkan-database-mysqlmariadb) dan cek `DB_*`. |
-| `could not find driver` saat test backend | Ekstensi `pdo_sqlite`/`sqlite3` belum aktif. Lihat [4.1](#41-backend). |
-| `Unable to locate file in Vite manifest` | Aset belum dibangun. Jalankan `npm run build` (atau `npm run dev`). |
-| Perubahan `.env` tidak terbaca | `php artisan config:clear` (atau `php artisan optimize:clear`). |
-| `Class ... not found` / autoload kacau | `composer install` lalu `composer dump-autoload`. |
-| HP tidak bisa terhubung ke API | Jalankan backend dengan `--host=0.0.0.0`, pakai IP LAN lewat `--dart-define=API_BASE_URL=...`, dan buka port `8000` di firewall. |
-| Migrasi gagal di database lama | Backup dulu, lalu jalankan `php artisan migrate`. Untuk mulai bersih: `php artisan migrate:fresh --seed` (menghapus data). |
-| Test widget Flutter gagal karena timer | Flaky timing; jalankan ulang `flutter test` untuk file tersebut. |
+| `No application encryption key has been specified` | Jalankan `php artisan key:generate`. |
+| `Access denied for user` | Cocokkan `DB_*` di `.env` dengan database yang dibuat. |
+| `Unable to locate file in Vite manifest` | Jalankan `npm run build`. |
+| OTP tidak pernah sampai | Jalankan `php artisan queue:work`, lalu cek `php artisan mail:test`. |
+| Sinkronisasi gagal dengan pesan `DB_ENCRYPTION_KEY belum dikonfigurasi` di log | Isi `DB_ENCRYPTION_KEY`, lalu `php artisan config:clear`. |
+| OCR online selalu jatuh ke OCR di HP | Cek `GEMINI_API_KEY`, `GEMINI_MODEL`, kuota harian, dan `storage/logs/laravel.log`. |
+| Foto ditolak saat OCR online di server lokal | Set `upload_max_filesize=6M` dan `post_max_size=8M` di `php.ini`. |
+| HP tidak bisa terhubung ke API lokal | Pakai `--host=0.0.0.0`, IP LAN, dan buka port 8000 di firewall. |
+| `android/key.properties belum ada` saat build | Lihat [Build APK Rilis](#build-apk-rilis). |
 
----
+## Lisensi Pihak Ketiga
 
-## Pengembang
-
-EyeLens.
+Model PaddleOCR PP-OCRv5 dan plugin `mobile_ocr` dijelaskan di [THIRD_PARTY_NOTICES.md](frontend/THIRD_PARTY_NOTICES.md).

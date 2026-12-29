@@ -268,7 +268,25 @@ class OcrService {
       );
       inputMetrics['orientationPlan'] = orientationPlan.toJson();
 
-      final bestResult = orientationPlan.needsRecognition
+      Future<OcrResult> recognizeCandidate({
+        required Uint8List rotatedBytes,
+        required Size rotatedOriginalSize,
+        required Size rotatedRecognizedSize,
+        required int degrees,
+        required Stopwatch timer,
+      }) => _recognizeSinglePass(
+        imageBytes: rotatedBytes,
+        imageSize: rotatedOriginalSize,
+        recognizedSize: rotatedRecognizedSize,
+        tempDir: tempDir,
+        passName: 'orientation_$degrees',
+        passRecords: passRecords,
+        passStopwatch: timer,
+        rotationDegrees: degrees,
+      );
+
+      final tried = <int, OcrResult>{};
+      final selected = orientationPlan.needsRecognition
           ? await OcrRotationSelector.selectBestRotatedResult(
               pass1Result: pass1Result,
               pass1Analysis: pass1Analysis,
@@ -280,25 +298,24 @@ class OcrService {
               recognizedSize: recognizedSize,
               isDisposed: () => _isDisposed,
               inputMetrics: inputMetrics,
-              recognizeCandidate:
-                  ({
-                    required rotatedBytes,
-                    required rotatedOriginalSize,
-                    required rotatedRecognizedSize,
-                    required degrees,
-                    required timer,
-                  }) => _recognizeSinglePass(
-                    imageBytes: rotatedBytes,
-                    imageSize: rotatedOriginalSize,
-                    recognizedSize: rotatedRecognizedSize,
-                    tempDir: tempDir,
-                    passName: 'orientation_$degrees',
-                    passRecords: passRecords,
-                    passStopwatch: timer,
-                    rotationDegrees: degrees,
-                  ),
+              recognizeCandidate: recognizeCandidate,
+              tried: tried,
             )
           : pass1Result;
+      // Bila cek ulang di bawah melewati batas waktu, hasil ini yang dipakai.
+      checkpoint.pass1 = selected;
+
+      final bestResult = await OcrRotationSelector.verifyOrientation(
+        pass1Result: pass1Result,
+        current: selected,
+        tried: tried,
+        ocrBytes: ocrBytes,
+        imageSize: imageSize,
+        recognizedSize: recognizedSize,
+        isDisposed: () => _isDisposed,
+        recognizeCandidate: recognizeCandidate,
+        inputMetrics: inputMetrics,
+      );
 
       return OcrResultBuilder.attachDiagnostics(
         diagnostics: diagnostics,

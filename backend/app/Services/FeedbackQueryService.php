@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Models\Masukan;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 
 class FeedbackQueryService
 {
@@ -20,12 +20,9 @@ class FeedbackQueryService
             ->orderByDesc('id');
 
         if ($filters['period'] === 'today') {
-            $query->whereDate('created_at', Carbon::today()->toDateString());
+            $query->whereBetween('created_at', $this->todayRange());
         } elseif ($filters['period'] === 'week') {
-            $query->whereBetween('created_at', [
-                Carbon::now()->startOfWeek(),
-                Carbon::now()->endOfWeek(),
-            ]);
+            $query->whereBetween('created_at', $this->weekRange());
         }
 
         if ($filters['search'] !== '') {
@@ -47,19 +44,38 @@ class FeedbackQueryService
      */
     public function statistics(): array
     {
-        $now = Carbon::now();
-
         return [
             'total' => Masukan::query()->count(),
             'today' => Masukan::query()
-                ->whereDate('created_at', $now->toDateString())
+                ->whereBetween('created_at', $this->todayRange())
                 ->count(),
             'this_week' => Masukan::query()
-                ->whereBetween('created_at', [
-                    $now->copy()->startOfWeek(),
-                    $now->copy()->endOfWeek(),
-                ])
+                ->whereBetween('created_at', $this->weekRange())
                 ->count(),
         ];
+    }
+
+    /**
+     * Awal dan akhir hari ini menurut zona tampilan, dalam UTC.
+     *
+     * @return array{CarbonImmutable, CarbonImmutable}
+     */
+    private function todayRange(): array
+    {
+        $now = CarbonImmutable::now(config('eyelens.display_timezone'));
+
+        return [$now->startOfDay()->utc(), $now->endOfDay()->utc()];
+    }
+
+    /**
+     * Awal dan akhir minggu ini menurut zona tampilan, dalam UTC.
+     *
+     * @return array{CarbonImmutable, CarbonImmutable}
+     */
+    private function weekRange(): array
+    {
+        $now = CarbonImmutable::now(config('eyelens.display_timezone'));
+
+        return [$now->startOfWeek()->utc(), $now->endOfWeek()->utc()];
     }
 }

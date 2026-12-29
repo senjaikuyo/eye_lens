@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Masukan;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AdminFeedbackPageTest extends TestCase
@@ -96,6 +98,47 @@ class AdminFeedbackPageTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get('/admin/feedback')
             ->assertRedirect(route('login'));
+    }
+
+    public function test_waktu_masukan_ditampilkan_dalam_wib(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-29 09:55:00', 'UTC'));
+        $this->createFeedback(User::factory()->create(), 'Saran mode gelap');
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/admin/feedback')
+            ->assertOk()
+            ->assertSee('29 Dec 2026, 16:55');
+    }
+
+    #[DataProvider('periodeMasukan')]
+    public function test_periode_masukan_dimulai_tengah_malam_wib(string $periode, string $sebelumBatas, string $tepatBatas): void
+    {
+        $author = User::factory()->create();
+        $this->travelTo(Carbon::parse($sebelumBatas, 'UTC'));
+        $this->createFeedback($author, 'Masukan lama');
+        $this->travelTo(Carbon::parse($tepatBatas, 'UTC'));
+        $this->createFeedback($author, 'Masukan baru');
+        // 30 Des 01:00 WIB, padahal di UTC masih 29 Des.
+        $this->travelTo(Carbon::parse('2026-12-29 18:00:00', 'UTC'));
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get("/admin/feedback?period={$periode}")
+            ->assertOk()
+            ->assertViewHas($periode === 'today' ? 'todayFeedback' : 'weekFeedback', 1)
+            ->assertSee('Masukan baru')
+            ->assertDontSee('Masukan lama');
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function periodeMasukan(): array
+    {
+        return [
+            'hari ini' => ['today', '2026-12-29 16:59:59', '2026-12-29 17:00:00'],
+            'minggu ini' => ['week', '2026-12-27 16:59:59', '2026-12-27 17:00:00'],
+        ];
     }
 
     private function createFeedback(User $author, string $pesan): Masukan

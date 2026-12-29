@@ -4,6 +4,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Zona Waktu Tampilan
+    |--------------------------------------------------------------------------
+    |
+    | Data tetap disimpan dalam UTC (config/app.php). Halaman admin menampilkan
+    | waktu dan menghitung batas tanggal menurut zona waktu ini.
+    |
+    */
+
+    'display_timezone' => env('DISPLAY_TIMEZONE', 'Asia/Jakarta'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Reset / OTP
     |--------------------------------------------------------------------------
     |

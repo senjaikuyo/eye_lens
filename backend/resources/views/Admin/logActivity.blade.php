@@ -202,7 +202,7 @@
                                 $activity = $log->what ?? '-';
                                 $result = strtoupper($log->result ?? 'UNKNOWN');
 
-                                $eventTime = $log->event_time;
+                                $eventTime = $log->event_time?->timezone(config('eyelens.display_timezone'));
 
                                 $who = $log->who ?? 'Unknown User';
 

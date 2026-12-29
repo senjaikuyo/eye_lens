@@ -16,10 +16,11 @@ class LogActivityController extends Controller
             ->distinct()
             ->count('user_id');
 
-        $todayActivity = AuditLog::whereDate(
-            'event_time',
-            today()
-        )->count();
+        // Batas hari mengikuti zona tampilan, lalu diubah ke UTC sesuai isi database.
+        $startOfToday = now(config('eyelens.display_timezone'))->toImmutable()->startOfDay();
+        $today = [$startOfToday->utc(), $startOfToday->endOfDay()->utc()];
+
+        $todayActivity = AuditLog::whereBetween('event_time', $today)->count();
 
         // Query utama
         $query = AuditLog::query();
@@ -56,19 +57,11 @@ class LogActivityController extends Controller
         // Filter rentang tanggal
         $dateRange = $request->query('date_range');
         if ($dateRange === 'today') {
-            $query->whereDate('event_time', today());
+            $query->whereBetween('event_time', $today);
         } elseif ($dateRange === '7days') {
-            $query->where(
-                'event_time',
-                '>=',
-                now()->subDays(6)->startOfDay()
-            );
+            $query->where('event_time', '>=', $startOfToday->subDays(6)->utc());
         } elseif ($dateRange === '30days') {
-            $query->where(
-                'event_time',
-                '>=',
-                now()->subDays(29)->startOfDay()
-            );
+            $query->where('event_time', '>=', $startOfToday->subDays(29)->utc());
         }
 
         $activityOptions = AuditLog::query()

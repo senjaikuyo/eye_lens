@@ -224,7 +224,7 @@
 
                                 <h4>{{ $item->user->email ?? 'Pengguna' }}</h4>
 
-                                <span>{{ $item->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span>
+                                <span>{{ $item->created_at?->timezone(config('eyelens.display_timezone'))->translatedFormat('d M Y, H:i') ?? '-' }}</span>
 
                             </div>
 

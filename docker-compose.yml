@@ -13,12 +13,12 @@ services:
       - ./backend/.env
     environment:
       # Nilai khusus container: host database dan log ke stderr.
-      - APP_KEY=${APP_KEY:-base64:sSdt1T7IFpltj3EyVIxR9X/nZghG+a9caqqtUrn48+Y=}
+      # APP_KEY diambil dari backend/.env, kata sandi dari .env di folder ini.
       - DB_HOST=db
       - DB_PORT=3306
       - DB_DATABASE=db_eyelens
       - DB_USERNAME=eyelens_app
-      - DB_PASSWORD=eyelens123
+      - DB_PASSWORD=${DB_PASSWORD:?Isi DB_PASSWORD di .env sejajar docker-compose.yml}
       - LOG_CHANNEL=stderr
     volumes:
       - ./backend:/var/www/html
@@ -50,13 +50,16 @@ services:
     environment:
       MYSQL_DATABASE: db_eyelens
       MYSQL_USER: eyelens_app
-      MYSQL_PASSWORD: eyelens123
-      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Isi DB_PASSWORD di .env sejajar docker-compose.yml}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Isi DB_ROOT_PASSWORD di .env sejajar docker-compose.yml}
+      DB_AUDITOR_PASSWORD: ${DB_AUDITOR_PASSWORD:?Isi DB_AUDITOR_PASSWORD di .env sejajar docker-compose.yml}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Isi DB_BACKUP_PASSWORD di .env sejajar docker-compose.yml}
     ports:
-      - "3307:3306"
+      # Hanya dari server itu sendiri. Dari luar pakai tunnel SSH.
+      - "127.0.0.1:3307:3306"
     volumes:
       - dbdata:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/mysql/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     networks:
       - eyelens_network
 
@@ -68,7 +71,7 @@ services:
       PMA_HOST: db
       PMA_PORT: 3306
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     networks:
       - eyelens_network
     depends_on:

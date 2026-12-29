@@ -16,10 +16,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $password = (string) config('eyelens.admin.password');
+
+        if ($password === '') {
+            $this->command?->warn('ADMIN_PASSWORD kosong, akun admin tidak dibuat.');
+
+            return;
+        }
+
         User::updateOrCreate(
-            ['email' => 'admin@gmail.com'],
+            ['email' => (string) config('eyelens.admin.email')],
             [
-                'password' => Hash::make('admin123'),
+                'password' => Hash::make($password),
                 'role' => 'admin',
             ]
         );

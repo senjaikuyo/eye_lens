@@ -20,4 +20,19 @@ return [
         'reset_token_ttl_minutes' => (int) env('OTP_RESET_TOKEN_TTL_MINUTES', 15),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Akun Admin Awal
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai oleh DatabaseSeeder. Tanpa ADMIN_PASSWORD tidak ada akun admin
+    | yang dibuat, sehingga tidak ada kata sandi bawaan yang bisa ditebak.
+    |
+    */
+
+    'admin' => [
+        'email' => env('ADMIN_EMAIL', 'admin@gmail.com'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
 ];

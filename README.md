@@ -243,15 +243,15 @@ ID aplikasi adalah `com.senjaikuyo.eyelens`. APK lama dengan ID `com.example.eye
 | `/admin/logActivity` | Log aktivitas dengan pencarian dan filter |
 | `/admin/feedback` | Masukan pengguna |
 
-`php artisan migrate --seed` membuat satu akun admin. Email dan kata sandi awalnya ada di [DatabaseSeeder.php](backend/database/seeders/DatabaseSeeder.php).
+Isi `ADMIN_PASSWORD` di `backend/.env` sebelum `php artisan migrate --seed`. Emailnya dari `ADMIN_EMAIL` (bawaan `admin@gmail.com`). Kalau `ADMIN_PASSWORD` kosong, akun admin tidak dibuat.
 
-**Ganti kata sandinya sebelum server bisa diakses orang lain:**
+Untuk mengganti kata sandi admin yang sudah ada:
 
 ```bash
 php artisan tinker --execute="App\Models\User::where('email','admin@gmail.com')->first()->update(['password' => 'KataSandiBaruYangKuat']);"
 ```
 
-Menjalankan seeder lagi akan mengembalikan kata sandi awal.
+Menjalankan seeder lagi akan memasang kata sandi dari `ADMIN_PASSWORD`.
 
 ## API
 
@@ -331,27 +331,37 @@ GitHub Actions menjalankan tes backend, `flutter analyze`, dan `flutter test` pa
 Docker menjalankan PHP-FPM, nginx, MariaDB, dan phpMyAdmin.
 
 ```bash
+cp .env.example .env          # isi keempat kata sandi database
 cd backend
 cp .env.example .env
+php artisan key:generate
 npm install
 npm run build
 cd ..
 docker compose up -d --build
 docker compose exec app php artisan migrate --seed
+docker compose exec -T db sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker/mysql/auditor.sql
 docker compose exec app php artisan queue:work
 ```
 
-Isi `DB_ENCRYPTION_KEY`, `MAIL_*`, dan `GEMINI_*` di `backend/.env` sebelum `docker compose up`. Pengaturan database dan `APP_KEY` diambil dari `docker-compose.yml`.
+Ada dua berkas `.env`:
+
+- `.env` di folder utama: kata sandi database, dibaca `docker-compose.yml`. Compose menolak jalan kalau ada yang kosong.
+- `backend/.env`: `APP_KEY`, `DB_ENCRYPTION_KEY`, `ADMIN_PASSWORD`, `MAIL_*`, dan `GEMINI_*`.
+
+Alamat layanan:
 
 - API dan panel admin: `http://localhost:8000`
-- phpMyAdmin: `http://localhost:8080`
-- MariaDB dari komputer: port `3307`
+- phpMyAdmin: `http://localhost:8080`, hanya dari server itu sendiri
+- MariaDB: port `3307`, hanya dari server itu sendiri
+
+Dari komputer lain, phpMyAdmin dan MariaDB diakses lewat tunnel SSH.
 
 Aset panel perlu dibangun di komputer (`npm run build`), karena folder `backend/` dipasang langsung ke dalam container.
 
-Skrip [docker/mysql/init.sql](docker/mysql/init.sql) membuat akun database terpisah untuk audit dan backup.
+Skrip [docker/mysql/init.sh](docker/mysql/init.sh) membuat akun database terpisah untuk audit dan backup. Skrip ini hanya jalan saat volume database masih kosong.
 
-> `docker-compose.yml` dan `init.sql` berisi kunci dan kata sandi contoh. Ganti semuanya sebelum dipakai di server yang bisa diakses orang lain.
+**Memperbarui server lama:** buat `.env` di folder utama dengan kata sandi yang sedang dipakai database, dan isi `APP_KEY` di `backend/.env` dengan kunci yang selama ini dipakai server. Kalau `APP_KEY` berbeda, riwayat format lama tidak bisa dibuka.
 
 Matikan dengan `docker compose down`.
 

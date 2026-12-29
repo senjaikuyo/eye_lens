@@ -490,7 +490,14 @@ class ScanCaptureController extends ChangeNotifier {
       final onlineBytes = await OcrPreprocessor.downscaleForOnlineOcr(bytes);
       final result = await _geminiOcrService.recognizeImage(onlineBytes);
 
-      return (await _ocrService.processImageWithGemini(bytes, result), true);
+      return (
+        await _ocrService.processImageWithGemini(
+          bytes,
+          result,
+          captureMetadata: captureMetadata,
+        ),
+        true,
+      );
     } catch (e) {
       // Gemini gagal: otomatis kembali ke PaddleOCR.
       debugPrint('[OCR] Gemini gagal, fallback ke PaddleOCR: $e');

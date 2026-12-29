@@ -128,10 +128,14 @@ class OcrService {
   /// piksel gambar preview) agar select ala Lens menempel ke teks. Baris
   /// tanpa kotak valid memakai kotak tumpuk rata perilaku lama hanya untuk
   /// baris itu, teksnya tidak pernah dibuang.
+  ///
+  /// Foto miring disusun dalam posisi tegak lalu dipetakan balik, sama seperti
+  /// jalur offline. Tiap baris jadi satu blok agar kolom tabel tidak tercampur.
   Future<OcrResult> processImageWithGemini(
     Uint8List bytes,
-    GeminiOcrResult result,
-  ) async {
+    GeminiOcrResult result, {
+    Map<String, Object?> captureMetadata = const {},
+  }) async {
     if (_isDisposed) return OcrResult.empty;
 
     try {
@@ -151,7 +155,18 @@ class OcrService {
                 GeminiOcrLine(text: text),
             ];
 
-      final fallbackLineHeight = imageSize.height / lines.length;
+      final rotation = await _sidewaysRotation(
+        bytes,
+        lines,
+        imageSize,
+        captureMetadata,
+      );
+      if (_isDisposed) return OcrResult.empty;
+
+      final uprightSize = rotation == 0
+          ? imageSize
+          : Size(imageSize.height, imageSize.width);
+      final fallbackLineHeight = uprightSize.height / lines.length;
 
       Rect boxFor(int index, GeminiOcrLine line) {
         final box = line.box;
@@ -159,43 +174,88 @@ class OcrService {
           return Rect.fromLTWH(
             0,
             index * fallbackLineHeight,
-            imageSize.width,
+            uprightSize.width,
             fallbackLineHeight,
           );
         }
-        final [ymin, xmin, ymax, xmax] = box;
-        return Rect.fromLTRB(
-          xmin / 1000 * imageSize.width,
-          ymin / 1000 * imageSize.height,
-          xmax / 1000 * imageSize.width,
-          ymax / 1000 * imageSize.height,
-        );
+        final pixels = _geminiPixelBox(box, imageSize);
+        return rotation == 0
+            ? pixels
+            : OrientationTransform.rotateBox(pixels, imageSize, rotation);
       }
 
+      // Kotak diputar tegak sebelum dipecah per kata, karena pemecah kata
+      // membagi kotak secara mendatar.
       final page = OcrPage(
         blocks: [
-          OcrBlock(
-            text: lines.map((line) => line.text).join('\n'),
-            boundingBox: Rect.fromLTWH(0, 0, imageSize.width, imageSize.height),
-            lines: [
-              for (var i = 0; i < lines.length; i++)
-                OcrLine(text: lines[i].text, boundingBox: boxFor(i, lines[i])),
-            ],
-          ),
+          for (var i = 0; i < lines.length; i++)
+            _singleLineBlock(lines[i].text, boxFor(i, lines[i])),
         ],
       );
 
-      final pageWithWordBoxes = fillMissingWordBoxes(page);
-
-      return await OcrResultBuilder.build(
-        recognizedText: pageWithWordBoxes,
-        imageSize: imageSize,
+      final upright = await OcrResultBuilder.build(
+        recognizedText: fillMissingWordBoxes(page),
+        imageSize: uprightSize,
       );
+      return rotation == 0
+          ? upright
+          : OrientationTransform.mapResultBack(upright, imageSize, rotation);
     } catch (e) {
       debugPrint('[OcrService] Gemini result conversion failed: $e');
       return OcrResult.failed();
     }
   }
+
+  /// Rotasi koreksi (90 atau 270) untuk foto miring pada mode online.
+  ///
+  /// Gemini tidak mengirim sudut dan kotaknya saja tidak membedakan miring ke
+  /// kanan atau ke kiri, jadi arahnya diambil dari mesin offline. Mesin itu
+  /// hanya dijalankan bila mayoritas teks berada di kotak berdiri.
+  Future<int> _sidewaysRotation(
+    Uint8List bytes,
+    List<GeminiOcrLine> lines,
+    Size imageSize,
+    Map<String, Object?> captureMetadata,
+  ) async {
+    var total = 0;
+    var standing = 0;
+    for (final line in lines) {
+      final box = line.box;
+      final chars = line.text.replaceAll(RegExp(r'\s'), '').length;
+      if (box == null || chars < 2) continue;
+      final pixels = _geminiPixelBox(box, imageSize);
+      total += chars;
+      if (pixels.height >= pixels.width * 1.6) standing += chars;
+    }
+    if (standing * 2 <= total) return 0;
+
+    final local = await processImageWithCoordinates(
+      bytes,
+      captureMetadata: captureMetadata,
+    );
+    final degrees = local.appliedOrientationRotation != 0
+        ? local.appliedOrientationRotation
+        : TextOrientationAnalyzer.analyze(
+            local.rawLines,
+          ).dominantOrientation.correctionDegrees;
+    return degrees == 90 || degrees == 270 ? degrees : 0;
+  }
+
+  static Rect _geminiPixelBox(List<int> box, Size imageSize) {
+    final [ymin, xmin, ymax, xmax] = box;
+    return Rect.fromLTRB(
+      xmin / 1000 * imageSize.width,
+      ymin / 1000 * imageSize.height,
+      xmax / 1000 * imageSize.width,
+      ymax / 1000 * imageSize.height,
+    );
+  }
+
+  static OcrBlock _singleLineBlock(String text, Rect box) => OcrBlock(
+    text: text,
+    boundingBox: box,
+    lines: [OcrLine(text: text, boundingBox: box)],
+  );
 
   Future<OcrResult> _processImageWithCoordinates(
     Uint8List bytes, {

@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:eye_lens/config/app_strings.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/settings/language_provider.dart';
+import 'package:eye_lens/ui/shared/app_icons.dart';
+import 'package:eye_lens/ui/settings/settings_provider.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/scanner/scanning_screen.dart';
 import 'package:eye_lens/ui/scanner/widgets/no_text_alert_banner.dart';
@@ -122,19 +124,27 @@ void main() {
         bool closed = false;
 
         await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Stack(
-                children: [
-                  NoTextAlertBanner(
-                    isVisible: true,
-                    bottomPadding: 24,
-                    message: 'Teks tidak ditemukan. Arahkan kamera ke teks dan coba lagi.',
-                    onClose: () {
-                      closed = true;
-                    },
-                  ),
-                ],
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider(
+                create: (_) => DisplayPreferencesProvider(),
+              ),
+              ChangeNotifierProvider(create: (_) => LanguageProvider()),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: Stack(
+                  children: [
+                    NoTextAlertBanner(
+                      isVisible: true,
+                      bottomPadding: 24,
+                      message: 'Teks tidak ditemukan. Arahkan kamera ke teks dan coba lagi.',
+                      onClose: () {
+                        closed = true;
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -150,11 +160,12 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+        expect(find.text(indoStrings.noTextFoundTitle), findsOneWidget);
+        // Ikon silang dipakai dua kali: penanda status dan tombol tutup
+        expect(find.byIcon(AppIcons.close), findsNWidgets(2));
 
         // Ketuk tombol close
-        await tester.tap(find.byIcon(Icons.close_rounded));
+        await tester.tap(find.byIcon(AppIcons.close).last);
         await tester.pumpAndSettle();
 
         expect(closed, isTrue);
@@ -172,12 +183,14 @@ void main() {
               ),
               ChangeNotifierProvider(create: (_) => LanguageProvider()),
               ChangeNotifierProvider(create: (_) => HistoryProvider()),
+              ChangeNotifierProvider(create: (_) => SettingsProvider()),
             ],
             child: const MaterialApp(home: ScanningScreen()),
           ),
         );
 
-        await tester.pumpAndSettle();
+        // Pratinjau kamera terus beranimasi, jadi tidak memakai pumpAndSettle.
+        await tester.pump(const Duration(seconds: 3));
 
         // Verifikasi aplikasi berada di ScanningScreen
         expect(find.byType(ScanningScreen), findsOneWidget);

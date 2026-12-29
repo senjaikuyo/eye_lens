@@ -7,9 +7,11 @@ import 'package:provider/provider.dart';
 import 'package:eye_lens/models/ocr_element.dart';
 import 'package:eye_lens/ui/history/history_provider.dart';
 import 'package:eye_lens/ui/settings/language_provider.dart';
+import 'package:eye_lens/ui/settings/settings_provider.dart';
 import 'package:eye_lens/ui/settings/display_preferences_provider.dart';
 import 'package:eye_lens/ui/scanner/widgets/no_text_alert_banner.dart';
 import 'package:eye_lens/ui/speech/speech_screen.dart';
+import 'package:eye_lens/ui/speech/widgets/google_lens_frame_painter.dart';
 import 'package:eye_lens/ui/speech/widgets/highlighted_text_view.dart';
 import 'package:eye_lens/ui/speech/widgets/ocr_image_overlay.dart';
 import 'package:eye_lens/ui/speech/widgets/speech_mode_toggle_button.dart';
@@ -48,6 +50,7 @@ void main() {
               ),
               ChangeNotifierProvider(create: (_) => languageProvider),
               ChangeNotifierProvider(create: (_) => HistoryProvider()),
+              ChangeNotifierProvider(create: (_) => SettingsProvider()),
             ],
             child: MaterialApp(
               home: SpeechScreen(
@@ -71,8 +74,8 @@ void main() {
         // 3. Verifikasi bilah Debug OCR TIDAK tampil
         expect(find.textContaining('Debug OCR:'), findsNothing);
 
-        // 4. Verifikasi tombol "Seluruh gambar" tampil
-        expect(find.text('Seluruh gambar'), findsOneWidget);
+        // 4. Bingkai awal sudah seluruh gambar, jadi tombol resetnya disembunyikan
+        expect(find.text('Seluruh gambar'), findsNothing);
 
         // 5. Verifikasi tombol T tampil di kanan bawah
         expect(find.byType(SpeechModeToggleButton), findsOneWidget);
@@ -92,6 +95,7 @@ void main() {
               ),
               ChangeNotifierProvider(create: (_) => languageProvider),
               ChangeNotifierProvider(create: (_) => HistoryProvider()),
+              ChangeNotifierProvider(create: (_) => SettingsProvider()),
             ],
             child: MaterialApp(
               home: SpeechScreen(
@@ -106,13 +110,32 @@ void main() {
 
         await tester.pumpAndSettle();
 
+        // Perkecil bingkai dari sudut kanan bawah agar tombol reset muncul
+        final framePaint = find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is GoogleLensFramePainter,
+        );
+        Rect frame() =>
+            (tester.widget<CustomPaint>(framePaint).painter!
+                    as GoogleLensFramePainter)
+                .frameRect;
+        final awal = frame();
+        await tester.timedDragFrom(
+          tester.getTopLeft(framePaint) + awal.bottomRight - const Offset(2, 2),
+          Offset(-awal.width * 0.4, -awal.height * 0.4),
+          const Duration(milliseconds: 400),
+        );
+        await tester.pumpAndSettle();
+        expect(frame().width, lessThan(awal.width - 20));
+
         // Ketuk tombol "Seluruh gambar"
         final fullImageBtn = find.text('Seluruh gambar');
         expect(fullImageBtn, findsOneWidget);
         await tester.tap(fullImageBtn);
         await tester.pumpAndSettle();
 
-        // Pastikan tetap di halaman gambar dan tombol T tetap siap
+        // Bingkai kembali penuh, tetap di halaman gambar, dan tombol T siap
+        expect(frame().width, closeTo(awal.width, 2));
+        expect(fullImageBtn, findsNothing);
         expect(find.byType(OcrImageOverlay), findsOneWidget);
         expect(find.text('T'), findsOneWidget);
       },
@@ -129,6 +152,7 @@ void main() {
               ),
               ChangeNotifierProvider(create: (_) => LanguageProvider()),
               ChangeNotifierProvider(create: (_) => HistoryProvider()),
+              ChangeNotifierProvider(create: (_) => SettingsProvider()),
             ],
             child: MaterialApp(
               home: SpeechScreen(
@@ -170,6 +194,7 @@ void main() {
               ),
               ChangeNotifierProvider(create: (_) => languageProvider),
               ChangeNotifierProvider(create: (_) => HistoryProvider()),
+              ChangeNotifierProvider(create: (_) => SettingsProvider()),
             ],
             child: MaterialApp(
               home: SpeechScreen(

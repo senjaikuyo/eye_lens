@@ -2,12 +2,23 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class GeminiOcrService
 {
+    /** Jeda (ms) sebelum tiap coba-ulang saat Gemini menjawab 503. */
+    private const RETRY_DELAYS = [1000, 2000];
+
+    /**
+     * Lewat dari ini tidak dicoba lagi: aplikasi hanya menunggu 20 detik,
+     * lalu membaca offline.
+     */
+    private const RETRY_BUDGET_SECONDS = 8;
+
     /**
      * @return array{text: string, lines: array<int, array{text: string, box: array<int, int>|null}>}
      */
@@ -26,10 +37,19 @@ class GeminiOcrService
             file_get_contents($image->getRealPath())
         );
 
+        $startedAt = now();
+
         $response = Http::withHeaders([
             'x-goog-api-key' => $apiKey,
         ])
             ->timeout(60)
+            ->retry(
+                self::RETRY_DELAYS,
+                when: fn (Throwable $e) => $e instanceof RequestException
+                    && $e->response->status() === 503
+                    && $startedAt->diffInSeconds(now()) < self::RETRY_BUDGET_SECONDS,
+                throw: false,
+            )
             ->post(
                 "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent",
                 [

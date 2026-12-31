@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -45,57 +46,106 @@ GeminiOcrResult _gemini(List<(String, double, double, double, double)> rows) {
   );
 }
 
-/// Pass 1 melihat teks berdiri, pass sesudah diputar melihatnya mendatar.
-class _SidewaysEngine implements OcrEngine {
-  int calls = 0;
+const _target = '1. Arahkan kamera ke teks cetak.';
+
+/// Cara mesin offline palsu bereaksi terhadap potongan yang terbalik.
+enum _UpsideDown { unreadable, flippedByClassifier }
+
+/// Membaca warna penanda pada potongan: merah = awal baris, biru = akhir.
+/// Potongan terbaca tegak bila merah berada di kiri.
+class _StripEngine implements OcrEngine {
+  _StripEngine({
+    this.upsideDown = _UpsideDown.unreadable,
+    this.text = _target,
+    this.fail = false,
+  });
+
+  final _UpsideDown upsideDown;
+  final String text;
+  final bool fail;
+  final stripSizes = <Size>[];
 
   @override
   Future<OcrPage> recognize(String tempFilePath) async {
-    final first = calls++ == 0;
+    if (fail) throw StateError('mesin offline rusak');
+    final image = await decodeImageFromList(
+      await File(tempFilePath).readAsBytes(),
+    );
+    final rgba = (await image.toByteData())!;
+    stripSizes.add(Size(image.width.toDouble(), image.height.toDouble()));
+
+    var redSum = 0, redCount = 0, blueSum = 0, blueCount = 0;
+    for (var i = 0; i < rgba.lengthInBytes; i += 4) {
+      final r = rgba.getUint8(i), g = rgba.getUint8(i + 1);
+      final b = rgba.getUint8(i + 2);
+      final x = (i ~/ 4) % image.width;
+      if (r > 200 && g < 60 && b < 60) {
+        redSum += x;
+        redCount++;
+      } else if (b > 200 && r < 60 && g < 60) {
+        blueSum += x;
+        blueCount++;
+      }
+    }
+    image.dispose();
+    if (redCount == 0 || blueCount == 0) return OcrPage.empty;
+
+    final upright = redSum / redCount < blueSum / blueCount;
+    if (!upright && upsideDown == _UpsideDown.unreadable) {
+      return _page('zqxv wkjp', leftToRight: true);
+    }
+    return _page(text, leftToRight: upright);
+  }
+
+  static OcrPage _page(String text, {required bool leftToRight}) {
+    OcrCharacter character(String value, double x) =>
+        OcrCharacter(text: value, boundingBox: Rect.fromLTWH(x, 10, 8, 30));
+    const box = Rect.fromLTWH(10, 10, 300, 30);
     return OcrPage(
       blocks: [
-        for (var i = 0; i < 4; i++)
-          _block(
-            'baris nomor $i',
-            first
-                ? Rect.fromLTWH(100.0 + i * 60, 200, 30, 300)
-                : Rect.fromLTWH(100, 100.0 + i * 60, 300, 30),
-            first ? 90 : 0,
-          ),
+        OcrBlock(
+          text: text,
+          boundingBox: box,
+          lines: [
+            OcrLine(
+              text: text,
+              boundingBox: box,
+              confidence: 0.99,
+              characters: [
+                character(text[0], leftToRight ? 10 : 302),
+                character(text[text.length - 1], leftToRight ? 302 : 10),
+              ],
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  static OcrBlock _block(String text, Rect box, double angle) => OcrBlock(
-    text: text,
-    boundingBox: box,
-    lines: [
-      OcrLine(text: text, boundingBox: box, angle: angle, confidence: 0.99),
-    ],
-  );
-
   @override
   Future<void> dispose() async {}
 }
 
-class _BlankEngine implements OcrEngine {
-  int calls = 0;
-
-  @override
-  Future<OcrPage> recognize(String tempFilePath) async {
-    calls++;
-    return OcrPage.empty;
-  }
-
-  @override
-  Future<void> dispose() async {}
-}
-
-Future<Uint8List> _png() async {
+/// Foto putih; baris [_target] diberi warna penanda sesuai arah bacanya.
+Future<Uint8List> _png({bool topToBottom = true}) async {
   final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder).drawRect(
+  final canvas = ui.Canvas(recorder);
+  canvas.drawRect(
     Rect.fromLTWH(0, 0, _width.toDouble(), _height.toDouble()),
     ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+  );
+  final (_, left, top, right, bottom) = _sideways.firstWhere(
+    (row) => row.$1 == _target,
+  );
+  final middle = (top + bottom) / 2;
+  const red = ui.Color(0xFFFF0000), blue = ui.Color(0xFF0000FF);
+  canvas.drawRect(
+    Rect.fromLTRB(left, top, right, middle),
+    ui.Paint()..color = topToBottom ? red : blue,
+  );
+  canvas.drawRect(
+    Rect.fromLTRB(left, middle, right, bottom),
+    ui.Paint()..color = topToBottom ? blue : red,
   );
   final picture = recorder.endRecording();
   final image = await picture.toImage(_width, _height);
@@ -115,9 +165,8 @@ void main() {
   }
 
   test('foto miring dibaca tegak dan per kolom', () async {
-    final result = await serviceWith(
-      _SidewaysEngine(),
-    ).processImageWithGemini(await _png(), _gemini(_sideways));
+    final result = await serviceWith(_StripEngine())
+        .processImageWithGemini(await _png(), _gemini(_sideways));
 
     expect(result.appliedOrientationRotation, 270);
 
@@ -147,9 +196,8 @@ void main() {
   });
 
   test('kotak hasil tetap menempel pada gambar asli', () async {
-    final result = await serviceWith(
-      _SidewaysEngine(),
-    ).processImageWithGemini(await _png(), _gemini(_sideways));
+    final result = await serviceWith(_StripEngine())
+        .processImageWithGemini(await _png(), _gemini(_sideways));
 
     final title = result.rawLines.firstWhere((l) => l.text == 'Identifikasi');
     expect(result.imageSize, const Size(590, 1056));
@@ -159,8 +207,43 @@ void main() {
     expect(title.boundingBox.bottom, closeTo(422, 1));
   });
 
+  for (final upsideDown in _UpsideDown.values) {
+    for (final (topToBottom, expected) in [(true, 270), (false, 90)]) {
+      test('arah $expected, potongan terbalik ${upsideDown.name}', () async {
+        final engine = _StripEngine(upsideDown: upsideDown);
+        final result = await serviceWith(engine).processImageWithGemini(
+          await _png(topToBottom: topToBottom),
+          _gemini(_sideways),
+        );
+
+        expect(result.appliedOrientationRotation, expected);
+      });
+    }
+  }
+
+  test('yang dibaca mesin offline hanya potongan kecil satu baris', () async {
+    final engine = _StripEngine();
+    await serviceWith(engine)
+        .processImageWithGemini(await _png(), _gemini(_sideways));
+
+    expect(engine.stripSizes.length, lessThanOrEqualTo(2));
+    for (final size in engine.stripSizes) {
+      expect(size.width * size.height, lessThan(_width * _height * 0.1));
+      expect(size.width, greaterThan(size.height * 2));
+      // Baris panjang dipotong: membaca baris utuh makan waktu berdetik-detik.
+      expect(size.width, lessThan(size.height * 6));
+    }
+  });
+
+  test('potongan hanya memuat sebagian baris: arah tetap ketemu', () async {
+    final result = await serviceWith(_StripEngine(text: 'kamera ke'))
+        .processImageWithGemini(await _png(), _gemini(_sideways));
+
+    expect(result.appliedOrientationRotation, 270);
+  });
+
   test('foto tegak tidak menjalankan mesin offline', () async {
-    final engine = _BlankEngine();
+    final engine = _StripEngine();
     final result = await serviceWith(engine).processImageWithGemini(
       await _png(),
       _gemini(const [
@@ -169,16 +252,20 @@ void main() {
       ]),
     );
 
-    expect(engine.calls, 0);
+    expect(engine.stripSizes, isEmpty);
     expect(result.appliedOrientationRotation, 0);
   });
 
-  test('arah tidak diketahui: teks tetap lengkap tanpa diputar', () async {
-    final result = await serviceWith(
-      _BlankEngine(),
-    ).processImageWithGemini(await _png(), _gemini(_sideways));
+  for (final (name, engine) in [
+    ('bacaan tidak cocok', _StripEngine(text: 'lain sama sekali')),
+    ('mesin offline gagal', _StripEngine(fail: true)),
+  ]) {
+    test('$name: teks tetap lengkap tanpa diputar', () async {
+      final result = await serviceWith(engine)
+          .processImageWithGemini(await _png(), _gemini(_sideways));
 
-    expect(result.appliedOrientationRotation, 0);
-    expect(result.rawLines, hasLength(_sideways.length));
-  });
+      expect(result.appliedOrientationRotation, 0);
+      expect(result.rawLines, hasLength(_sideways.length));
+    });
+  }
 }

@@ -18,6 +18,7 @@ import 'package:eye_lens/services/ocr/ocr_result_builder.dart';
 import 'package:eye_lens/services/ocr/ocr_rotation_selector.dart';
 import 'package:eye_lens/services/ocr/orientation_transform.dart';
 import 'package:eye_lens/services/ocr/paddle_ocr_engine.dart';
+import 'package:eye_lens/services/ocr/sideways_direction_probe.dart';
 import 'package:eye_lens/services/ocr/stacked_vertical_ocr_helper.dart';
 import 'package:eye_lens/services/ocr/text_orientation_analyzer.dart';
 import 'package:eye_lens/services/ocr/vertical_text_detector.dart';
@@ -133,9 +134,8 @@ class OcrService {
   /// jalur offline. Tiap baris jadi satu blok agar kolom tabel tidak tercampur.
   Future<OcrResult> processImageWithGemini(
     Uint8List bytes,
-    GeminiOcrResult result, {
-    Map<String, Object?> captureMetadata = const {},
-  }) async {
+    GeminiOcrResult result,
+  ) async {
     if (_isDisposed) return OcrResult.empty;
 
     try {
@@ -155,12 +155,7 @@ class OcrService {
                 GeminiOcrLine(text: text),
             ];
 
-      final rotation = await _sidewaysRotation(
-        bytes,
-        lines,
-        imageSize,
-        captureMetadata,
-      );
+      final rotation = await _sidewaysRotation(bytes, lines, imageSize);
       if (_isDisposed) return OcrResult.empty;
 
       final uprightSize = rotation == 0
@@ -209,36 +204,35 @@ class OcrService {
   /// Rotasi koreksi (90 atau 270) untuk foto miring pada mode online.
   ///
   /// Gemini tidak mengirim sudut dan kotaknya saja tidak membedakan miring ke
-  /// kanan atau ke kiri, jadi arahnya diambil dari mesin offline. Mesin itu
-  /// hanya dijalankan bila mayoritas teks berada di kotak berdiri.
+  /// kanan atau ke kiri. Bila mayoritas teks berada di kotak berdiri, arahnya
+  /// dicek [SidewaysDirectionProbe] dari potongan satu baris.
   Future<int> _sidewaysRotation(
     Uint8List bytes,
     List<GeminiOcrLine> lines,
     Size imageSize,
-    Map<String, Object?> captureMetadata,
   ) async {
     var total = 0;
     var standing = 0;
+    final standingLines = <StandingLine>[];
     for (final line in lines) {
       final box = line.box;
       final chars = line.text.replaceAll(RegExp(r'\s'), '').length;
       if (box == null || chars < 2) continue;
       final pixels = _geminiPixelBox(box, imageSize);
       total += chars;
-      if (pixels.height >= pixels.width * 1.6) standing += chars;
+      if (pixels.height >= pixels.width * 1.6) {
+        standing += chars;
+        standingLines.add((text: line.text, box: pixels));
+      }
     }
     if (standing * 2 <= total) return 0;
 
-    final local = await processImageWithCoordinates(
-      bytes,
-      captureMetadata: captureMetadata,
+    final tempDir = await _resolveTempDir();
+    return SidewaysDirectionProbe.detect(
+      imageBytes: bytes,
+      lines: standingLines,
+      recognize: (strip) => _recognizeEphemeralBytes(strip, tempDir: tempDir),
     );
-    final degrees = local.appliedOrientationRotation != 0
-        ? local.appliedOrientationRotation
-        : TextOrientationAnalyzer.analyze(
-            local.rawLines,
-          ).dominantOrientation.correctionDegrees;
-    return degrees == 90 || degrees == 270 ? degrees : 0;
   }
 
   static Rect _geminiPixelBox(List<int> box, Size imageSize) {

@@ -491,11 +491,7 @@ class ScanCaptureController extends ChangeNotifier {
       final result = await _geminiOcrService.recognizeImage(onlineBytes);
 
       return (
-        await _ocrService.processImageWithGemini(
-          bytes,
-          result,
-          captureMetadata: captureMetadata,
-        ),
+        await _ocrService.processImageWithGemini(bytes, result),
         true,
       );
     } catch (e) {

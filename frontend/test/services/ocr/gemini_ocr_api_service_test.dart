@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -189,6 +191,81 @@ void main() {
       );
 
       client.close();
+    });
+
+    test('server yang tidak membalas dihentikan pada batas waktu', () async {
+      final service = GeminiOcrApiService(
+        client: MockClient((request) => Completer<http.Response>().future),
+        baseUrlProvider: () async => testBaseUrl,
+        sessionProvider: () async => testSession(),
+        timeout: const Duration(milliseconds: 20),
+      );
+
+      await expectLater(
+        service.recognizeImage(testImage),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
+
+    test('sambungan awal tanpa token dan tanpa foto', () async {
+      final requests = <http.Request>[];
+      final service = GeminiOcrApiService(
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response('', 200);
+        }),
+        baseUrlProvider: () async => testBaseUrl,
+        sessionProvider: () async => testSession(),
+      );
+
+      await service.warmUp();
+
+      expect(requests.single.method, 'HEAD');
+      expect(requests.single.url.toString(), 'https://eyelens.test/up');
+      expect(requests.single.headers.containsKey('Authorization'), isFalse);
+      expect(requests.single.bodyBytes, isEmpty);
+    });
+
+    test('sambungan awal yang gagal tidak melempar galat', () async {
+      final service = GeminiOcrApiService(
+        client: MockClient((request) async {
+          throw http.ClientException('tidak tersambung');
+        }),
+        baseUrlProvider: () async => testBaseUrl,
+        sessionProvider: () async => testSession(),
+      );
+
+      await expectLater(service.warmUp(), completes);
+    });
+
+    test('unggahan memakai sambungan yang sudah dibuka', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final ports = <int>[];
+      server.listen((request) async {
+        ports.add(request.connectionInfo!.remotePort);
+        await request.drain<void>();
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({'status': 'success', 'text': 'HALO'}),
+        );
+        await request.response.close();
+      });
+      final client = http.Client();
+      final service = GeminiOcrApiService(
+        client: client,
+        baseUrlProvider: () async => 'http://127.0.0.1:${server.port}/api',
+        sessionProvider: () async => testSession(),
+      );
+
+      await service.warmUp();
+      final result = await service.recognizeImage(testImage);
+
+      expect(result.text, 'HALO');
+      expect(ports, hasLength(2));
+      expect(ports[1], ports[0]);
+
+      client.close();
+      await server.close(force: true);
     });
   });
 }

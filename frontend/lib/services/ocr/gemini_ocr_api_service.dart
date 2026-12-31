@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:eye_lens/services/auth/auth_service.dart';
@@ -24,20 +25,41 @@ class GeminiOcrResult {
 }
 
 class GeminiOcrApiService {
+  /// Batas tunggu unggah sampai balasan selesai. Lewat dari ini, scan dibaca
+  /// offline.
+  static const Duration defaultTimeout = Duration(seconds: 30);
+
   final http.Client _client;
 
   final Future<String> Function() _baseUrlProvider;
   final Future<AuthSession?> Function() _sessionProvider;
+  final Duration _timeout;
 
   GeminiOcrApiService({
     AuthService? authService,
     http.Client? client,
     Future<String> Function()? baseUrlProvider,
     Future<AuthSession?> Function()? sessionProvider,
+    Duration timeout = defaultTimeout,
   }) : _client = client ?? http.Client(),
        _baseUrlProvider = baseUrlProvider ?? AuthService.getBaseUrl,
        _sessionProvider =
-           sessionProvider ?? (authService ?? AuthService()).getSession;
+           sessionProvider ?? (authService ?? AuthService()).getSession,
+       _timeout = timeout;
+
+  /// Membuka sambungan ke server saat tombol jepret ditekan, supaya unggahan
+  /// foto tidak lagi menunggu jabat tangan TLS. Tanpa token dan tanpa data;
+  /// kegagalan diabaikan karena unggahan akan menyambung sendiri.
+  Future<void> warmUp() async {
+    try {
+      final baseUrl = await _baseUrlProvider();
+      await _client
+          .head(Uri.parse(baseUrl).resolve('/up'))
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('[GeminiOcr] Sambungan awal gagal: ${e.runtimeType}');
+    }
+  }
 
   Future<GeminiOcrResult> recognizeImage(List<int> imageBytes) async {
     final session = await _sessionProvider();
@@ -67,11 +89,10 @@ class GeminiOcrApiService {
       ),
     );
 
-    final streamedResponse = await _client
+    final response = await _client
         .send(request)
-        .timeout(const Duration(seconds: 75));
-
-    final response = await http.Response.fromStream(streamedResponse);
+        .then(http.Response.fromStream)
+        .timeout(_timeout);
 
     dynamic data;
 

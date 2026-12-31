@@ -8,20 +8,31 @@ class OcrConnectivityService {
   OcrConnectivityService({Connectivity? connectivity})
     : _connectivity = connectivity ?? Connectivity();
 
-  Future<bool> hasInternetAccess() async {
-    HttpClient? client;
+  /// Keputusan saat jepret. Bila pemeriksaan berkala terakhir sudah online,
+  /// cukup pastikan jaringan masih menyala supaya scan tidak menunggu ping;
+  /// OCR online yang gagal tetap jatuh ke offline.
+  Future<bool> canReadOnline({required bool lastKnownOnline}) =>
+      lastKnownOnline ? hasNetworkConnection() : hasInternetAccess();
 
+  /// Cek seketika tanpa lalu lintas jaringan: Wi-Fi atau data menyala.
+  Future<bool> hasNetworkConnection() async {
     try {
       final connections = await _connectivity.checkConnectivity().timeout(
         const Duration(seconds: 5),
       );
+      return connections.any(
+        (connection) => connection != ConnectivityResult.none,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
 
-      if (connections.isEmpty ||
-          connections.every(
-            (connection) => connection == ConnectivityResult.none,
-          )) {
-        return false;
-      }
+  Future<bool> hasInternetAccess() async {
+    HttpClient? client;
+
+    try {
+      if (!await hasNetworkConnection()) return false;
 
       client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
 

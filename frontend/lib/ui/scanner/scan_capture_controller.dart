@@ -110,7 +110,6 @@ class ScanCaptureController extends ChangeNotifier {
   String get alertTitle => _alertTitle;
   String get alertMessage => _alertMessage;
 
-
   bool get isOcrOnlineAvailable => _isOnlineAvailable;
   bool get isOcrConnectivityChecking => _isCheckingConnectivity;
   bool get isOcrStatusNoticeVisible => _isOcrStatusNoticeVisible;
@@ -265,6 +264,7 @@ class ScanCaptureController extends ChangeNotifier {
     dismissNoTextAlert();
     HapticFeedback.mediumImpact();
     _setStatus(ScanStatus.processingOcr);
+    _warmUpOnline();
 
     try {
       final bytes = await cameraService.captureFrameToRAM();
@@ -275,10 +275,10 @@ class ScanCaptureController extends ChangeNotifier {
       }
 
       final stopFuture = cameraService.stop();
-
+      final metadata = cameraService.lastCaptureMetadata;
       final (ocrResult, usedOnlineOcr) = await _processSelectedOcr(
         bytes,
-        captureMetadata: cameraService.lastCaptureMetadata,
+        captureMetadata: metadata,
       );
 
       await stopFuture;
@@ -296,18 +296,36 @@ class ScanCaptureController extends ChangeNotifier {
 
       if (!_disposed) {
         cameraService.start();
-        // Kegagalan harus terdengar dan terlihat, bukan diam saja.
-        final message = strings.captureFailed;
-        onCaptureError?.call();
-        onAnnounce(message);
-        _ttsService
-            .speakAlert(message, languageCode: strings.isIndonesian ? 'id-ID' : 'en-US')
-            .ignore();
+        unawaited(
+          _reportCaptureFailure(
+            strings: strings,
+            onAnnounce: onAnnounce,
+            onCaptureError: onCaptureError,
+          ),
+        );
       }
 
       _setStatus(ScanStatus.ready);
       return null;
     }
+  }
+
+  /// Kegagalan harus terdengar dan terlihat, bukan diam saja.
+  Future<void> _reportCaptureFailure({
+    required AppStrings strings,
+    required ValueChanged<String> onAnnounce,
+    VoidCallback? onCaptureError,
+  }) async {
+    if (_disposed) return;
+    final message = strings.captureFailed;
+    onCaptureError?.call();
+    onAnnounce(message);
+    _ttsService
+        .speakAlert(
+          message,
+          languageCode: strings.isIndonesian ? 'id-ID' : 'en-US',
+        )
+        .ignore();
   }
 
   /// Mengambil gambar dari galeri dan menjalankan OCR.
@@ -334,19 +352,21 @@ class ScanCaptureController extends ChangeNotifier {
       }
 
       _setStatus(ScanStatus.processingOcr);
+      _warmUpOnline();
 
       final original = await picked.readAsBytes();
       final size = await ImageDimensionHelper.getImageSize(original);
       final bytes = await ImageBlurDetector.boundGalleryImage(original);
 
+      final metadata = <String, Object?>{
+        'source': 'gallery',
+        'originalWidth': size.width,
+        'originalHeight': size.height,
+        'resizedForMemoryBudget': !identical(original, bytes),
+      };
       final (ocrResult, usedOnlineOcr) = await _processSelectedOcr(
         bytes,
-        captureMetadata: {
-          'source': 'gallery',
-          'originalWidth': size.width,
-          'originalHeight': size.height,
-          'resizedForMemoryBudget': !identical(original, bytes),
-        },
+        captureMetadata: metadata,
       );
 
       return await _validateOrAlert(
@@ -439,10 +459,18 @@ class ScanCaptureController extends ChangeNotifier {
     );
   }
 
+  /// Mulai menyambung ke server bila scan ini kemungkinan dibaca online.
+  /// Mode offline tidak menyentuh jaringan sama sekali.
+  void _warmUpOnline() {
+    if (!isOcrManualOffline && _isOnlineAvailable) {
+      unawaited(_geminiOcrService.warmUp());
+    }
+  }
+
   /// Memilih mesin OCR berdasarkan pengaturan pengguna.
   Future<(OcrResult, bool)> _processSelectedOcr(
     Uint8List bytes, {
-    Map<String, Object?> captureMetadata = const {},
+    required Map<String, Object?> captureMetadata,
   }) async {
     await settingsProvider.initialized;
 
@@ -451,36 +479,30 @@ class ScanCaptureController extends ChangeNotifier {
     final mode = settingsProvider.modePembacaan;
     debugPrint('[OCR] mode = $mode');
 
-    // Mode offline: selalu gunakan PaddleOCR.
-    if (mode == 'offline') {
-      return (
-        await _ocrService.processImageWithCoordinates(
-          bytes,
-          captureMetadata: captureMetadata,
-        ),
-        false,
-      );
-    }
+    Future<(OcrResult, bool)> readOffline() async => (
+      await _ocrService.processImageWithCoordinates(
+        bytes,
+        captureMetadata: captureMetadata,
+      ),
+      false,
+    );
 
-    // Mode otomatis: periksa koneksi internet.
-    final hasInternet = await _connectivityService.hasInternetAccess();
+    // Mode offline: selalu gunakan PaddleOCR.
+    if (mode == 'offline') return readOffline();
+
+    // Mode otomatis: pakai status dari pemeriksaan berkala.
+    final hasInternet = await _connectivityService.canReadOnline(
+      lastKnownOnline: _isOnlineAvailable,
+    );
 
     if (_disposed) return (OcrResult.empty, false);
 
     _isCheckingConnectivity = false;
     _updateConnectivityStatus(hasInternet);
 
-    // Internet tidak tersedia: gunakan PaddleOCR.
     if (!hasInternet) {
       debugPrint('[OCR] Internet tidak tersedia, menggunakan PaddleOCR.');
-
-      return (
-        await _ocrService.processImageWithCoordinates(
-          bytes,
-          captureMetadata: captureMetadata,
-        ),
-        false,
-      );
+      return readOffline();
     }
 
     try {
@@ -490,21 +512,11 @@ class ScanCaptureController extends ChangeNotifier {
       final onlineBytes = await OcrPreprocessor.downscaleForOnlineOcr(bytes);
       final result = await _geminiOcrService.recognizeImage(onlineBytes);
 
-      return (
-        await _ocrService.processImageWithGemini(bytes, result),
-        true,
-      );
+      return (await _ocrService.processImageWithGemini(bytes, result), true);
     } catch (e) {
       // Gemini gagal: otomatis kembali ke PaddleOCR.
       debugPrint('[OCR] Gemini gagal, fallback ke PaddleOCR: $e');
-
-      return (
-        await _ocrService.processImageWithCoordinates(
-          bytes,
-          captureMetadata: captureMetadata,
-        ),
-        false,
-      );
+      return readOffline();
     }
   }
 

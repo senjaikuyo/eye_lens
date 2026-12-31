@@ -52,6 +52,16 @@ class ImageDimensionHelper {
       return Size(width.toDouble(), height.toDouble());
     }
 
+    // BMP ('BM'): lebar di byte 18..21 dan tinggi di 22..25, little-endian.
+    // Tinggi negatif berarti baris disimpan dari atas ke bawah.
+    if (bytes.length >= 26 && bytes[0] == 0x42 && bytes[1] == 0x4D) {
+      final header = ByteData.sublistView(bytes, 18, 26);
+      return Size(
+        header.getInt32(0, Endian.little).toDouble(),
+        header.getInt32(4, Endian.little).abs().toDouble(),
+      );
+    }
+
     // 2. Cek JPEG: SOI marker FF D8
     if (bytes[0] == 0xFF && bytes[1] == 0xD8) {
       int offset = 2;

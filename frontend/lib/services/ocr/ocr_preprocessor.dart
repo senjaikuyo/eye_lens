@@ -29,17 +29,32 @@ class OcrPreprocessor {
   /// bawaan nginx, termasuk ruang untuk pembungkus multipart.
   static const int maxOnlineUploadBytes = 900 * 1024;
 
+  /// Kualitas JPEG foto yang diunggah. Resolusi tidak dikurangi, hanya
+  /// berkasnya yang diperkecil supaya unggahan lebih cepat.
+  static const int onlineJpegQuality = 80;
+
   /// Siapkan citra untuk OCR online: sisi terpanjang paling besar
-  /// [maxOnlineOcrDimension] dan ukuran berkas diupayakan tidak melebihi
-  /// [maxOnlineUploadBytes]. Citra yang sudah memenuhi keduanya
-  /// dikembalikan apa adanya, selainnya dikodekan ulang sebagai JPEG.
+  /// [maxOnlineOcrDimension], dan JPEG dikodekan ulang pada
+  /// [onlineJpegQuality] dengan ukuran diupayakan tidak melebihi
+  /// [maxOnlineUploadBytes]. Citra yang sudah memenuhi batas dikembalikan apa
+  /// adanya bila bukan JPEG, tercermin menurut EXIF, atau hasil kompresinya
+  /// tidak lebih kecil.
   static Future<Uint8List> downscaleForOnlineOcr(Uint8List bytes) async {
     final size = await ImageDimensionHelper.getImageSize(bytes);
     final longest = math.max(size.width, size.height);
+    if (longest <= 0) return bytes;
+
     final fitsDimension = longest <= maxOnlineOcrDimension;
-    if (longest <= 0 || (fitsDimension && bytes.length <= maxOnlineUploadBytes)) {
-      return bytes;
-    }
+    final fitsUpload = fitsDimension && bytes.length <= maxOnlineUploadBytes;
+    final isJpeg = bytes.length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+    // Kompresor hanya memutar menurut EXIF, tidak mencerminkan.
+    final mirrored = const [
+      2,
+      4,
+      5,
+      7,
+    ].contains(ImageDimensionHelper.getExifOrientation(bytes));
+    if (fitsUpload && (!isJpeg || mirrored)) return bytes;
 
     // Batas yang sama untuk lebar dan tinggi (sisi pendek target), supaya
     // hasilnya tidak bergantung pada rotasi EXIF.
@@ -50,17 +65,24 @@ class OcrPreprocessor {
     );
 
     var result = bytes;
-    for (final quality in const [85, 70, 55]) {
-      result = await FlutterImageCompress.compressWithList(
-        bytes,
-        minWidth: shortSide,
-        minHeight: shortSide,
-        quality: quality,
-        format: CompressFormat.jpeg,
-        keepExif: false,
-      );
-      if (result.length <= maxOnlineUploadBytes) break;
+    try {
+      for (final quality in const [onlineJpegQuality, 70, 55]) {
+        result = await FlutterImageCompress.compressWithList(
+          bytes,
+          minWidth: shortSide,
+          minHeight: shortSide,
+          quality: quality,
+          format: CompressFormat.jpeg,
+          keepExif: false,
+        );
+        if (result.length <= maxOnlineUploadBytes) break;
+      }
+    } catch (_) {
+      // Foto asli masih layak kirim; hanya kehilangan penghematan.
+      if (fitsUpload) return bytes;
+      rethrow;
     }
+    if (fitsUpload && result.length >= bytes.length) return bytes;
     return result;
   }
 
@@ -96,15 +118,8 @@ class OcrPreprocessor {
             targetHeight: targetH,
           );
           frame = await codec.getNextFrame();
-          final data = await frame.image.toByteData(
-            format: ui.ImageByteFormat.png,
-          );
-          if (data != null) {
-            return data.buffer.asUint8List(
-              data.offsetInBytes,
-              data.lengthInBytes,
-            );
-          }
+          final encoded = await _encodeForEngine(frame.image);
+          if (encoded != null) return encoded;
         } catch (_) {
           // Lanjut ke jalur fallback decode standar di bawah.
         } finally {
@@ -150,14 +165,65 @@ class OcrPreprocessor {
       picture = recorder.endRecording();
       resized = await picture.toImage(targetWidth, targetHeight);
 
-      final data = await resized.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) return bytes;
-      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      return await _encodeForEngine(resized) ?? bytes;
     } finally {
       resized?.dispose();
       picture?.dispose();
       decoded.dispose();
     }
+  }
+
+  /// Mengodekan citra untuk mesin OCR sebagai BMP 24-bit: pikselnya sama
+  /// dengan PNG, tetapi tanpa waktu kompresi. Citra yang punya bagian tembus
+  /// pandang tetap PNG.
+  static Future<Uint8List?> _encodeForEngine(ui.Image image) async {
+    final raw = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    if (raw != null) {
+      final bmp = _encodeBmp(
+        raw.buffer.asUint8List(raw.offsetInBytes, raw.lengthInBytes),
+        image.width,
+        image.height,
+      );
+      if (bmp != null) return bmp;
+    }
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    return png?.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+  }
+
+  /// Null bila ada piksel yang tidak sepenuhnya pekat.
+  static Uint8List? _encodeBmp(Uint8List rgba, int width, int height) {
+    const headerSize = 54;
+    // Setiap baris BMP dibulatkan ke kelipatan 4 byte.
+    final rowSize = (width * 3 + 3) & ~3;
+    final bmp = Uint8List(headerSize + rowSize * height);
+    bmp[0] = 0x42; // 'B'
+    bmp[1] = 0x4D; // 'M'
+    ByteData.sublistView(bmp, 0, headerSize)
+      ..setUint32(2, bmp.length, Endian.little)
+      ..setUint32(10, headerSize, Endian.little)
+      ..setUint32(14, 40, Endian.little)
+      ..setInt32(18, width, Endian.little)
+      ..setInt32(22, height, Endian.little)
+      ..setUint16(26, 1, Endian.little)
+      ..setUint16(28, 24, Endian.little)
+      ..setUint32(34, rowSize * height, Endian.little);
+
+    var source = 0;
+    for (var y = 0; y < height; y++) {
+      // BMP menyimpan baris dari bawah ke atas, warna berurutan BGR.
+      var target = headerSize + (height - 1 - y) * rowSize;
+      for (var x = 0; x < width; x++) {
+        if (rgba[source + 3] != 255) return null;
+        bmp[target] = rgba[source + 2];
+        bmp[target + 1] = rgba[source + 1];
+        bmp[target + 2] = rgba[source];
+        target += 3;
+        source += 4;
+      }
+    }
+    return bmp;
   }
 
   static Future<Uint8List> rotate(Uint8List bytes, int degrees) async {

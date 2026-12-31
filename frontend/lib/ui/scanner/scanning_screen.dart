@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
@@ -132,8 +134,8 @@ class _ScanningScreenState extends State<ScanningScreen>
   Future<void> _openResult(ScanCaptureSuccess res) async {
     if (!mounted) return;
     if (res.ocrResult != null) {
-      await _ctrl.persistScanResult(context.read<HistoryProvider>(), res);
-      if (!mounted) return;
+      // Riwayat disimpan di belakang supaya hasil langsung tampil.
+      unawaited(_ctrl.persistScanResult(context.read<HistoryProvider>(), res));
     }
     context.navigator.push(
       MaterialPageRoute(
